@@ -49,7 +49,7 @@ export default async function AbonamentPage({
         <ul className="mt-4 flex list-disc flex-col gap-1.5 pl-5 text-slate-700">
           <li>Телефон и име на собственика във всички обяви</li>
           <li>Подновява се автоматично всеки месец</li>
-          <li>Спираш по всяко време с два клика</li>
+          <li>Спираш по всяко време от „Моят абонамент“</li>
         </ul>
 
         <div className="mt-6">

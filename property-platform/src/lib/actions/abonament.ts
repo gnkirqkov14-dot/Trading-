@@ -133,8 +133,11 @@ export async function zapochniAbonament(
   redirect(url);
 }
 
-/** „Управлявай абонамента“: отваря портала на Stripe (карта, фактури, отказ). */
-export async function otvoriPortal(): Promise<void> {
+/**
+ * Отваря портала на Stripe (карта, фактури, спиране). С `cel=spirane` от
+ * екрана „Сигурен ли си?“ отива направо на стъпката за спиране.
+ */
+export async function otvoriPortal(formData?: FormData): Promise<void> {
   const supabase = await createClient();
   const {
     data: { user },
@@ -152,12 +155,38 @@ export async function otvoriPortal(): Promise<void> {
     .single();
   if (!profil?.stripe_customer_id) redirect("/abonament");
 
+  const vrashtane = `${await adresNaSaita()}/moyat-abonament`;
+
+  // Ако иска да спре — абонаментът му в Stripe, за директната стъпка.
+  let zaSpirane: string | null = null;
+  if (formData?.get("cel") === "spirane") {
+    const { data: abonament } = await admin
+      .from("subscriptions")
+      .select("stripe_subscription_id")
+      .eq("user_id", user.id)
+      .in("status", ["active", "trialing", "past_due"])
+      .order("current_period_end", { ascending: false, nullsFirst: false })
+      .limit(1)
+      .maybeSingle();
+    zaSpirane = abonament?.stripe_subscription_id ?? null;
+  }
+
   let url: string;
   try {
     const portal = await stripe.billingPortal.sessions.create({
       customer: profil.stripe_customer_id,
-      return_url: `${await adresNaSaita()}/moyat-abonament`,
+      return_url: vrashtane,
       locale: "bg",
+      ...(zaSpirane && {
+        flow_data: {
+          type: "subscription_cancel",
+          subscription_cancel: { subscription: zaSpirane },
+          after_completion: {
+            type: "redirect",
+            redirect: { return_url: `${vrashtane}?spryan=1` },
+          },
+        },
+      }),
     });
     url = portal.url;
   } catch (err) {
