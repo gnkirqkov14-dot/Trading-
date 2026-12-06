@@ -67,7 +67,14 @@ async function zapishiAbonament(
     throw new Error(`Няма потребител за абонамент ${sub.id}`);
   }
 
-  const krai = kraiNaPerioda(sub);
+  // Новият портал на Stripe спира с `cancel_at` (дата), а не с
+  // `cancel_at_period_end` — и двете значат „спрян, активен до…“.
+  const spryan = sub.cancel_at_period_end || sub.cancel_at != null;
+  const kraiNaPeriod = kraiNaPerioda(sub);
+  const krai =
+    sub.cancel_at != null && kraiNaPeriod != null
+      ? Math.min(sub.cancel_at, kraiNaPeriod)
+      : (kraiNaPeriod ?? sub.cancel_at ?? null);
   const kraiIso = krai ? new Date(krai * 1000).toISOString() : null;
   const customerId = idNa(sub.customer);
 
@@ -80,7 +87,7 @@ async function zapishiAbonament(
       stripe_subscription_id: sub.id,
       stripe_customer_id: customerId,
       stripe_price_id: sub.items.data[0]?.price.id ?? null,
-      cancel_at_period_end: sub.cancel_at_period_end,
+      cancel_at_period_end: spryan,
       updated_at: new Date().toISOString(),
     },
     { onConflict: "stripe_subscription_id" },
