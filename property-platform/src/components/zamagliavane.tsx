@@ -2,31 +2,28 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 
 /**
- * Замъгляване за посетители без абонамент.
+ * Покана за абонамент за посетители без абонамент.
  *
- * След 30 секунди разглеждане (събират се през страниците и през
- * отварянията на сайта, затова презареждане не помага) съдържанието под
- * шапката се замъглява и излиза покана за абонамент. „Назад към обявите“
- * го затваря и връща на началната страница: след първото затваряне
- * поканата идва пак след 30 секунди, а после — на всеки 20.
+ * След 45 секунди разглеждане (събират се през страниците и през
+ * отварянията на сайта, затова презареждане не помага) излиза покана за
+ * абонамент. Обявите НЕ се замъгляват: човек може да продължи да
+ * разглежда (адресът, телефонът и името са скрити на сървъра). „Продължи
+ * да разглеждаш“ затваря поканата; тя идва пак след още 45 секунди.
  *
- * Никога не се замъгляват: публикуването и профилът, съобщенията, входът
+ * Поканата никога не излиза на: публикуването и профилът, съобщенията, входът
  * и регистрацията, абонаментът и документите. Търсачките (по user agent)
- * не се замъгляват — виж и `isAccessibleForFree` в обявата.
+ * не виждат поканата.
  *
  * Това е само екранът. Контактите са заключени на сървъра.
  */
 
 const KLUCH = "ip_razglezhdane_sek";
-const KLUCH_ZATVARYANIYA = "ip_razglezhdane_zatvaryaniya";
 
-/** Колко секунди до следващата покана според броя затваряния досега. */
-function prag(zatvaryaniya: number) {
-  return zatvaryaniya < 2 ? 30 : 20;
-}
+/** Секунди разглеждане до поканата (и след всяко затваряне). */
+const SEKUNDI = 45;
 
 const SVOBODNI = [
   "/dashboard",
@@ -46,17 +43,17 @@ const SVOBODNI = [
 const TARSACHKA =
   /bot|crawl|spider|slurp|mediapartners|facebookexternalhit|lighthouse|preview/i;
 
-function procheti(kluch = KLUCH) {
+function procheti() {
   try {
-    return Number(localStorage.getItem(kluch)) || 0;
+    return Number(localStorage.getItem(KLUCH)) || 0;
   } catch {
     return 0;
   }
 }
 
-function zapishi(sek: number, kluch = KLUCH) {
+function zapishi(sek: number) {
   try {
-    localStorage.setItem(kluch, String(sek));
+    localStorage.setItem(KLUCH, String(sek));
   } catch {
     /* без localStorage броенето важи само за тази страница */
   }
@@ -64,7 +61,6 @@ function zapishi(sek: number, kluch = KLUCH) {
 
 export function Zamagliavane({ vlyazal }: { vlyazal: boolean }) {
   const pathname = usePathname();
-  const router = useRouter();
   const [izteklo, setIzteklo] = useState(false);
 
   const svobodna = SVOBODNI.some(
@@ -74,9 +70,8 @@ export function Zamagliavane({ vlyazal }: { vlyazal: boolean }) {
 
   useEffect(() => {
     if (TARSACHKA.test(navigator.userAgent)) return;
-    const SEKUNDI = prag(procheti(KLUCH_ZATVARYANIYA));
     if (procheti() >= SEKUNDI) {
-      // Времето е изтекло при предишно разглеждане: замъгляваме веднага.
+      // Времето е изтекло при предишно разглеждане: показваме поканата веднага.
       const t = setTimeout(() => setIzteklo(true), 0);
       return () => clearTimeout(t);
     }
@@ -108,11 +103,9 @@ export function Zamagliavane({ vlyazal }: { vlyazal: boolean }) {
 
   const sled = encodeURIComponent(pathname);
 
-  function nazad() {
-    zapishi(procheti(KLUCH_ZATVARYANIYA) + 1, KLUCH_ZATVARYANIYA);
+  function zatvori() {
     zapishi(0);
     setIzteklo(false);
-    router.push("/");
   }
 
   return (
@@ -120,18 +113,26 @@ export function Zamagliavane({ vlyazal }: { vlyazal: boolean }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="zamagliavane-zaglavie"
-      className="fixed inset-x-0 bottom-0 top-[4.75rem] z-[60] flex items-center justify-center bg-white/30 p-4 backdrop-blur-md"
+      className="fixed inset-x-0 bottom-0 top-[4.75rem] z-[60] flex items-center justify-center bg-slate-900/20 p-4"
     >
-      <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-[0_24px_60px_-20px_rgba(15,36,56,0.45)]">
+      <div className="relative w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-[0_24px_60px_-20px_rgba(15,36,56,0.45)]">
+        <button
+          type="button"
+          onClick={zatvori}
+          aria-label="Затвори"
+          className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full text-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+        >
+          ×
+        </button>
         <h2
           id="zamagliavane-zaglavie"
           className="font-display text-2xl font-semibold text-slate-900"
         >
-          Абонирай се, за да продължиш да разглеждаш
+          Абонирай се за пълен достъп до сайта
         </h2>
         <p className="mt-2 text-sm text-slate-600">
-          С абонамента виждаш всички обяви, точния адрес, телефона и името на
-          собственика и му пишеш директно.
+          Телефони, имена, точни адреси и съобщения до собствениците във
+          всички обяви.
         </p>
         <Link
           href={`/abonament?sled=${sled}`}
@@ -149,10 +150,10 @@ export function Zamagliavane({ vlyazal }: { vlyazal: boolean }) {
         )}
         <button
           type="button"
-          onClick={nazad}
+          onClick={zatvori}
           className="mt-2 block w-full rounded-full border border-slate-200 bg-white px-5 py-3 font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
         >
-          ← Назад към обявите
+          Продължи да разглеждаш
         </button>
         <Link
           href={vlyazal ? "/dashboard/listings/new" : "/register"}

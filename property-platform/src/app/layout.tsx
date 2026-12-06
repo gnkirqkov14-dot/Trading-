@@ -96,7 +96,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Нашият брояч за /admin/statistika: колко са на сайта сега,
             колко стоят и какво гледат. Анонимен, без бисквитки. */}
         <Broyach />
-        {/* След 20 секунди без абонамент съдържанието се замъглява. */}
+        {/* Без абонамент: покана за абонамент на всеки 45 секунди (затваря се). */}
         <ZamagliavaneZaNeabonati />
         {/* Meta (Facebook) Pixel — за рекламите във Facebook/Instagram.
             ⚠️ За разлика от Vercel Analytics отгоре, ТОЙ слага
