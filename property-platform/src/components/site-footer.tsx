@@ -3,7 +3,6 @@ import { BiskvitkiVrazka } from "@/components/biskvitki-lenta";
 import { Logo } from "@/components/logo";
 import { SUPPORT_EMAIL } from "@/lib/listing-labels";
 import { SEO_CITIES } from "@/lib/seo-cities";
-import { TARGOVETS } from "@/lib/abonament-tekst";
 
 export function SiteFooter() {
   return (
@@ -46,13 +45,6 @@ export function SiteFooter() {
           © {new Date().getFullYear()} Имоти без посредници
         </p>
       </div>
-
-      <p className="mx-auto max-w-6xl px-4 pb-4 text-center text-xs text-slate-400 sm:text-left">
-        {TARGOVETS.ime}, ЕИК {TARGOVETS.eik},{" "}
-        <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-slate-900">
-          {SUPPORT_EMAIL}
-        </a>
-      </p>
 
       {/* Линкове към градските страници от всяка страница — така Google
           ги открива и разбира, че са важни. */}

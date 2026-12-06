@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { eAktiven, moyatAbonament } from "@/lib/abonament";
-import { SAGLASIE_TEKST, TARGOVETS } from "@/lib/abonament-tekst";
-import { SUPPORT_EMAIL } from "@/lib/listing-labels";
+import { SAGLASIE_TEKST } from "@/lib/abonament-tekst";
 import { ABONAMENT_CENA, stripeVklyuchen } from "@/lib/stripe";
 import { safeNext } from "@/lib/phone";
 import { AbonamentForma } from "@/components/abonament-forma";
@@ -100,13 +99,6 @@ export default async function AbonamentPage({
           )}
         </div>
       </div>
-
-      <p className="mt-6 text-xs text-slate-500">
-        {TARGOVETS.ime}, ЕИК {TARGOVETS.eik},{" "}
-        <a href={`mailto:${SUPPORT_EMAIL}`} className="underline">
-          {SUPPORT_EMAIL}
-        </a>
-      </p>
     </div>
   );
 }
