@@ -33,11 +33,11 @@ export function AbonamentForma({
         />
         <span>
           {saglasieTekst}{" "}
-          <Link href="/usloviya" className="underline underline-offset-2">
+          <Link href="/usloviya" target="_blank" className="underline underline-offset-2">
             Условия за ползване
           </Link>{" "}
           ·{" "}
-          <Link href="/poveritelnost" className="underline underline-offset-2">
+          <Link href="/poveritelnost" target="_blank" className="underline underline-offset-2">
             Политика за поверителност
           </Link>
         </span>
