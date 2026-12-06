@@ -5,21 +5,25 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 /**
- * Замъгляване за посетители без абонамент.
+ * Покана за абонамент за посетители без абонамент.
  *
- * След 20 секунди разглеждане (събират се през страниците и през
- * отварянията на сайта, затова презареждане не помага) съдържанието под
- * шапката се замъглява и излиза покана за абонамент. Не се затваря.
+ * След 45 секунди разглеждане (събират се през страниците и през
+ * отварянията на сайта, затова презареждане не помага) излиза покана за
+ * абонамент. Обявите НЕ се замъгляват: човек може да продължи да
+ * разглежда (адресът, телефонът и името са скрити на сървъра). „Продължи
+ * да разглеждаш“ затваря поканата; тя идва пак след още 45 секунди.
  *
- * Никога не се замъгляват: публикуването и профилът, съобщенията, входът
+ * Поканата никога не излиза на: публикуването и профилът, съобщенията, входът
  * и регистрацията, абонаментът и документите. Търсачките (по user agent)
- * не се замъгляват — виж и `isAccessibleForFree` в обявата.
+ * не виждат поканата.
  *
  * Това е само екранът. Контактите са заключени на сървъра.
  */
 
-const SEKUNDI = 20;
 const KLUCH = "ip_razglezhdane_sek";
+
+/** Секунди разглеждане до поканата (и след всяко затваряне). */
+const SEKUNDI = 45;
 
 const SVOBODNI = [
   "/dashboard",
@@ -67,7 +71,7 @@ export function Zamagliavane({ vlyazal }: { vlyazal: boolean }) {
   useEffect(() => {
     if (TARSACHKA.test(navigator.userAgent)) return;
     if (procheti() >= SEKUNDI) {
-      // Времето е изтекло при предишно разглеждане: замъгляваме веднага.
+      // Времето е изтекло при предишно разглеждане: показваме поканата веднага.
       const t = setTimeout(() => setIzteklo(true), 0);
       return () => clearTimeout(t);
     }
@@ -84,7 +88,7 @@ export function Zamagliavane({ vlyazal }: { vlyazal: boolean }) {
       }
     }, 1000);
     return () => clearInterval(tiktak);
-  }, [svobodna]);
+  }, [svobodna, izteklo]);
 
   useEffect(() => {
     if (!pokazano) return;
@@ -99,23 +103,36 @@ export function Zamagliavane({ vlyazal }: { vlyazal: boolean }) {
 
   const sled = encodeURIComponent(pathname);
 
+  function zatvori() {
+    zapishi(0);
+    setIzteklo(false);
+  }
+
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="zamagliavane-zaglavie"
-      className="fixed inset-x-0 bottom-0 top-[4.75rem] z-[60] flex items-center justify-center bg-white/30 p-4 backdrop-blur-md"
+      className="fixed inset-x-0 bottom-0 top-[4.75rem] z-[60] flex items-center justify-center bg-slate-900/20 p-4"
     >
-      <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-[0_24px_60px_-20px_rgba(15,36,56,0.45)]">
+      <div className="relative w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-[0_24px_60px_-20px_rgba(15,36,56,0.45)]">
+        <button
+          type="button"
+          onClick={zatvori}
+          aria-label="Затвори"
+          className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-full text-xl text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+        >
+          ×
+        </button>
         <h2
           id="zamagliavane-zaglavie"
           className="font-display text-2xl font-semibold text-slate-900"
         >
-          Абонирай се, за да продължиш да разглеждаш
+          Абонирай се за пълен достъп до сайта
         </h2>
         <p className="mt-2 text-sm text-slate-600">
-          С абонамента виждаш всички обяви, точния адрес, телефона и името на
-          собственика и му пишеш директно.
+          Телефони, имена, точни адреси и съобщения до собствениците във
+          всички обяви.
         </p>
         <Link
           href={`/abonament?sled=${sled}`}
@@ -131,6 +148,13 @@ export function Zamagliavane({ vlyazal }: { vlyazal: boolean }) {
             Влез
           </Link>
         )}
+        <button
+          type="button"
+          onClick={zatvori}
+          className="mt-2 block w-full rounded-full border border-slate-200 bg-white px-5 py-3 font-semibold text-slate-700 transition hover:border-slate-300 hover:bg-slate-50"
+        >
+          Продължи да разглеждаш
+        </button>
         <Link
           href={vlyazal ? "/dashboard/listings/new" : "/register"}
           className="mt-3 inline-block text-sm text-slate-600 underline underline-offset-2 hover:text-slate-900"
