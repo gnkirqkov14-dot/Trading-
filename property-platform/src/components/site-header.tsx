@@ -1,27 +1,11 @@
 import Link from "next/link";
-import { createClient } from "@/lib/supabase/server";
+import { statusNaPosetitelya } from "@/lib/status-abonat";
 import { signOut } from "@/lib/actions/auth";
 import { Logo } from "@/components/logo";
 import { MobileNav, type NavLink } from "@/components/mobile-nav";
 
 export async function SiteHeader() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  // Не минава през getProfile(): той праща към /login, когато няма вход,
-  // а шапката стои и на публичните страници. Заявката е една колона по
-  // първичен ключ и върви само за влезли хора.
-  let isAdmin = false;
-  if (user) {
-    const { data } = await supabase
-      .from("profiles")
-      .select("is_admin")
-      .eq("id", user.id)
-      .single();
-    isAdmin = Boolean(data?.is_admin);
-  }
+  const { user, isAdmin, abonat } = await statusNaPosetitelya();
 
   const sectionLinks: NavLink[] = [
     { href: "/listings?type=sale", label: "Продажби" },
@@ -31,6 +15,9 @@ export async function SiteHeader() {
     { href: "/listings?builder=1", label: "От инвеститор" },
     { href: "/listings", label: "Всички обяви" },
     { href: "/about", label: "За нас" },
+    abonat
+      ? { href: "/moyat-abonament", label: "Моят абонамент" }
+      : { href: "/abonament", label: "Абонамент" },
   ];
 
   const accountLinks: NavLink[] = user
