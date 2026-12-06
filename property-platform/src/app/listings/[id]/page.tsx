@@ -262,6 +262,14 @@ export default async function ListingDetailPage({
           addressCountry: "BG",
         }
       : undefined,
+    // Без абонамент страницата се замъглява след 20 секунди: казваме го на
+    // Google, за да не се води за скрито съдържание (cloaking).
+    isAccessibleForFree: false,
+    hasPart: {
+      "@type": "WebPageElement",
+      isAccessibleForFree: false,
+      cssSelector: ".zad-abonament",
+    },
     offers: {
       "@type": "Offer",
       price: listing.price,
@@ -274,7 +282,7 @@ export default async function ListingDetailPage({
   };
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10">
+    <div className="zad-abonament mx-auto max-w-4xl px-4 py-10">
       {!user && <ZadalzhitelnaRegistraciya sled={`/listings/${listing.id}`} />}
       {registered === "1" && <PixelEvent name="CompleteRegistration" />}
 
