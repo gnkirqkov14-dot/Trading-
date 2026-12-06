@@ -7,8 +7,6 @@ import { AiAssistant } from "@/components/assistant/ai-assistant";
 import { BiskvitkiLenta } from "@/components/biskvitki-lenta";
 import { MetaPixel } from "@/components/meta-pixel";
 import { Broyach } from "@/components/broyach";
-import { Zamagliavane } from "@/components/zamagliavane";
-import { statusNaPosetitelya } from "@/lib/status-abonat";
 import "./globals.css";
 
 const POMOSHTNIK_VKLYUCHEN = false;
@@ -96,8 +94,6 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Нашият брояч за /admin/statistika: колко са на сайта сега,
             колко стоят и какво гледат. Анонимен, без бисквитки. */}
         <Broyach />
-        {/* Без абонамент: покана за абонамент на всеки 45 секунди (затваря се). */}
-        <ZamagliavaneZaNeabonati />
         {/* Meta (Facebook) Pixel — за рекламите във Facebook/Instagram.
             ⚠️ За разлика от Vercel Analytics отгоре, ТОЙ слага
             бисквитка и праща данни на Meta, затова тръгва чак след
@@ -108,11 +104,4 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </body>
     </html>
   );
-}
-
-/** Замъгляването е само за хора без абонамент; админът не го вижда. */
-async function ZamagliavaneZaNeabonati() {
-  const { user, isAdmin, abonat } = await statusNaPosetitelya();
-  if (abonat || isAdmin) return null;
-  return <Zamagliavane vlyazal={Boolean(user)} />;
 }

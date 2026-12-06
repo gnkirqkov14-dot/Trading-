@@ -12,7 +12,6 @@ import {
   type OtgovorKontakti,
 } from "@/lib/listing-koloni";
 import { notifyAdminOfSignup } from "@/lib/notify-signup";
-import { ZadalzhitelnaRegistraciya } from "@/components/zadalzhitelna-registraciya";
 import { ReportAgencyButton } from "@/components/report-agency-button";
 import { PhoneLink } from "@/components/phone-link";
 import { TelefonSProverka } from "@/components/telefon-s-proverka";
@@ -185,9 +184,13 @@ export default async function ListingDetailPage({
     user && sKontakti
       ? await supabase.rpc("ime_na_profil", { p_id: listing.user_id })
       : { data: null };
-  const needsPhone = Boolean(user) && !isOwner && !viewer?.phone;
+  const needsPhone = sKontakti && !isOwner && !viewer?.phone;
+  // Без абонамент обявата се вижда повърхностно: заглавие, цена, град,
+  // основни факти и първата снимка. Описанието и останалите снимки не се
+  // теглят изобщо — не стигат до браузъра. Базата също не ги дава
+  // (`obyava_kontakti` връща null без абонамент).
   const { data: otgovor } =
-    user && !needsPhone
+    user && sKontakti && !needsPhone
       ? await supabase.rpc("obyava_kontakti", { p_id: listing.id })
       : { data: null };
   const kontakti = otgovor as OtgovorKontakti;
@@ -275,7 +278,6 @@ export default async function ListingDetailPage({
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10">
-      {!user && <ZadalzhitelnaRegistraciya sled={`/listings/${listing.id}`} />}
       {registered === "1" && <PixelEvent name="CompleteRegistration" />}
 
       <script
@@ -351,6 +353,44 @@ export default async function ListingDetailPage({
       </p>
 
       <ListingGallery photos={visiblePhotos} title={listing.title} />
+
+      {!sKontakti && (
+        <div className="mt-8 rounded-2xl border-2 border-brand-600 bg-slate-50 p-6 text-center sm:p-8">
+          <p className="text-xl font-semibold text-slate-900">
+            Абонирай се за пълен достъп
+          </p>
+          <p className="mt-2 text-slate-600">
+            Всички снимки, описанието, точният адрес и картата, телефонът и
+            името на собственика, и писане директно до него.
+          </p>
+          <p className="mt-3 text-2xl font-bold text-slate-900">
+            {ABONAMENT_CENA}
+            <span className="text-base font-normal text-slate-500"> / месец</span>
+          </p>
+          <Link
+            href={`/abonament?sled=${encodeURIComponent(`/listings/${listing.id}`)}`}
+            className="mt-4 inline-block rounded-lg bg-slate-900 px-6 py-3 font-medium text-white hover:bg-slate-700"
+          >
+            Абонирай се
+          </Link>
+          <div className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
+            {!user && (
+              <Link
+                href={`/login?redirectTo=${encodeURIComponent(`/listings/${listing.id}`)}`}
+                className="font-medium text-slate-900 underline"
+              >
+                Влез
+              </Link>
+            )}
+            <Link
+              href="/dashboard/listings/new"
+              className="font-medium text-slate-900 underline"
+            >
+              Публикувай обява безплатно
+            </Link>
+          </div>
+        </div>
+      )}
 
       {hasFullAccess && video && (
         <div className="mt-6">
@@ -501,63 +541,25 @@ export default async function ListingDetailPage({
         </div>
       )}
 
-      {!user && (
-        <div className="mt-8 rounded-2xl border border-slate-200 bg-slate-50 p-6 text-center">
-          <p className="font-medium text-slate-900">
-            Регистрирай се безплатно, за да видиш всички снимки, описанието,
-            мястото на картата и данните за връзка.
-          </p>
-          <p className="mt-1 text-sm text-slate-500">
-            Публикуването и разглеждането на обяви са безплатни — само
-            регистрация е нужна за пълните детайли.
-          </p>
-          <Link
-            href="/register"
-            className="mt-4 inline-block rounded-lg bg-slate-900 px-5 py-2.5 font-medium text-white hover:bg-slate-700"
-          >
-            Регистрирай се
-          </Link>
-        </div>
-      )}
 
-      <div className="mt-8 rounded-2xl border border-slate-200 p-6 text-center">
-        {isOwner ? (
-          <p className="text-slate-500">Това е твоя обява.</p>
-        ) : !user ? (
-          <p className="text-slate-500">
-            <Link href="/register" className="font-medium text-slate-900 underline">
-              Регистрирай се
-            </Link>{" "}
-            безплатно, за да{" "}
-            {naAdmin ? "видиш телефона на собственика" : "пишеш на собственика"}.
-          </p>
-        ) : naAdmin ? (
-          <p className="text-slate-500">
-            {sKontakti
-              ? "За тази обява се обади на собственика на телефона по-горе."
-              : "За тази обява връзката е по телефона — виж го с абонамент."}
-          </p>
-        ) : !sKontakti ? (
-          <div>
+      {sKontakti && (
+        <div className="mt-8 rounded-2xl border border-slate-200 p-6 text-center">
+          {isOwner ? (
+            <p className="text-slate-500">Това е твоя обява.</p>
+          ) : naAdmin ? (
+            <p className="text-slate-500">
+              За тази обява се обади на собственика на телефона по-горе.
+            </p>
+          ) : (
             <Link
-              href={`/abonament?sled=${encodeURIComponent(`/listings/${listing.id}`)}`}
+              href={`/dashboard/messages/${listing.id}/${listing.user_id}`}
               className="inline-block rounded-lg bg-slate-900 px-5 py-2.5 font-medium text-white hover:bg-slate-700"
             >
-              Пиши на собственика
+              Пиши на {imeNaSobstvenika ?? "собственика"}
             </Link>
-            <p className="mt-2 text-sm text-slate-500">
-              Писането на собственика е само за абонати.
-            </p>
-          </div>
-        ) : (
-          <Link
-            href={`/dashboard/messages/${listing.id}/${listing.user_id}`}
-            className="inline-block rounded-lg bg-slate-900 px-5 py-2.5 font-medium text-white hover:bg-slate-700"
-          >
-            Пиши на {imeNaSobstvenika ?? "собственика"}
-          </Link>
-        )}
-      </div>
+          )}
+        </div>
+      )}
 
       {!isOwner && (
         <Link
