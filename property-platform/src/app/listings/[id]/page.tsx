@@ -168,9 +168,9 @@ export default async function ListingDetailPage({
     }
   }
 
-  // Пълни детайли (снимки, описание, точен квартал, адрес) — нужна е
-  // регистрация с телефон. Телефонът и името на собственика са само за
-  // абонати (и за собственика и админа). Виж „Абонамент (Stripe)“ в CLAUDE.md.
+  // Пълни детайли (снимки, описание, точен квартал) — нужна е регистрация
+  // с телефон. Точният адрес, картата, телефонът, името на собственика и
+  // писането до него са само за абонати (и за собственика и админа). Виж „Абонамент (Stripe)“ в CLAUDE.md.
   // Обява на админа е внесена или пусната от името на собственик: там
   // няма кой да отговори на съобщение, затова се звъни на телефона.
   const [{ data: viewer }, sKontakti, { data: naAdmin }] = await Promise.all([
@@ -390,7 +390,7 @@ export default async function ListingDetailPage({
         </div>
       )}
 
-      {detayli && detayli.lat != null && detayli.lng != null && (
+      {detayli && sKontakti && detayli.lat != null && detayli.lng != null && (
         <ListingMap
           lat={detayli.lat}
           lng={detayli.lng}
@@ -414,7 +414,13 @@ export default async function ListingDetailPage({
               <dt className="text-xs uppercase tracking-wide text-slate-400">
                 Адрес
               </dt>
-              <dd className="font-medium text-slate-900">{detayli.address}</dd>
+              <dd className="font-medium text-slate-900">
+                {sKontakti ? (
+                  detayli.address
+                ) : (
+                  <span className="text-slate-500">Само за абонати</span>
+                )}
+              </dd>
             </div>
             <div>
               <dt className="text-xs uppercase tracking-wide text-slate-400">
@@ -453,7 +459,8 @@ export default async function ListingDetailPage({
           {!sKontakti && (
             <div className="mt-5 rounded-xl border border-accent-200 bg-accent-50 p-5 text-center">
               <p className="font-medium text-slate-900">
-                🔒 Телефонът и името на собственика се виждат с абонамент.
+                🔒 Точният адрес, телефонът и името на собственика се виждат с
+                абонамент.
               </p>
               <p className="mt-1 text-sm text-slate-600">
                 {ABONAMENT_CENA} на месец за контактите във всички обяви.
@@ -530,6 +537,18 @@ export default async function ListingDetailPage({
               ? "За тази обява се обади на собственика на телефона по-горе."
               : "За тази обява връзката е по телефона — виж го с абонамент."}
           </p>
+        ) : !sKontakti ? (
+          <div>
+            <Link
+              href={`/abonament?sled=${encodeURIComponent(`/listings/${listing.id}`)}`}
+              className="inline-block rounded-lg bg-slate-900 px-5 py-2.5 font-medium text-white hover:bg-slate-700"
+            >
+              Пиши на собственика
+            </Link>
+            <p className="mt-2 text-sm text-slate-500">
+              Писането на собственика е само за абонати.
+            </p>
+          </div>
         ) : (
           <Link
             href={`/dashboard/messages/${listing.id}/${listing.user_id}`}

@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { eAktiven, moyatAbonament } from "@/lib/abonament";
-import { SAGLASIE_TEKST } from "@/lib/abonament-tekst";
 import { ABONAMENT_CENA, stripeVklyuchen } from "@/lib/stripe";
 import { safeNext } from "@/lib/phone";
 import { AbonamentForma } from "@/components/abonament-forma";
@@ -91,10 +90,7 @@ export default async function AbonamentPage({
                   безплатно.
                 </p>
               )}
-              <AbonamentForma
-                saglasieTekst={SAGLASIE_TEKST}
-                sled={sled}
-              />
+              <AbonamentForma sled={sled} />
             </>
           )}
         </div>
