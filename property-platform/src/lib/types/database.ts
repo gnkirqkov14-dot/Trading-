@@ -103,6 +103,7 @@ export interface Database {
           admin_notified_at: string | null;
           listing_limit: number;
           created_at: string;
+          stripe_customer_id: string | null;
         },
         {
           id: string;
@@ -114,6 +115,7 @@ export interface Database {
           is_admin?: boolean;
           listing_limit?: number;
           created_at?: string;
+          stripe_customer_id?: string | null;
         }
       >;
       cities: Table<
@@ -320,6 +322,11 @@ export interface Database {
           status: string;
           current_period_end: string | null;
           created_at: string;
+          stripe_subscription_id: string | null;
+          stripe_customer_id: string | null;
+          stripe_price_id: string | null;
+          cancel_at_period_end: boolean;
+          updated_at: string;
         },
         {
           id?: string;
@@ -328,6 +335,59 @@ export interface Database {
           status?: string;
           current_period_end?: string | null;
           created_at?: string;
+          stripe_subscription_id?: string | null;
+          stripe_customer_id?: string | null;
+          stripe_price_id?: string | null;
+          cancel_at_period_end?: boolean;
+          updated_at?: string;
+        }
+      >;
+      // Отворените контакти на обяви (пише obyava_kontakti). Тук само за
+      // четене от сървъра.
+      kontakt_pregledi: Table<
+        { user_id: string; listing_id: string; koga: string },
+        never
+      >;
+      // Пише само сървърът (service role): уебхукът на Stripe и формите.
+      stripe_events: Table<
+        { id: string; type: string; received_at: string },
+        { id: string; type: string }
+      >;
+      abonament_saglasie: Table<
+        {
+          id: string;
+          user_id: string;
+          koga: string;
+          tekst: string;
+          versiya: string;
+          checkout_session_id: string | null;
+        },
+        {
+          user_id: string;
+          tekst: string;
+          versiya: string;
+          checkout_session_id?: string | null;
+        }
+      >;
+      mahni_kontakt_molbi: Table<
+        {
+          id: string;
+          created_at: string;
+          ime: string | null;
+          telefon: string | null;
+          email: string | null;
+          obyava: string | null;
+          belezhka: string | null;
+          user_id: string | null;
+          obraboteno_na: string | null;
+        },
+        {
+          ime?: string | null;
+          telefon?: string | null;
+          email?: string | null;
+          obyava?: string | null;
+          belezhka?: string | null;
+          user_id?: string | null;
         }
       >;
       listing_reports: Table<
@@ -556,6 +616,10 @@ export interface Database {
       admin_telefoni_obyavi: {
         Args: { p_ids: string[] };
         Returns: { id: string; phone: string }[];
+      };
+      ima_aktiven_abonament: {
+        Args: { p_user: string };
+        Returns: boolean;
       };
       ime_na_profil: {
         Args: { p_id: string };

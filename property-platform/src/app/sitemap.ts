@@ -51,6 +51,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "yearly",
       priority: 0.2,
     },
+    { url: `${siteUrl}/abonament`, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${siteUrl}/usloviya`, changeFrequency: "yearly", priority: 0.2 },
   ];
 
   // Само градовете с поне една обява — празните са noindex.
