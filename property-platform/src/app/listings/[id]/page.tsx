@@ -17,6 +17,8 @@ import { ReportAgencyButton } from "@/components/report-agency-button";
 import { PhoneLink } from "@/components/phone-link";
 import { TelefonSProverka } from "@/components/telefon-s-proverka";
 import { telefonNaObyava, telefonSProverka } from "@/lib/telefon";
+import { vizhdaKontakti } from "@/lib/abonament";
+import { ABONAMENT_CENA } from "@/lib/stripe";
 import { PixelEvent } from "@/components/pixel-event";
 import { ListingGallery } from "@/components/listing-gallery";
 import { ListingMap } from "@/components/listing-map";
@@ -166,22 +168,23 @@ export default async function ListingDetailPage({
     }
   }
 
-  // Пълни детайли (снимки, описание, точен квартал, контакти) — нужна е
-  // само регистрация с телефон, не абонамент. Виж "Регистрация вместо
-  // планове" в CLAUDE.md.
-  // Профилът на посетителя и името на собственика се питат заедно.
+  // Пълни детайли (снимки, описание, точен квартал, адрес) — нужна е
+  // регистрация с телефон. Телефонът и името на собственика са само за
+  // абонати (и за собственика и админа). Виж „Абонамент (Stripe)“ в CLAUDE.md.
   // Обява на админа е внесена или пусната от името на собственик: там
   // няма кой да отговори на съобщение, затова се звъни на телефона.
-  const [{ data: viewer }, { data: imeNaSobstvenika }, { data: naAdmin }] =
-    await Promise.all([
+  const [{ data: viewer }, sKontakti, { data: naAdmin }] = await Promise.all([
     user
       ? supabase.from("profiles").select("phone").eq("id", user.id).single()
       : { data: null },
-    user
-      ? supabase.rpc("ime_na_profil", { p_id: listing.user_id })
-      : { data: null },
+    user ? vizhdaKontakti(supabase, user.id, listing.user_id) : false,
     supabase.rpc("obyava_e_na_admin", { p_listing: listing.id }),
   ]);
+  // Името на собственика не се праща към браузъра без абонамент.
+  const { data: imeNaSobstvenika } =
+    user && sKontakti
+      ? await supabase.rpc("ime_na_profil", { p_id: listing.user_id })
+      : { data: null };
   const needsPhone = Boolean(user) && !isOwner && !viewer?.phone;
   const { data: otgovor } =
     user && !needsPhone
@@ -193,9 +196,10 @@ export default async function ListingDetailPage({
   const hasFullAccess = detayli !== null;
   // Телефонът: на чужда обява стои зад „Покажи телефона“ + „не съм робот“
   // (ако проверката е настроена). Иначе идва направо от сървъра.
-  const telefonZadProverka = Boolean(detayli) && !isOwner && telefonSProverka();
+  const telefonZadProverka =
+    Boolean(detayli) && sKontakti && !isOwner && telefonSProverka();
   const telefon =
-    detayli && !telefonZadProverka
+    detayli && sKontakti && !telefonZadProverka
       ? ((await telefonNaObyava(supabase, listing.id)) ?? detayli.phone ?? null)
       : null;
   const prezLimit = kontakti !== null && !detayli;
@@ -417,7 +421,9 @@ export default async function ListingDetailPage({
                 Телефон
               </dt>
               <dd className="font-medium text-slate-900">
-                {telefonZadProverka ? (
+                {!sKontakti ? (
+                  <span className="text-slate-500">Само за абонати</span>
+                ) : telefonZadProverka ? (
                   <TelefonSProverka
                     listingId={listing.id}
                     city={listing.cities?.name}
@@ -433,7 +439,43 @@ export default async function ListingDetailPage({
                 )}
               </dd>
             </div>
+            {sKontakti && imeNaSobstvenika && !isOwner && (
+              <div>
+                <dt className="text-xs uppercase tracking-wide text-slate-400">
+                  Собственик
+                </dt>
+                <dd className="font-medium text-slate-900">
+                  {imeNaSobstvenika}
+                </dd>
+              </div>
+            )}
           </dl>
+          {!sKontakti && (
+            <div className="mt-5 rounded-xl border border-accent-200 bg-accent-50 p-5 text-center">
+              <p className="font-medium text-slate-900">
+                🔒 Телефонът и името на собственика се виждат с абонамент.
+              </p>
+              <p className="mt-1 text-sm text-slate-600">
+                {ABONAMENT_CENA} на месец за контактите във всички обяви.
+                Спираш по всяко време.
+              </p>
+              <Link
+                href={`/abonament?sled=${encodeURIComponent(`/listings/${listing.id}`)}`}
+                className="mt-4 inline-block rounded-lg bg-slate-900 px-5 py-2.5 font-medium text-white hover:bg-slate-700"
+              >
+                Абонирай се – €29,90/месец
+              </Link>
+              <p className="mt-3 text-xs text-slate-500">
+                <Link href="/usloviya" className="underline">
+                  Условия за ползване
+                </Link>{" "}
+                ·{" "}
+                <Link href="/poveritelnost" className="underline">
+                  Поверителност
+                </Link>
+              </p>
+            </div>
+          )}
         </div>
       )}
 
@@ -484,7 +526,9 @@ export default async function ListingDetailPage({
           </p>
         ) : naAdmin ? (
           <p className="text-slate-500">
-            За тази обява се обади на собственика на телефона по-горе.
+            {sKontakti
+              ? "За тази обява се обади на собственика на телефона по-горе."
+              : "За тази обява връзката е по телефона — виж го с абонамент."}
           </p>
         ) : (
           <Link

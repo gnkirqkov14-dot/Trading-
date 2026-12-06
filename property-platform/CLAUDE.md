@@ -1472,11 +1472,37 @@ Env: `X402_PAY_TO` (адрес 0x..., публичен, Config), `X402_NETWORK`
 `PAYMENT-REQUIRED` хедър. Пълният цикъл с плащане: `npm run x402:test`
 с `X402_CLIENT_PRIVATE_KEY` на тестов портфейл с USDC от Circle faucet.
 
+## Абонамент (Stripe) — контактите само за абонати
+
+Декември 2026: месечен абонамент 29,90 € през Stripe Checkout
+(`mode=subscription`). Без абонамент логнатият вижда всичко освен
+**телефона и името на собственика**; собственикът и админът винаги виждат.
+
+- `lib/actions/abonament.ts`: `zapochniAbonament` (изисква вход и
+  отметката за съгласие по чл. 57, т. 1 ЗЗП, записва я в
+  `abonament_saglasie`, прави/преизползва Stripe клиент в
+  `profiles.stripe_customer_id`) и `otvoriPortal` (Customer Portal).
+- `app/api/stripe/webhook/route.ts`: проверка на подписа върху суровото
+  тяло, `stripe_events` за еднократност, винаги чете абонамента наново от
+  Stripe. Краят на периода е в `items.data[].current_period_end` (новите
+  версии на API-то), invoice-ът сочи абонамента през
+  `parent.subscription_details.subscription`.
+- Активен = `status in (active, trialing)` и `current_period_end > now()`
+  (`ima_aktiven_abonament()` в базата, `eAktiven()` в кода).
+- Записите (абонаменти, съгласия, молби) са само през
+  `SUPABASE_SERVICE_ROLE_KEY` (`lib/supabase/admin.ts`).
+- Скриването: страницата на обявата и `pokazhiTelefon` питат
+  `vizhdaKontakti()`. В базата `20261206200000_kontakti_samo_za_abonati.sql`
+  слага проверката и в `obyava_telefon` и `ime_na_profil` и прибира
+  `profiles.name` от anon — тя тръгва със сливането.
+- `telefonNaObyava` без `REMINDERS_DB_SECRET` (preview) чете телефона със
+  service role ключа при същите условия като функцията в базата.
+- Съобщенията до собственика остават за всеки логнат (решение на
+  собственика дали да се затворят и те).
+- Текстовете `/usloviya` и `/poveritelnost` са чернова за юрист.
+
 ## Съзнателно извън обхват (не са бъгове)
 
-- Реално плащане/billing (Stripe или myPOS/Borica) — изисква акаунт,
-  който само собственикът на проекта може да създаде; UI-то за планове
-  вече съществува и чака интеграцията.
 - **Наблюдение на Viber кореспонденцията — правено и МАХНАТО по искане на
   собственика** (миграция `0033_viber_removed.sql`). Веригата работеше от
   край до край: робот на Mac-а снимаше прозореца, сървърът разчиташе

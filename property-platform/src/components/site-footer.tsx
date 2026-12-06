@@ -26,8 +26,17 @@ export function SiteFooter() {
           <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-slate-900">
             {SUPPORT_EMAIL}
           </a>
+          <Link href="/abonament" className="hover:text-slate-900">
+            Абонамент
+          </Link>
+          <Link href="/usloviya" className="hover:text-slate-900">
+            Условия за ползване
+          </Link>
           <Link href="/poveritelnost" className="hover:text-slate-900">
             Поверителност
+          </Link>
+          <Link href="/mahnete-kontakta-mi" className="hover:text-slate-900">
+            Махнете контакта ми
           </Link>
           <BiskvitkiVrazka />
         </nav>

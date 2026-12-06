@@ -248,3 +248,45 @@ export async function sendSaobshtenieOtAdmina(p: {
     throw new Error(`Resend error ${res.status}: ${await res.text()}`);
   }
 }
+
+export type MolbaMahniKontakt = {
+  ime: string;
+  telefon: string;
+  email: string;
+  obyava: string;
+  belezhka: string;
+};
+
+/** „Махнете контакта ми“: писмо до админа. Без RESEND_API_KEY не праща нищо. */
+export async function sendMahniKontaktEmail(m: MolbaMahniKontakt) {
+  if (!process.env.RESEND_API_KEY) return false;
+  const red = (k: string, v: string) =>
+    `<tr><td><strong>${k}</strong></td><td>${escapeHtml(v || "—")}</td></tr>`;
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: FROM_EMAIL,
+      to: ADMIN_EMAIL,
+      ...(m.email ? { reply_to: m.email } : {}),
+      subject: `Молба: махнете контакта ми (${m.telefon})`,
+      html: `<p>Собственик иска контактът му да не се показва в imotpoint.com. Срок: 3 работни дни.</p>
+<table cellpadding="4">
+${red("Име", m.ime)}
+${red("Телефон", m.telefon)}
+${red("Имейл", m.email)}
+${red("Обява", m.obyava)}
+${red("Бележка", m.belezhka)}
+</table>
+<p>Молбата е записана и в базата, таблица mahni_kontakt_molbi.</p>`,
+    }),
+  });
+  if (!res.ok) {
+    console.error("mahni kontakt email", res.status, await res.text());
+    return false;
+  }
+  return true;
+}
