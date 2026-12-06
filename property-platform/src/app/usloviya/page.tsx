@@ -59,7 +59,7 @@ export default function UsloviyaPage() {
         <p>
           Сайтът imotpoint.com (IMOT POINT) се поддържа от {TARGOVETS.ime},
           ЕИК {TARGOVETS.eik}, със седалище и адрес на управление{" "}
-          {TARGOVETS.adres}, телефон {TARGOVETS.telefon}, имейл {poshta}.
+          {TARGOVETS.adres}, имейл {poshta}.
         </p>
       </Razdel>
 

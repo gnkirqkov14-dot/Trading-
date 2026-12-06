@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { eAktiven, moyatAbonament } from "@/lib/abonament";
 import { SAGLASIE_TEKST, TARGOVETS } from "@/lib/abonament-tekst";
+import { SUPPORT_EMAIL } from "@/lib/listing-labels";
 import { ABONAMENT_CENA, stripeVklyuchen } from "@/lib/stripe";
 import { safeNext } from "@/lib/phone";
 import { AbonamentForma } from "@/components/abonament-forma";
@@ -101,8 +102,10 @@ export default async function AbonamentPage({
       </div>
 
       <p className="mt-6 text-xs text-slate-500">
-        Търговец: {TARGOVETS.ime}, ЕИК {TARGOVETS.eik}, {TARGOVETS.adres}, тел.{" "}
-        {TARGOVETS.telefon}. Цената е крайна, в евро.
+        {TARGOVETS.ime}, ЕИК {TARGOVETS.eik},{" "}
+        <a href={`mailto:${SUPPORT_EMAIL}`} className="underline">
+          {SUPPORT_EMAIL}
+        </a>
       </p>
     </div>
   );

@@ -65,9 +65,8 @@ export default function PoveritelnostPage() {
 
       <Razdel zaglavie="Кой отговаря за данните">
         <p>
-          Администратор на данните е {TARGOVETS.ime}, ЕИК {TARGOVETS.eik},{" "}
-          {TARGOVETS.adres}, тел. {TARGOVETS.telefon}, който поддържа сайта
-          imotpoint.com (IMOT POINT). За всичко, свързано с личните ти данни,
+          Администратор на данните е {TARGOVETS.ime}, ЕИК {TARGOVETS.eik},
+          който поддържа сайта imotpoint.com (IMOT POINT). За всичко, свързано с личните ти данни,
           пиши на {poshta}. Отговаряме до един месец.
         </p>
       </Razdel>

@@ -12,6 +12,4 @@ export const TARGOVETS = {
   ime: "АВРЕМИС ЕООД",
   eik: "206907371",
   adres: "бул. Пещерско шосе 197, ет. 2, 4002 Пловдив",
-  telefon: "+359 88 430 3070",
-  telefonHref: "+359884303070",
 } as const;

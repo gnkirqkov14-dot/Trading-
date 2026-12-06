@@ -48,11 +48,7 @@ export function SiteFooter() {
       </div>
 
       <p className="mx-auto max-w-6xl px-4 pb-4 text-center text-xs text-slate-400 sm:text-left">
-        {TARGOVETS.ime}, ЕИК {TARGOVETS.eik}, {TARGOVETS.adres}, тел.{" "}
-        <a href={`tel:${TARGOVETS.telefonHref}`} className="hover:text-slate-900">
-          {TARGOVETS.telefon}
-        </a>
-        ,{" "}
+        {TARGOVETS.ime}, ЕИК {TARGOVETS.eik},{" "}
         <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-slate-900">
           {SUPPORT_EMAIL}
         </a>
