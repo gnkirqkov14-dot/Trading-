@@ -55,15 +55,7 @@ export default function UsloviyaPage() {
         Последна промяна: {POSLEDNA_PROMYANA}
       </p>
 
-      <Razdel zaglavie="1. Кои сме ние">
-        <p>
-          Сайтът imotpoint.com (IMOT POINT) се поддържа от {TARGOVETS.ime},
-          ЕИК {TARGOVETS.eik}, със седалище и адрес на управление{" "}
-          {TARGOVETS.adres}, имейл {poshta}.
-        </p>
-      </Razdel>
-
-      <Razdel zaglavie="2. Какво предлагаме">
+      <Razdel zaglavie="1. Какво предлагаме">
         <ul className={spisak}>
           <li>
             Разглеждането на обявите и публикуването на обява са безплатни.
@@ -88,14 +80,14 @@ export default function UsloviyaPage() {
         </p>
       </Razdel>
 
-      <Razdel zaglavie="3. Профил">
+      <Razdel zaglavie="2. Профил">
         <p>
           За профил ти трябват имейл и телефон. Отговаряш данните да са верни
           и да пазиш паролата си. Един човек — един профил.
         </p>
       </Razdel>
 
-      <Razdel zaglavie="4. Абонаментът: цена и плащане">
+      <Razdel zaglavie="3. Абонаментът: цена и плащане">
         <ul className={spisak}>
           <li>
             Цена: <strong>{CENA} на месец</strong>. Цената е в евро и е
@@ -126,7 +118,7 @@ export default function UsloviyaPage() {
         </ul>
       </Razdel>
 
-      <Razdel zaglavie="5. Как да спреш абонамента">
+      <Razdel zaglavie="4. Как да спреш абонамента">
         <p>
           По всяко време от{" "}
           <Link href="/moyat-abonament" className="underline">
@@ -134,11 +126,11 @@ export default function UsloviyaPage() {
           </Link>{" "}
           → „Спри абонамента“ (или „Управление на абонамента“). Не
           таксуваме повече, а достъпът остава до края на вече платения месец. За неизползваната
-          част от месеца не връщаме пари, освен в случая по т. 6.
+          част от месеца не връщаме пари, освен в случая по т. 5.
         </p>
       </Razdel>
 
-      <Razdel zaglavie="6. Право на отказ (14 дни)">
+      <Razdel zaglavie="5. Право на отказ (14 дни)">
         <p>
           Като потребител имаш право да се откажеш от договора за Абонамента
           в 14-дневен срок от сключването му, без да посочваш причина (чл. 50
@@ -163,7 +155,7 @@ export default function UsloviyaPage() {
         </p>
       </Razdel>
 
-      <Razdel zaglavie="7. Как може да се ползват контактите">
+      <Razdel zaglavie="6. Как може да се ползват контактите">
         <ul className={spisak}>
           <li>
             Само за да се свържеш със собственика по повод конкретната обява.
@@ -192,7 +184,7 @@ export default function UsloviyaPage() {
         </p>
       </Razdel>
 
-      <Razdel zaglavie="8. Обявите">
+      <Razdel zaglavie="7. Обявите">
         <p>
           Всеки собственик отговаря за верността на обявата си. Обяви от
           агенции не се допускат. Можем да спрем обява или профил, които
@@ -200,7 +192,7 @@ export default function UsloviyaPage() {
         </p>
       </Razdel>
 
-      <Razdel zaglavie="9. Отговорност">
+      <Razdel zaglavie="8. Отговорност">
         <p>
           Правим всичко сайтът да работи без прекъсване, но не можем да го
           гарантираме. Не отговаряме за съдържанието на обявите и за сделките
@@ -209,7 +201,7 @@ export default function UsloviyaPage() {
         </p>
       </Razdel>
 
-      <Razdel zaglavie="10. Лични данни">
+      <Razdel zaglavie="9. Лични данни">
         <p>
           Как обработваме данните ти е описано в{" "}
           <Link href="/poveritelnost" className="underline">
@@ -219,7 +211,7 @@ export default function UsloviyaPage() {
         </p>
       </Razdel>
 
-      <Razdel zaglavie="11. Промени и спорове">
+      <Razdel zaglavie="10. Промени и спорове">
         <p>
           Можем да променяме тези условия. За съществени промени ще пишем на
           имейла ти предварително. Приложимо е българското право.
@@ -239,6 +231,14 @@ export default function UsloviyaPage() {
           решаване на спора.
         </p>
       </Razdel>
+
+      <section className="mt-10 border-t border-slate-200 pt-6 text-sm text-slate-500">
+        <h2 className="font-semibold text-slate-700">Данни за търговеца</h2>
+        <p className="mt-2">
+          {TARGOVETS.ime}, ЕИК {TARGOVETS.eik}, седалище и адрес на управление:{" "}
+          {TARGOVETS.adres}. Имейл: {poshta}.
+        </p>
+      </section>
     </div>
   );
 }

@@ -63,14 +63,6 @@ export default function PoveritelnostPage() {
         направиш с тях. Не продаваме данни на никого.
       </p>
 
-      <Razdel zaglavie="Кой отговаря за данните">
-        <p>
-          Администратор на данните е {TARGOVETS.ime}, ЕИК {TARGOVETS.eik},
-          който поддържа сайта imotpoint.com (IMOT POINT). За всичко, свързано с личните ти данни,
-          пиши на {poshta}. Отговаряме до един месец.
-        </p>
-      </Razdel>
-
       <Razdel zaglavie="Какви данни пазим">
         <ul className={spisak}>
           <li>
@@ -294,6 +286,13 @@ export default function PoveritelnostPage() {
         <p>
           Ако променим нещо съществено, ще сменим датата най-горе. За важни
           промени ще пишем и на имейла ти.
+        </p>
+      </Razdel>
+
+      <Razdel zaglavie="Кой отговаря за данните">
+        <p>
+          Администратор на данните е {TARGOVETS.ime}. За всичко, свързано с
+          личните ти данни, пиши на {poshta}. Отговаряме до един месец.
         </p>
       </Razdel>
     </div>
