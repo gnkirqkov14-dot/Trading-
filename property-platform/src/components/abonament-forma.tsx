@@ -8,13 +8,7 @@ import { zapochniAbonament } from "@/lib/actions/abonament";
  * Отметката за съгласие + „Абонирай се“. Отметката е задължителна и се
  * проверява и на сървъра; там се записва с часа.
  */
-export function AbonamentForma({
-  saglasieTekst,
-  sled,
-}: {
-  saglasieTekst: string;
-  sled: string;
-}) {
+export function AbonamentForma({ sled }: { sled: string }) {
   const [sastoyanie, deystvie, chaka] = useActionState(
     zapochniAbonament,
     null,
@@ -32,14 +26,15 @@ export function AbonamentForma({
           className="mt-1 h-4 w-4 shrink-0 accent-slate-900"
         />
         <span>
-          {saglasieTekst}{" "}
+          Съгласявам се с{" "}
           <Link href="/usloviya" target="_blank" className="underline underline-offset-2">
-            Условия за ползване
+            Условията за ползване
           </Link>{" "}
-          ·{" "}
+          и{" "}
           <Link href="/poveritelnost" target="_blank" className="underline underline-offset-2">
-            Политика за поверителност
+            Политиката за поверителност
           </Link>
+          .
         </span>
       </label>
 
@@ -57,7 +52,8 @@ export function AbonamentForma({
         {chaka ? "Пренасочваме към плащането…" : "Абонирай се – €29,90/месец"}
       </button>
       <p className="text-xs text-slate-500">
-        Плащането е през Stripe. Подновява се автоматично всеки месец. Можеш
+        Достъпът започва веднага след плащането. Плащането е през Stripe.
+        Подновява се автоматично всеки месец. Можеш
         да го спреш по всяко време от „Моят абонамент“ — достъпът остава до
         края на платения месец.
       </p>
