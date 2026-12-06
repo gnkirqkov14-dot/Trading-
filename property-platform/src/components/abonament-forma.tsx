@@ -10,11 +10,9 @@ import { zapochniAbonament } from "@/lib/actions/abonament";
  */
 export function AbonamentForma({
   saglasieTekst,
-  cena,
   sled,
 }: {
   saglasieTekst: string;
-  cena: string;
   sled: string;
 }) {
   const [sastoyanie, deystvie, chaka] = useActionState(
@@ -56,7 +54,7 @@ export function AbonamentForma({
         disabled={chaka}
         className="rounded-lg bg-slate-900 px-5 py-3 font-medium text-white transition hover:bg-slate-700 disabled:opacity-60"
       >
-        {chaka ? "Пренасочваме към плащането…" : `Абонирай се – ${cena}/месец`}
+        {chaka ? "Пренасочваме към плащането…" : "Абонирай се – €29,90/месец"}
       </button>
       <p className="text-xs text-slate-500">
         Плащането е през Stripe. Подновява се автоматично всеки месец. Можеш

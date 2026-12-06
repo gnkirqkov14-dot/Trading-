@@ -93,7 +93,6 @@ export default async function AbonamentPage({
               )}
               <AbonamentForma
                 saglasieTekst={SAGLASIE_TEKST}
-                cena={ABONAMENT_CENA}
                 sled={sled}
               />
             </>

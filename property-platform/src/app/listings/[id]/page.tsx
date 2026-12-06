@@ -463,7 +463,7 @@ export default async function ListingDetailPage({
                 href={`/abonament?sled=${encodeURIComponent(`/listings/${listing.id}`)}`}
                 className="mt-4 inline-block rounded-lg bg-slate-900 px-5 py-2.5 font-medium text-white hover:bg-slate-700"
               >
-                Абонирай се – {ABONAMENT_CENA}/месец
+                Абонирай се – €29,90/месец
               </Link>
               <p className="mt-3 text-xs text-slate-500">
                 <Link href="/usloviya" className="underline">
