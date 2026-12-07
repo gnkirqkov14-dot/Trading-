@@ -101,6 +101,14 @@ export async function zapochniAbonament(
       return { error: "Не успяхме да запишем съгласието. Опитай отново." };
     }
 
+    // Купонът за първия месец е само за първия абонамент на профила.
+    const { count: predishni } = await admin
+      .from("subscriptions")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id);
+    const kupon =
+      predishni === 0 ? process.env.STRIPE_FIRST_MONTH_COUPON_ID : undefined;
+
     const baza = await adresNaSaita();
     const session = await stripe.checkout.sessions.create({
       mode: "subscription",
@@ -108,7 +116,12 @@ export async function zapochniAbonament(
       client_reference_id: user.id,
       line_items: [{ price: priceId, quantity: 1 }],
       locale: "bg",
-      allow_promotion_codes: false,
+      // Първият месец е с купон (150 € − 120,10 € = 29,90 €). Stripe не
+      // приема `discounts` заедно с `allow_promotion_codes`, а без купон
+      // промо кодовете остават изключени.
+      ...(kupon
+        ? { discounts: [{ coupon: kupon }] }
+        : { allow_promotion_codes: false }),
       metadata: {
         user_id: user.id,
         saglasie_id: saglasie.id,

@@ -3,7 +3,7 @@
  * `abonament_saglasie` заедно с версията, затова при промяна вдигни
  * версията.
  */
-export const SAGLASIE_VERSIYA = "2026-12-06-3";
+export const SAGLASIE_VERSIYA = "2026-12-07-1";
 
 export const SAGLASIE_TEKST =
   "Съгласявам се с Условията за ползване и Политиката за поверителност.";

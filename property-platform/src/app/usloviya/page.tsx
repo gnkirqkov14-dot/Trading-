@@ -16,8 +16,9 @@ export const metadata: Metadata = {
   alternates: { canonical: "/usloviya" },
 };
 
-const POSLEDNA_PROMYANA = "6 декември 2026 г.";
-const CENA = "29,90 €";
+const POSLEDNA_PROMYANA = "7 декември 2026 г.";
+const CENA = "150 €";
+const PARVI_MESEC = "29,90 €";
 
 function Razdel({
   zaglavie,
@@ -90,8 +91,10 @@ export default function UsloviyaPage() {
       <Razdel zaglavie="3. Абонаментът: цена и плащане">
         <ul className={spisak}>
           <li>
-            Цена: <strong>{CENA} на месец</strong>. Цената е в евро и е
-            крайна — включва всички дължими данъци, ако има такива.
+            Цена: <strong>{PARVI_MESEC} за първия месец</strong>, след това{" "}
+            <strong>{CENA} на месец</strong>. Отстъпката за първия месец е
+            еднократна — само за първия абонамент на профила. Цените са в евро
+            и са крайни — включват всички дължими данъци, ако има такива.
           </li>
           <li>
             Плащането е с банкова карта през Stripe. Ние не виждаме и не пазим

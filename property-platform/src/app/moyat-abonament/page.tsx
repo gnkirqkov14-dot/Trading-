@@ -9,7 +9,7 @@ import {
 } from "@/lib/abonament";
 import { otvoriPortal } from "@/lib/actions/abonament";
 import { safeNext } from "@/lib/phone";
-import { ABONAMENT_CENA } from "@/lib/stripe";
+import { ABONAMENT_CENA, getStripe } from "@/lib/stripe";
 
 export const metadata: Metadata = {
   title: "Моят абонамент",
@@ -45,6 +45,7 @@ export default async function MoyatAbonamentPage({
 
   const abonament = await moyatAbonament(supabase, user.id);
   const aktiven = eAktiven(abonament);
+  const cena = await cenaNaAbonamenta(abonament?.stripe_price_id ?? null);
   const nazad = sled ? safeNext(sled) : null;
   // Може да спре: активен и още не е спрян.
   const mozheDaSpre = aktiven && !abonament?.cancel_at_period_end;
@@ -118,7 +119,7 @@ export default async function MoyatAbonamentPage({
                 Цена
               </dt>
               <dd className="font-medium text-slate-900">
-                {ABONAMENT_CENA} / месец
+                {cena} / месец
               </dd>
             </div>
             {abonament.current_period_end && (
@@ -202,4 +203,23 @@ export default async function MoyatAbonamentPage({
       </div>
     </div>
   );
+}
+
+/**
+ * Цената, на която е точно този абонамент (старите са на 29,90 €, новите
+ * на 150 €). Чете се от Stripe; при грешка — редовната цена от сайта.
+ */
+async function cenaNaAbonamenta(priceId: string | null) {
+  const stripe = getStripe();
+  if (!stripe || !priceId) return ABONAMENT_CENA;
+  try {
+    const price = await stripe.prices.retrieve(priceId);
+    if (price.unit_amount == null) return ABONAMENT_CENA;
+    return `${(price.unit_amount / 100).toLocaleString("bg-BG", {
+      minimumFractionDigits: price.unit_amount % 100 ? 2 : 0,
+      maximumFractionDigits: 2,
+    })} €`;
+  } catch {
+    return ABONAMENT_CENA;
+  }
 }

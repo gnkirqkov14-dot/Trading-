@@ -7,6 +7,7 @@ export type MoyatAbonament = {
   status: string;
   current_period_end: string | null;
   cancel_at_period_end: boolean;
+  stripe_price_id?: string | null;
 };
 
 /** Активен = статус active/trialing и периодът още не е свършил. */
@@ -29,7 +30,7 @@ export async function moyatAbonament(
 ): Promise<MoyatAbonament | null> {
   const { data, error } = await supabase
     .from("subscriptions")
-    .select("status, current_period_end, cancel_at_period_end")
+    .select("status, current_period_end, cancel_at_period_end, stripe_price_id")
     .eq("user_id", userId)
     .order("current_period_end", { ascending: false, nullsFirst: false })
     .limit(1)
