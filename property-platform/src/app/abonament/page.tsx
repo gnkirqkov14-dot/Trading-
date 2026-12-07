@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { eAktiven, moyatAbonament } from "@/lib/abonament";
-import { ABONAMENT_CENA, stripeVklyuchen } from "@/lib/stripe";
+import { ABONAMENT_CENA, ABONAMENT_PROMO, stripeVklyuchen } from "@/lib/stripe";
 import { safeNext } from "@/lib/phone";
 import { AbonamentForma } from "@/components/abonament-forma";
 
@@ -44,6 +44,11 @@ export default async function AbonamentPage({
           {ABONAMENT_CENA}
           <span className="text-lg font-normal text-slate-500"> / месец</span>
         </p>
+        {ABONAMENT_PROMO && (
+          <span className="mt-2 inline-block rounded-full bg-accent-500/15 px-3 py-1 text-sm font-semibold text-accent-700">
+            {ABONAMENT_PROMO}
+          </span>
+        )}
         <ul className="mt-4 flex list-disc flex-col gap-1.5 pl-5 text-slate-700">
           <li>Телефон и име на собственика във всички обяви</li>
           <li>Подновява се автоматично всеки месец</li>

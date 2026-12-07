@@ -17,7 +17,7 @@ import { PhoneLink } from "@/components/phone-link";
 import { TelefonSProverka } from "@/components/telefon-s-proverka";
 import { telefonNaObyava, telefonSProverka } from "@/lib/telefon";
 import { vizhdaKontakti } from "@/lib/abonament";
-import { ABONAMENT_CENA } from "@/lib/stripe";
+import { ABONAMENT_CENA, ABONAMENT_PROMO } from "@/lib/stripe";
 import { PixelEvent } from "@/components/pixel-event";
 import { ListingGallery } from "@/components/listing-gallery";
 import { ListingMap } from "@/components/listing-map";
@@ -367,6 +367,11 @@ export default async function ListingDetailPage({
             {ABONAMENT_CENA}
             <span className="text-base font-normal text-slate-500"> / месец</span>
           </p>
+          {ABONAMENT_PROMO && (
+            <span className="mt-2 inline-block rounded-full bg-accent-500/15 px-3 py-1 text-sm font-semibold text-accent-700">
+              {ABONAMENT_PROMO}
+            </span>
+          )}
           <Link
             href={`/abonament?sled=${encodeURIComponent(`/listings/${listing.id}`)}`}
             className="mt-4 inline-block rounded-lg bg-slate-900 px-6 py-3 font-medium text-white hover:bg-slate-700"
