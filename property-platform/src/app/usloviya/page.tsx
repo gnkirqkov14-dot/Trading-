@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 const POSLEDNA_PROMYANA = "7 декември 2026 г.";
-const CENA = "150 €";
+const CENA = "59,90 €";
 const PARVI_MESEC = "29,90 €";
 
 function Razdel({

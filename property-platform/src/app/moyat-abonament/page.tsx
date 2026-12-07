@@ -207,7 +207,7 @@ export default async function MoyatAbonamentPage({
 
 /**
  * Цената, на която е точно този абонамент (старите са на 29,90 €, новите
- * на 150 €). Чете се от Stripe; при грешка — редовната цена от сайта.
+ * на 59,90 €). Чете се от Stripe; при грешка — редовната цена от сайта.
  */
 async function cenaNaAbonamenta(priceId: string | null) {
   const stripe = getStripe();

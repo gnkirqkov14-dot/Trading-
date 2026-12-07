@@ -116,7 +116,7 @@ export async function zapochniAbonament(
       client_reference_id: user.id,
       line_items: [{ price: priceId, quantity: 1 }],
       locale: "bg",
-      // Първият месец е с купон (150 € − 120,10 € = 29,90 €). Stripe не
+      // Първият месец е с купон (59,90 € − 30 € = 29,90 €). Stripe не
       // приема `discounts` заедно с `allow_promotion_codes`, а без купон
       // промо кодовете остават изключени.
       ...(kupon
