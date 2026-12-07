@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { zapochniAbonament } from "@/lib/actions/abonament";
-import { ABONAMENT_PARVI_MESEC } from "@/lib/abonament-cena";
+import {
+  ABONAMENT_PARVI_MESEC,
+  ABONAMENT_SLED_TOVA,
+} from "@/lib/abonament-cena";
 
 /**
  * Отметката за съгласие + „Абонирай се“. Отметката е задължителна и се
@@ -50,13 +53,10 @@ export function AbonamentForma({ sled }: { sled: string }) {
         disabled={chaka}
         className="rounded-lg bg-slate-900 px-5 py-3 font-medium text-white transition hover:bg-slate-700 disabled:opacity-60"
       >
-        {chaka ? "Пренасочваме към плащането…" : `Абонирай се – ${ABONAMENT_PARVI_MESEC} първия месец`}
+        {chaka ? "Пренасочваме към плащането…" : `Абонирай се – ${ABONAMENT_PARVI_MESEC}`}
       </button>
       <p className="text-xs text-slate-500">
-        Достъпът започва веднага след плащането. Плащането е през Stripe.
-        Подновява се автоматично всеки месец. Можеш
-        да го спреш по всяко време от „Моят абонамент“ — достъпът остава до
-        края на платения месец.
+        {ABONAMENT_SLED_TOVA} Плащането е през Stripe.
       </p>
     </form>
   );

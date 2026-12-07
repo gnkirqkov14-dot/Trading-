@@ -18,10 +18,10 @@ import { TelefonSProverka } from "@/components/telefon-s-proverka";
 import { telefonNaObyava, telefonSProverka } from "@/lib/telefon";
 import { vizhdaKontakti } from "@/lib/abonament";
 import {
-  ABONAMENT_CENA,
   ABONAMENT_PARVI_MESEC,
   ABONAMENT_SLED_TOVA,
 } from "@/lib/stripe";
+import { AbonamentOferta } from "@/components/abonament-oferta";
 import { PixelEvent } from "@/components/pixel-event";
 import { ListingGallery } from "@/components/listing-gallery";
 import { ListingMap } from "@/components/listing-map";
@@ -360,29 +360,14 @@ export default async function ListingDetailPage({
 
       {!sKontakti && (
         <div className="mt-8 rounded-2xl border-2 border-brand-600 bg-slate-50 p-6 text-center sm:p-8">
-          <p className="text-xl font-semibold text-slate-900">
-            Абонирай се за пълен достъп
-          </p>
-          <p className="mt-2 text-slate-600">
-            Всички снимки, описанието, точният адрес и картата, телефонът и
-            името на собственика, и писане директно до него.
-          </p>
-          <p className="mt-3 text-2xl font-bold text-slate-900">
-            <span className="mr-2 text-lg font-normal text-slate-400 line-through">
-              {ABONAMENT_CENA}
-            </span>
-            {ABONAMENT_PARVI_MESEC}
-            <span className="text-base font-normal text-slate-500"> първия месец</span>
-          </p>
-          <p className="mt-1 text-sm font-medium text-slate-700">
-            {ABONAMENT_SLED_TOVA}
-          </p>
+          <AbonamentOferta centar />
           <Link
             href={`/abonament?sled=${encodeURIComponent(`/listings/${listing.id}`)}`}
-            className="mt-4 inline-block rounded-lg bg-slate-900 px-6 py-3 font-medium text-white hover:bg-slate-700"
+            className="mt-6 inline-block rounded-lg bg-slate-900 px-6 py-3 font-medium text-white hover:bg-slate-700"
           >
-            Абонирай се
+            Абонирай се – {ABONAMENT_PARVI_MESEC}
           </Link>
+          <p className="mt-2 text-xs text-slate-500">{ABONAMENT_SLED_TOVA}</p>
           <div className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
             {!user && (
               <Link
@@ -513,14 +498,13 @@ export default async function ListingDetailPage({
                 абонамент.
               </p>
               <p className="mt-1 text-sm text-slate-600">
-                {ABONAMENT_PARVI_MESEC} първия месец за контактите във всички
-                обяви. {ABONAMENT_SLED_TOVA}
+                {ABONAMENT_SLED_TOVA}
               </p>
               <Link
                 href={`/abonament?sled=${encodeURIComponent(`/listings/${listing.id}`)}`}
                 className="mt-4 inline-block rounded-lg bg-slate-900 px-5 py-2.5 font-medium text-white hover:bg-slate-700"
               >
-                Абонирай се – {ABONAMENT_PARVI_MESEC} първия месец
+                Абонирай се – {ABONAMENT_PARVI_MESEC}
               </Link>
               <p className="mt-3 text-xs text-slate-500">
                 <Link href="/usloviya" className="underline">
