@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { eAktiven, moyatAbonament } from "@/lib/abonament";
+import { AbonamentOferta } from "@/components/abonament-oferta";
 import {
   ABONAMENT_CENA,
   ABONAMENT_PARVI_MESEC,
-  ABONAMENT_SLED_TOVA,
   stripeVklyuchen,
 } from "@/lib/stripe";
 import { safeNext } from "@/lib/phone";
@@ -45,19 +45,7 @@ export default async function AbonamentPage({
       </p>
 
       <div className="mt-8 rounded-2xl border border-slate-200 p-6">
-<p className="text-4xl font-bold text-slate-900">
-          <span className="mr-2 text-2xl font-normal text-slate-400 line-through">
-            {ABONAMENT_CENA}
-          </span>
-          {ABONAMENT_PARVI_MESEC}
-          <span className="text-lg font-normal text-slate-500"> първия месец</span>
-        </p>
-        <p className="mt-2 font-medium text-slate-700">{ABONAMENT_SLED_TOVA}</p>
-        <ul className="mt-4 flex list-disc flex-col gap-1.5 pl-5 text-slate-700">
-          <li>Телефон и име на собственика във всички обяви</li>
-          <li>Подновява се автоматично всеки месец</li>
-          <li>Спираш по всяко време от „Моят абонамент“</li>
-        </ul>
+<AbonamentOferta golyama />
 
         <div className="mt-6">
           {otkaz === "1" && !aktiven && (
