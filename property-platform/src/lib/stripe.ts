@@ -2,8 +2,12 @@ import "server-only";
 import { headers } from "next/headers";
 import Stripe from "stripe";
 
-/** Цената се показва на сайта; самото плащане взима цената от Stripe (STRIPE_PRICE_ID). */
-export const ABONAMENT_CENA = "29,90 €";
+/** Цените за показване са в `lib/abonament-cena.ts`. */
+export {
+  ABONAMENT_CENA,
+  ABONAMENT_PARVI_MESEC,
+  ABONAMENT_SLED_TOVA,
+} from "@/lib/abonament-cena";
 export const ABONAMENT_IME = "ImotPoint абонамент";
 
 let klient: Stripe | null = null;

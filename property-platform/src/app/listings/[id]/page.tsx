@@ -17,7 +17,11 @@ import { PhoneLink } from "@/components/phone-link";
 import { TelefonSProverka } from "@/components/telefon-s-proverka";
 import { telefonNaObyava, telefonSProverka } from "@/lib/telefon";
 import { vizhdaKontakti } from "@/lib/abonament";
-import { ABONAMENT_CENA } from "@/lib/stripe";
+import {
+  ABONAMENT_CENA,
+  ABONAMENT_PARVI_MESEC,
+  ABONAMENT_SLED_TOVA,
+} from "@/lib/stripe";
 import { PixelEvent } from "@/components/pixel-event";
 import { ListingGallery } from "@/components/listing-gallery";
 import { ListingMap } from "@/components/listing-map";
@@ -364,8 +368,14 @@ export default async function ListingDetailPage({
             името на собственика, и писане директно до него.
           </p>
           <p className="mt-3 text-2xl font-bold text-slate-900">
-            {ABONAMENT_CENA}
-            <span className="text-base font-normal text-slate-500"> / месец</span>
+            <span className="mr-2 text-lg font-normal text-slate-400 line-through">
+              {ABONAMENT_CENA}
+            </span>
+            {ABONAMENT_PARVI_MESEC}
+            <span className="text-base font-normal text-slate-500"> първия месец</span>
+          </p>
+          <p className="mt-1 text-sm font-medium text-slate-700">
+            {ABONAMENT_SLED_TOVA}
           </p>
           <Link
             href={`/abonament?sled=${encodeURIComponent(`/listings/${listing.id}`)}`}
@@ -503,14 +513,14 @@ export default async function ListingDetailPage({
                 абонамент.
               </p>
               <p className="mt-1 text-sm text-slate-600">
-                {ABONAMENT_CENA} на месец за контактите във всички обяви.
-                Спираш по всяко време.
+                {ABONAMENT_PARVI_MESEC} първия месец за контактите във всички
+                обяви. {ABONAMENT_SLED_TOVA}
               </p>
               <Link
                 href={`/abonament?sled=${encodeURIComponent(`/listings/${listing.id}`)}`}
                 className="mt-4 inline-block rounded-lg bg-slate-900 px-5 py-2.5 font-medium text-white hover:bg-slate-700"
               >
-                Абонирай се – €29,90/месец
+                Абонирай се – {ABONAMENT_PARVI_MESEC} първия месец
               </Link>
               <p className="mt-3 text-xs text-slate-500">
                 <Link href="/usloviya" className="underline">
