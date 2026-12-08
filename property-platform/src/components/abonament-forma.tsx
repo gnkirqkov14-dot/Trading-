@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
+import { pratenKamRegistraciya } from "@/components/funiya";
 import { zapochniAbonament } from "@/lib/actions/abonament";
 import {
   ABONAMENT_PARVI_MESEC,
@@ -12,15 +13,40 @@ import {
  * Отметката за съгласие + „Абонирай се“. Отметката е задължителна и се
  * проверява и на сървъра; там се записва с часа.
  */
-export function AbonamentForma({ sled }: { sled: string }) {
+export function AbonamentForma({
+  sled,
+  lognat,
+}: {
+  sled: string;
+  lognat: boolean;
+}) {
   const [sastoyanie, deystvie, chaka] = useActionState(
     zapochniAbonament,
     null,
   );
+  // Идентификаторът на браузъра за пътя към абонамента (lib/funiya.ts):
+  // сървърът го записва при „Плати“ и го праща на Stripe за уебхука.
+  const posetitel = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    try {
+      if (posetitel.current && localStorage.getItem("ip_admin") !== "1")
+        posetitel.current.value = localStorage.getItem("ip_posetitel") ?? "";
+    } catch {
+      /* нищо */
+    }
+  }, []);
 
   return (
-    <form action={deystvie} className="flex flex-col gap-4">
+    <form
+      action={deystvie}
+      onSubmit={() => {
+        // Без профил сървърът праща към вход.
+        if (!lognat) pratenKamRegistraciya("forma");
+      }}
+      className="flex flex-col gap-4"
+    >
       <input type="hidden" name="sled" value={sled} />
+      <input ref={posetitel} type="hidden" name="posetitel" defaultValue="" />
       <label className="flex items-start gap-3 text-sm text-slate-700">
         <input
           type="checkbox"

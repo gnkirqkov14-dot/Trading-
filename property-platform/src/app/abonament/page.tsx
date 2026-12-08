@@ -87,7 +87,7 @@ export default async function AbonamentPage({
                   безплатно.
                 </p>
               )}
-              <AbonamentForma sled={sled} />
+              <AbonamentForma sled={sled} lognat={Boolean(user)} />
             </>
           )}
         </div>

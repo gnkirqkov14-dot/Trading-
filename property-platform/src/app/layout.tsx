@@ -7,6 +7,7 @@ import { AiAssistant } from "@/components/assistant/ai-assistant";
 import { BiskvitkiLenta } from "@/components/biskvitki-lenta";
 import { MetaPixel } from "@/components/meta-pixel";
 import { Broyach } from "@/components/broyach";
+import { Funiya } from "@/components/funiya";
 import "./globals.css";
 
 const POMOSHTNIK_VKLYUCHEN = false;
@@ -94,6 +95,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Нашият брояч за /admin/statistika: колко са на сайта сега,
             колко стоят и какво гледат. Анонимен, без бисквитки. */}
         <Broyach />
+        {/* Пътят към абонамента (кутия → /abonament → Stripe), виж
+            lib/funiya.ts. */}
+        <Funiya />
         {/* Meta (Facebook) Pixel — за рекламите във Facebook/Instagram.
             ⚠️ За разлика от Vercel Analytics отгоре, ТОЙ слага
             бисквитка и праща данни на Meta, затова тръгва чак след

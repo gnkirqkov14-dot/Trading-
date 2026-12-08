@@ -369,6 +369,28 @@ export interface Database {
           checkout_session_id?: string | null;
         }
       >;
+      // Пътят към абонамента (20261208090000_abonament_stapki.sql). Пише
+      // само сървърът (service role).
+      abonament_stapki: Table<
+        {
+          id: string;
+          koga: string;
+          stapka: string;
+          posetitel: string | null;
+          user_id: string | null;
+          listing_id: string | null;
+          iztochnik: string | null;
+          checkout_session_id: string | null;
+        },
+        {
+          stapka: string;
+          posetitel?: string | null;
+          user_id?: string | null;
+          listing_id?: string | null;
+          iztochnik?: string | null;
+          checkout_session_id?: string | null;
+        }
+      >;
       mahni_kontakt_molbi: Table<
         {
           id: string;
@@ -520,6 +542,10 @@ export interface Database {
         Returns: import("@/lib/email").BotReport;
       };
       /** Всичко за /admin/statistika; виж миграцията за формата. */
+      admin_funiya: {
+        Args: { p_ot: string };
+        Returns: import("@/lib/types/statistika").Funiya;
+      };
       admin_statistika: {
         Args: Record<string, never>;
         Returns: import("@/lib/types/statistika").Statistika;

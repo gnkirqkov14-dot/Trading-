@@ -22,3 +22,17 @@ export type Statistika = {
     aktiven: boolean;
   }[];
 };
+
+/** Каквото връща `admin_funiya()` (миграция 20261208090000). */
+export type Funiya = {
+  /** Първият запис на новото броене; преди него данните са частични. */
+  nachalo: string;
+  /** Уникални хора по стъпка за периода. */
+  stapki: Partial<Record<string, number>>;
+  dni: {
+    den: string;
+    stapki: Partial<Record<string, number>>;
+    /** Денят е отпреди новото броене (взето от старите таблици). */
+    star: boolean;
+  }[];
+};
