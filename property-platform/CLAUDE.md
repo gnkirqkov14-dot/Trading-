@@ -1537,3 +1537,25 @@ npm run lint     # ESLint
 
 Локален dev/build изисква `.env.local` дори с placeholder стойности,
 иначе `proxy.ts` гърми при опит да създаде Supabase client.
+
+## Път към абонамента (`abonament_stapki`)
+
+Всяка стъпка от „видя кутията“ до „плати“ се записва в
+`abonament_stapki` (миграция `20261208090000_abonament_stapki.sql`) и
+се показва в блока „Път към абонамента“ на `/admin/statistika`
+(`admin_funiya()`). Стъпките и имената им са в `lib/funiya.ts`.
+
+- Браузърът съобщава на `POST /api/funiya` (`components/funiya.tsx`):
+  видя кутията / клик в кутията / клик в менюто / отвори `/abonament`
+  / пратен към вход / влязъл оттам / върнал се от Stripe (`?otkaz=1`).
+  Човекът е същият `ip_posetitel` като в брояча. Ботове и админи не се
+  записват; същата стъпка от същия човек за същата обява се пише най-много
+  веднъж на 30 мин.
+- „Натисна Плати“ пише сървърът в `zapochniAbonament` (и праща
+  `posetitel` в metadata на Checkout сесията, която изтича след 1 час).
+- „Платил“, „изтекла без плащане“ и „отказана карта“ пише уебхукът
+  (`checkout.session.completed` / `.expired`,
+  `payment_intent.payment_failed`, първото `invoice.payment_failed`).
+- Тестови профили (не-админи), които не бива да се броят, се слагат в
+  `funiya_izklyucheni`.
+

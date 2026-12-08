@@ -7,6 +7,8 @@ import { eAktiven, moyatAbonament } from "@/lib/abonament";
 import { SAGLASIE_TEKST, SAGLASIE_VERSIYA } from "@/lib/abonament-tekst";
 import { adresNaSaita, getStripe } from "@/lib/stripe";
 import { safeNext } from "@/lib/phone";
+import { zapishiStapka } from "@/lib/funiya-server";
+import { UUID_RE } from "@/lib/funiya";
 
 export type SastoyanieAbonament = { error: string } | null;
 
@@ -58,6 +60,8 @@ export async function zapochniAbonament(
   formData: FormData,
 ): Promise<SastoyanieAbonament> {
   const sled = safeNext(String(formData.get("sled") ?? "/moyat-abonament"));
+  const posetitelRaw = String(formData.get("posetitel") ?? "");
+  const posetitel = UUID_RE.test(posetitelRaw) ? posetitelRaw : null;
 
   const supabase = await createClient();
   const {
@@ -126,7 +130,13 @@ export async function zapochniAbonament(
         user_id: user.id,
         saglasie_id: saglasie.id,
         saglasie_koga: saglasie.koga,
+        // За пътя към абонамента: уебхукът записва „платил“/„изтекло“ на
+        // същия браузър.
+        ...(posetitel && { posetitel }),
       },
+      // Оставеното плащане изтича след час (най-малкото позволено е 30
+      // мин.) и уебхукът го записва като „оставил плащането“.
+      expires_at: Math.floor(Date.now() / 1000) + 60 * 60,
       subscription_data: { metadata: { user_id: user.id } },
       success_url: `${baza}/moyat-abonament?plateno=1&sled=${encodeURIComponent(sled)}`,
       cancel_url: `${baza}/abonament?otkaz=1&sled=${encodeURIComponent(sled)}`,
@@ -136,6 +146,23 @@ export async function zapochniAbonament(
       .from("abonament_saglasie")
       .update({ checkout_session_id: session.id })
       .eq("id", saglasie.id);
+    // Админът не се брои в пътя към абонамента.
+    const { data: azAdmin } = await admin
+      .from("profiles")
+      .select("is_admin")
+      .eq("id", user.id)
+      .maybeSingle();
+    if (!azAdmin?.is_admin) {
+      await zapishiStapka(
+        {
+          stapka: "natisna_plati",
+          posetitel,
+          user_id: user.id,
+          checkout_session_id: session.id,
+        },
+        admin,
+      );
+    }
     url = session.url;
   } catch (err) {
     console.error("zapochniAbonament", err);

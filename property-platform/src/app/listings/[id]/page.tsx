@@ -22,6 +22,7 @@ import {
   ABONAMENT_SLED_TOVA,
 } from "@/lib/stripe";
 import { AbonamentOferta } from "@/components/abonament-oferta";
+import { FuniyaKutiya } from "@/components/funiya";
 import { PixelEvent } from "@/components/pixel-event";
 import { ListingGallery } from "@/components/listing-gallery";
 import { ListingMap } from "@/components/listing-map";
@@ -359,7 +360,11 @@ export default async function ListingDetailPage({
       <ListingGallery photos={visiblePhotos} title={listing.title} />
 
       {!sKontakti && (
-        <div className="mt-8 rounded-2xl border-2 border-brand-600 bg-slate-50 p-6 text-center sm:p-8">
+        <FuniyaKutiya
+          listingId={listing.id}
+          iztochnik="kutiya"
+          className="mt-8 rounded-2xl border-2 border-brand-600 bg-slate-50 p-6 text-center sm:p-8"
+        >
           <AbonamentOferta centar />
           <Link
             href={`/abonament?sled=${encodeURIComponent(`/listings/${listing.id}`)}`}
@@ -384,7 +389,7 @@ export default async function ListingDetailPage({
               Публикувай обява безплатно
             </Link>
           </div>
-        </div>
+        </FuniyaKutiya>
       )}
 
       {hasFullAccess && video && (
@@ -492,7 +497,11 @@ export default async function ListingDetailPage({
             )}
           </dl>
           {!sKontakti && (
-            <div className="mt-5 rounded-xl border border-accent-200 bg-accent-50 p-5 text-center">
+            <FuniyaKutiya
+              listingId={listing.id}
+              iztochnik="adres"
+              className="mt-5 rounded-xl border border-accent-200 bg-accent-50 p-5 text-center"
+            >
               <p className="font-medium text-slate-900">
                 🔒 Точният адрес, телефонът и името на собственика се виждат с
                 абонамент.
@@ -515,7 +524,7 @@ export default async function ListingDetailPage({
                   Поверителност
                 </Link>
               </p>
-            </div>
+            </FuniyaKutiya>
           )}
         </div>
       )}

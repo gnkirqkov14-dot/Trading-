@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe } from "@/lib/stripe";
+import { zapishiStapka } from "@/lib/funiya-server";
 
 /**
  * Уебхук на Stripe. Stripe праща тук събитията за абонаментите; ние
@@ -17,6 +18,9 @@ const SABITIYA = new Set([
   "customer.subscription.updated",
   "customer.subscription.deleted",
   "invoice.payment_failed",
+  // Само за пътя към абонамента (abonament_stapki).
+  "checkout.session.expired",
+  "payment_intent.payment_failed",
 ]);
 
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
@@ -24,6 +28,49 @@ type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
 function idNa(x: string | { id: string } | null | undefined) {
   if (!x) return null;
   return typeof x === "string" ? x : x.id;
+}
+
+/** Профилът по клиента в Stripe (за събитията без user_id). */
+async function profilPoKlient(admin: Admin, customer: unknown) {
+  const customerId = idNa(customer as string | { id: string } | null);
+  if (!customerId) return null;
+  const { data } = await admin
+    .from("profiles")
+    .select("id, is_admin")
+    .eq("stripe_customer_id", customerId)
+    .maybeSingle();
+  return data;
+}
+
+/**
+ * Стъпка от пътя към абонамента за плащане в Checkout. Админът не се
+ * брои. Не хвърля грешка — броенето не пречи на абонамента.
+ */
+async function stapkaZaSesiya(
+  admin: Admin,
+  session: Stripe.Checkout.Session,
+  stapka: "platil" | "iztekla_bez_plashtane",
+) {
+  if (session.mode !== "subscription") return;
+  const userId =
+    session.client_reference_id ?? session.metadata?.user_id ?? null;
+  if (userId) {
+    const { data } = await admin
+      .from("profiles")
+      .select("is_admin")
+      .eq("id", userId)
+      .maybeSingle();
+    if (data?.is_admin) return;
+  }
+  await zapishiStapka(
+    {
+      stapka,
+      posetitel: session.metadata?.posetitel ?? null,
+      user_id: userId,
+      checkout_session_id: session.id,
+    },
+    admin,
+  );
 }
 
 /** Краят на платения период: при новите версии на API-то стои по артикулите. */
@@ -161,6 +208,24 @@ export async function POST(request: Request) {
             session.client_reference_id ?? session.metadata?.user_id ?? null,
           );
         }
+        await stapkaZaSesiya(admin, session, "platil");
+        break;
+      }
+      case "checkout.session.expired": {
+        const session = event.data.object as Stripe.Checkout.Session;
+        await stapkaZaSesiya(admin, session, "iztekla_bez_plashtane");
+        break;
+      }
+      case "payment_intent.payment_failed": {
+        // Отказана карта в Checkout. Броим само наши клиенти.
+        const pi = event.data.object as Stripe.PaymentIntent;
+        const profil = await profilPoKlient(admin, pi.customer);
+        if (profil && !profil.is_admin) {
+          await zapishiStapka(
+            { stapka: "otkazana_karta", user_id: profil.id },
+            admin,
+          );
+        }
         break;
       }
       case "customer.subscription.updated":
@@ -175,6 +240,16 @@ export async function POST(request: Request) {
           invoice.parent?.subscription_details?.subscription ?? null,
         );
         if (subId) await zapishiAbonament(stripe, admin, subId, null);
+        // Първото плащане на нов абонамент → отказана карта в пътя.
+        if (invoice.billing_reason === "subscription_create") {
+          const profil = await profilPoKlient(admin, invoice.customer);
+          if (profil && !profil.is_admin) {
+            await zapishiStapka(
+              { stapka: "otkazana_karta", user_id: profil.id },
+              admin,
+            );
+          }
+        }
         break;
       }
     }
