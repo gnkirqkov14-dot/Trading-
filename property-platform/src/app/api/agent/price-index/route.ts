@@ -1,3 +1,4 @@
+import { propertyTypesForDeal } from "@/lib/listing-labels";
 import { NextResponse, type NextRequest } from "next/server";
 import { withX402 } from "@x402/next";
 import { createClient } from "@/lib/supabase/server";
@@ -22,13 +23,7 @@ const MAX_ROWS = 5000;
 const SMALL_SAMPLE = 5;
 
 const DEAL_TYPES: ListingDealType[] = ["rent", "sale"];
-const PROPERTY_TYPES: PropertyType[] = [
-  "apartment",
-  "house",
-  "plot",
-  "office",
-  "shop",
-];
+const PROPERTY_TYPES = propertyTypesForDeal(null);
 
 function median(sorted: number[]): number {
   const mid = Math.floor(sorted.length / 2);
@@ -74,7 +69,8 @@ async function handler(request: NextRequest): Promise<NextResponse> {
     .eq("status", "active")
     .eq("type", deal)
     .eq("property_type", property)
-    .gt("area_sqm", 0);
+    .gt("area_sqm", 0)
+    .not("price", "is", null);
 
   if (city) query = query.ilike("cities.name", `%${city}%`);
 

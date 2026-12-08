@@ -22,7 +22,11 @@ test("uses labeled price and area, preserves the phone's leading zero", () => {
 });
 
 test("does not fabricate a price or coerce an unsupported category", () => {
-  assert.throws(() => parseBulkDescription("test", description.replace("1 250,50 € на месец", "Цена при запитване")), /цена/);
+  const rental = description.replace("1 250,50 € на месец", "Цена при запитване").replace("2-СТАЕН", "ПАРКОМЯСТО");
+  assert.equal(parseBulkDescription("test", rental).price, null);
+  assert.equal(parseBulkDescription("test", rental).propertyType, "parking_space");
+  assert.throws(() => parseBulkDescription("test", rental.replace("Цена при запитване", "")), /цена/);
+  assert.throws(() => parseBulkDescription("test", rental + "\nСделка: Продажба"), /цена/);
   assert.throws(() => parseBulkDescription("test", description.replace("2-СТАЕН", "ЗАВЕДЕНИЕ")), /Неподдържан/);
 });
 

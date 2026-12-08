@@ -1,5 +1,6 @@
 "use client";
 
+import { formatPrice } from "@/lib/listing-labels";
 import { useRef, useState } from "react";
 import { prepareBulkListing, previewBulkImport, finishBulkListing } from "@/lib/actions/bulk-import";
 import { bulkIdentity, parseBulkDescription, POLETA_UDOBSTVA, type BulkDraft, type BulkPreview, type Udobstvo } from "@/lib/bulk-import";
@@ -187,7 +188,7 @@ export function BulkImport() {
             <tbody className="divide-y divide-slate-100">{rows.map(row => <tr key={row.folder}>
               <td className="p-3"><input type="checkbox" aria-label={`Избери ${row.folder}`} checked={row.selected} disabled={busy || !row.draft || row.state === "done" || row.state === "duplicate"} onChange={e => update(row.folder, { selected: e.target.checked })} className="size-4 accent-emerald-700" /></td>
               <td className="max-w-sm p-3"><div className="font-medium text-slate-900">{row.draft?.title ?? row.folder}</div><div className="mt-1 text-xs text-slate-500">{row.folder}</div></td>
-              <td className="whitespace-nowrap p-3">{row.draft ? `${row.draft.price.toLocaleString("bg-BG")} €${row.draft.type === "rent" ? "/мес." : ""}` : "—"}</td>
+              <td className="whitespace-nowrap p-3">{row.draft ? `${formatPrice(row.draft.price)}${row.draft.price !== null && row.draft.type === "rent" ? "/мес." : ""}` : "—"}</td>
               <td className="p-3">{row.draft ? `${row.draft.area} м²` : "—"}</td><td className="min-w-56 p-3">{row.draft ? <Filtri d={row.draft} /> : "—"}</td><td className="p-3">{row.photos.length}</td>
               <td className={`max-w-xs p-3 ${row.state === "error" ? "text-red-700" : row.state === "done" ? "text-emerald-700" : "text-slate-600"}`}>{row.message}{row.listingId && <a href={`/listings/${row.listingId}`} target="_blank" rel="noreferrer" className="mt-1 block font-medium underline underline-offset-2">Виж обявата</a>}</td>
             </tr>)}</tbody>

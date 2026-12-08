@@ -1,6 +1,7 @@
 import "server-only";
 
 import type { PropertyType } from "@/lib/types/database";
+import { propertyTypeFromLabel } from "@/lib/listing-labels";
 
 /**
  * Разчита една обява от imot.bg.
@@ -80,7 +81,7 @@ function cleanDescription(value: string | undefined | null) {
 
 function digits(value: string | null) {
   if (!value) return null;
-  const n = Number(value.replace(/[^\d]/g, ""));
+  const n = Number(value.replace(/\s/g, "").replace(",", "."));
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
@@ -90,6 +91,7 @@ export type ImotListing = {
   /** „naem“ в адреса значи наем — цената тогава е на месец. */
   dealType: "sale" | "rent";
   priceEur: number | null;
+  priceOnRequest: boolean;
   areaSqm: number | null;
   rooms: number | null;
   floor: number | null;
@@ -113,11 +115,7 @@ export type ImotListing = {
   /** true, когато сградата вече Е въведена в експлоатация. */
   commissioned: boolean;
   /**
-   * Видът имот, познат по адреса на обявата.
-   *
-   * null значи „не е от видовете, които платформата описва“ — склад,
-   * заведение, гараж. Такава обява се пропуска, вместо да влезе под
-   * чужд вид: склад, записан като апартамент, е лъжа към купувача.
+   * Видът имот от заглавието или адреса. Непознатите остават за преглед.
    */
   propertyType: PropertyType | null;
   /**
@@ -263,6 +261,7 @@ export async function fetchImotListing(url: string): Promise<ImotListing> {
   const text = html.replace(/<script[\s\S]*?<\/script>/gi, " ");
 
   const title = clean(html.match(/<title>([\s\S]*?)<\/title>/i)?.[1]);
+  const rentKind = title?.match(/^Дава\s+под\s+наем\s+(.+?)\s+в\s+/i)?.[1];
 
   const grab = (re: RegExp) => clean(text.match(re)?.[1]);
 
@@ -487,8 +486,9 @@ export async function fetchImotListing(url: string): Promise<ImotListing> {
     // сайта влизаше апартамент за 77 980 €, каквато цена никой не е
     // обявявал. По-добре обявата да отпадне, отколкото да лъже цена.
     priceEur: digits(
-      clean(title?.match(/кв\.?\s*м\s*\/\s*([\d\s]{3,})\s*€/)?.[1] ?? null),
+      clean(title?.match(/кв\.?\s*м\s*\/\s*(\d[\d\s]*(?:[.,]\d{1,2})?)\s*€/)?.[1] ?? null),
     ),
+    priceOnRequest: Boolean(rentKind && /кв\.?\s*м\s*\/\s*при запитване(?:\s*::|\s*$)/i.test(title ?? "")),
     areaSqm: digits(
       clean(title?.match(/-\s*(\d+(?:[.,]\d+)?)\s*кв\.?\s*м/)?.[1] ?? null),
     ),
@@ -512,7 +512,7 @@ export async function fetchImotListing(url: string): Promise<ImotListing> {
     constructionNote: constructionLine ?? restOfLine,
     commissionYear: commissionYearMatch ? Number(commissionYearMatch[1]) : null,
     commissioned,
-    propertyType: propertyTypeFromUrl(url),
+    propertyType: (rentKind ? propertyTypeFromLabel(rentKind) : undefined) ?? propertyTypeFromUrl(url),
     sellerKind,
     features,
   };

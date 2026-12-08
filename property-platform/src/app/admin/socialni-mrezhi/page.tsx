@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/supabase/dal";
 import { createClient } from "@/lib/supabase/server";
-import { DEAL_TYPE_LABELS, PROPERTY_TYPE_LABELS } from "@/lib/listing-labels";
+import { DEAL_TYPE_LABELS, PROPERTY_TYPE_LABELS, formatPrice } from "@/lib/listing-labels";
 import type { ListingDealType, PropertyType } from "@/lib/types/database";
 
 export const metadata: Metadata = { title: "За социалните мрежи" };
@@ -12,7 +12,7 @@ type ObyavaZaMrezhi = {
   id: string;
   type: ListingDealType;
   property_type: PropertyType;
-  price: number;
+  price: number | null;
   area_sqm: number;
   title: string;
   socialni_mrezhi_na: string | null;
@@ -95,7 +95,7 @@ export default async function SocialniMrezhiPage() {
                   <p className="mt-1 text-sm text-slate-600">
                     {DEAL_TYPE_LABELS[o.type]} ·{" "}
                     {PROPERTY_TYPE_LABELS[o.property_type]} ·{" "}
-                    {o.price.toLocaleString("bg-BG")} € · {o.area_sqm} кв.м
+                    {formatPrice(o.price)} · {o.area_sqm} кв.м
                     {myasto && ` · ${myasto}`}
                   </p>
                   <p className="mt-1 text-xs text-slate-500">

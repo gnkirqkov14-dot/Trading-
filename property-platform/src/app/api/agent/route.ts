@@ -1,3 +1,4 @@
+import { propertyTypesForDeal } from "@/lib/listing-labels";
 import {
   SITE_URL,
   X402_FACILITATOR_URL,
@@ -41,7 +42,7 @@ export async function GET() {
         price: X402_PRICES.listings,
         unit: "per request (up to 50 listings)",
         description:
-          "Search active listings. Query params: deal=sale|rent, property=apartment|house|plot|office|shop, city=<name, partial, Cyrillic or Latin not normalized>, price_min, price_max (EUR), area_min, area_max (sqm), rooms_min, limit (1-50), offset.",
+          `Search active listings. Query params: deal=sale|rent, property=${propertyTypesForDeal(null).join("|")}, city=<name, partial, Cyrillic or Latin not normalized>, price_min, price_max (EUR), area_min, area_max (sqm), rooms_min, limit (1-50), offset.`,
       },
       {
         method: "GET",
@@ -49,7 +50,7 @@ export async function GET() {
         price: X402_PRICES.priceIndex,
         unit: "per request",
         description:
-          "Price per square metre statistics (count, median, mean, min, max) grouped by city, or by neighborhood when city=<name> is given. Query params: deal=sale|rent (default sale), property=apartment|house|plot|office|shop (default apartment), city.",
+          `Price per square metre statistics (count, median, mean, min, max) grouped by city, or by neighborhood when city=<name> is given. Query params: deal=sale|rent (default sale), property=${propertyTypesForDeal(null).join("|")} (default apartment), city.`,
       },
     ],
     terms: {

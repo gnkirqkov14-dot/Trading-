@@ -1,3 +1,4 @@
+import { propertyTypesForDeal } from "@/lib/listing-labels";
 import { NextResponse, type NextRequest } from "next/server";
 import { withX402 } from "@x402/next";
 import { createClient } from "@/lib/supabase/server";
@@ -18,13 +19,7 @@ const MAX_LIMIT = 50;
 const DEFAULT_LIMIT = 20;
 
 const DEAL_TYPES: ListingDealType[] = ["rent", "sale"];
-const PROPERTY_TYPES: PropertyType[] = [
-  "apartment",
-  "house",
-  "plot",
-  "office",
-  "shop",
-];
+const PROPERTY_TYPES = propertyTypesForDeal(null);
 
 function numberParam(value: string | null): number | null {
   if (value === null || value.trim() === "") return null;
@@ -109,7 +104,7 @@ async function handler(request: NextRequest): Promise<NextResponse> {
     id: string;
     type: ListingDealType;
     property_type: PropertyType;
-    price: number;
+    price: number | null;
     area_sqm: number;
     rooms: number | null;
     floor: number | null;
@@ -136,10 +131,10 @@ async function handler(request: NextRequest): Promise<NextResponse> {
     city: row.cities?.name ?? null,
     region: row.cities?.region ?? null,
     neighborhood: row.neighborhoods?.name ?? null,
-    price_eur: Number(row.price),
+    price_eur: row.price,
     area_sqm: Number(row.area_sqm),
     price_per_sqm_eur:
-      Number(row.area_sqm) > 0
+      row.price !== null && Number(row.area_sqm) > 0
         ? Math.round(Number(row.price) / Number(row.area_sqm))
         : null,
     rooms: row.rooms,

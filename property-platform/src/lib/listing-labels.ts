@@ -10,13 +10,43 @@ export const DEAL_TYPE_LABELS: Record<ListingDealType, string> = {
   sale: "Продажба",
 };
 
-export const PROPERTY_TYPE_LABELS: Record<PropertyType, string> = {
+const STANDARD_PROPERTY_LABELS = {
   apartment: "Апартамент",
   house: "Къща",
   plot: "Парцел",
   office: "Офис",
   shop: "Магазин",
 };
+
+export const PROPERTY_TYPE_LABELS: Record<PropertyType, string> = {
+  ...STANDARD_PROPERTY_LABELS,
+  garage: "Гараж",
+  parking_space: "Паркомясто",
+  warehouse: "Склад",
+  industrial: "Промишлено помещение",
+  room: "Стая",
+  auto_service: "Автосервиз",
+  commercial_complex: "Търговски комплекс",
+  salon: "Фризьорски/козметичен салон",
+};
+
+export function propertyTypesForDeal(deal: string | null): PropertyType[] {
+  const labels = deal === "sale" ? STANDARD_PROPERTY_LABELS : PROPERTY_TYPE_LABELS;
+  return Object.keys(labels) as PropertyType[];
+}
+
+export function propertyTypeFromLabel(value: string): PropertyType | undefined {
+  const label = value.trim().toUpperCase();
+  if (/^(?:[1-9]-СТАЕН|МНОГОСТАЕН|МЕЗОНЕТ)$/.test(label)) return "apartment";
+  if (label === "ПРОМ. ПОМЕЩЕНИЕ") return "industrial";
+  if (label === "ЕТАЖ ОТ КЪЩА") return "house";
+  if (label === "БАНКОВ ОФИС") return "office";
+  return propertyTypesForDeal(null).find(type => PROPERTY_TYPE_LABELS[type].toUpperCase() === label);
+}
+
+export function validListingPrice(price: number | null, deal: ListingDealType) {
+  return price === null ? deal === "rent" : Number.isFinite(price) && price > 0;
+}
 
 export const STATUS_LABELS: Record<ListingStatus, string> = {
   active: "Активна",
@@ -71,6 +101,6 @@ export const DEFAULT_LISTING_LIMIT = 3;
 // Показван при достигнат лимит на обяви (виж createListing).
 export const SUPPORT_EMAIL = "imotpoint@gmail.com";
 
-export function formatPrice(price: number) {
-  return `${price.toLocaleString("bg-BG")} €`;
+export function formatPrice(price: number | null) {
+  return price === null ? "При запитване" : `${price.toLocaleString("bg-BG")} €`;
 }

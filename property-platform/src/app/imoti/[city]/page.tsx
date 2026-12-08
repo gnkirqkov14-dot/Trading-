@@ -31,7 +31,8 @@ function nomerStranica(page: string | undefined) {
 
 function summarize(listings: CitySvodkaRed[]) {
   const sales = listings.filter(
-    (listing) => listing.type === "sale" && listing.area_sqm > 0,
+    (listing): listing is CitySvodkaRed & { price: number } =>
+      listing.type === "sale" && listing.area_sqm > 0 && listing.price !== null,
   );
   const prices = sales.map((listing) => listing.price);
   const perSqm = sales.map((listing) => listing.price / listing.area_sqm);

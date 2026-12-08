@@ -24,7 +24,7 @@ export type MyListing = {
   title: string;
   type: ListingDealType;
   property_type: PropertyType;
-  price: number;
+  price: number | null;
   status: ListingStatus;
   reminder_count: number;
   last_confirmed_at: string;

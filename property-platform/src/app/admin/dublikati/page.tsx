@@ -1,3 +1,4 @@
+import { formatPrice } from "@/lib/listing-labels";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -86,7 +87,7 @@ export default async function DublikatiPage() {
                       </Link>
                       <p className="text-slate-600">
                         {etiket.type(o.type)} ·{" "}
-                        {o.price.toLocaleString("bg-BG")} € · {o.area_sqm} кв.м
+                        {formatPrice(o.price)} · {o.area_sqm} кв.м
                         · {[o.kvartal, o.grad].filter(Boolean).join(", ")}
                       </p>
                       <p className="text-xs text-slate-500">

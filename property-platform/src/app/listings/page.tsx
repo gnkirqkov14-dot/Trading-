@@ -141,9 +141,9 @@ export default async function ListingsPage({
         if (params.furnished === "1") query = query.eq("is_furnished", true);
 
         if (params.sort === "price_asc") {
-          query = query.order("price", { ascending: true });
+          query = query.order("price", { ascending: true, nullsFirst: false });
         } else if (params.sort === "price_desc") {
-          query = query.order("price", { ascending: false });
+          query = query.order("price", { ascending: false, nullsFirst: false });
         } else {
           query = query
             .order("status", { ascending: true })

@@ -1,5 +1,6 @@
 import type { ListingDealType, PropertyType } from "@/lib/types/database";
 import { cleanListingDescription } from "@/lib/listing-description";
+import { propertyTypeFromLabel, propertyTypesForDeal, validListingPrice } from "@/lib/listing-labels";
 
 export type BulkDraft = {
   folder: string;
@@ -8,7 +9,7 @@ export type BulkDraft = {
   neighborhood: string;
   type: ListingDealType;
   propertyType: PropertyType;
-  price: number;
+  price: number | null;
   area: number;
   rooms: number | null;
   floor: number | null;
@@ -59,8 +60,8 @@ export function validateBulkDraft(d: BulkDraft) {
   if (d.description.length > 12_000 || d.title.length > 250 || d.folder.length > 250 || d.address.length > 600 || d.city.length > 120 || typeof d.neighborhood !== "string" || d.neighborhood.length > 160) {
     throw new Error("Текстът на обявата е прекалено дълъг.");
   }
-  if (!["rent", "sale"].includes(d.type) || !["apartment", "house", "plot", "office", "shop"].includes(d.propertyType)) throw new Error("Неподдържан вид имот или сделка.");
-  if (!Number.isFinite(d.price) || d.price <= 0 || d.price > 1_000_000_000) throw new Error("Нужна е валидна цена в евро.");
+  if (!["rent", "sale"].includes(d.type) || !propertyTypesForDeal(d.type).includes(d.propertyType)) throw new Error("Неподдържан вид имот или сделка.");
+  if (!validListingPrice(d.price, d.type) || (d.price !== null && d.price > 1_000_000_000)) throw new Error("Нужна е валидна цена в евро.");
   if (!Number.isFinite(d.area) || d.area <= 0 || d.area > 100_000_000) throw new Error("Нужна е валидна квадратура.");
   if (!/^0\d{9}$|^\+[1-9]\d{7,14}$/.test(d.phone)) throw new Error("Невалиден телефон.");
   if (d.sourceId !== null && (typeof d.sourceId !== "string" || !/^[a-z0-9]{8,40}$/i.test(d.sourceId))) throw new Error("Невалиден номер на източника.");
@@ -77,13 +78,13 @@ export function parseBulkDescription(folder: string, input: string): BulkDraft {
   const text = input.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").trim();
   const field = (name: string) => text.match(new RegExp(`^${name}:[ \\t]*([^\\n]*)$`, "mi"))?.[1].trim() ?? "";
   const kind = field("Вид имот").toUpperCase();
-  const propertyType: PropertyType | undefined = /^(?:[1-9]-СТАЕН|МНОГОСТАЕН|МЕЗОНЕТ)$/.test(kind)
-    ? "apartment" : ({ "КЪЩА": "house", "ПАРЦЕЛ": "plot", "ОФИС": "office", "МАГАЗИН": "shop" } as Record<string, PropertyType>)[kind];
+  const propertyType = propertyTypeFromLabel(kind);
   if (!propertyType) throw new Error(`Неподдържан вид имот: ${kind || "липсва"}.`);
   const priceText = field("Цена");
   const amount = priceText.match(/([\d\s\u00a0]+(?:[.,]\d+)?)\s*(?:€|EUR|евро)/i)?.[1];
-  if (!amount) throw new Error("Липсва числова цена в евро.");
-  const rent = /на месец|под наем|отдава|дава.*наем/i.test(priceText + " " + text);
+  const dealText = field("Сделка");
+  const rent = dealText ? /наем/i.test(dealText) : /на месец|под наем|отдава|дава.*наем/i.test(priceText + " " + text);
+  if (!amount && !(rent && /^(?:цена\s+)?при запитване\.?$/i.test(priceText))) throw new Error("Липсва числова цена в евро.");
   if (!rent && !/продава|продажба/i.test(text)) throw new Error("Не е посочено дали имотът е за продажба или под наем.");
   const area = field("Площ").match(/\d+(?:[.,]\d+)?/)?.[0];
   const floorText = field("Етаж");
@@ -102,7 +103,7 @@ export function parseBulkDescription(folder: string, input: string): BulkDraft {
   const draft: BulkDraft = {
     folder, sourceId: folder.match(/(?:^|_)([12][a-z]\d{10,20})(?:$|_)/i)?.[1] ?? null,
     city, neighborhood, type: rent ? "rent" : "sale", propertyType,
-    price: Number(amount.replace(/[\s\u00a0]/g, "").replace(",", ".")), area: Number(area?.replace(",", ".")),
+    price: amount ? Number(amount.replace(/[\s\u00a0]/g, "").replace(",", ".")) : null, area: Number(area?.replace(",", ".")),
     rooms: kind.match(/^(\d+)-СТАЕН$/)?.[1] ? Number(kind[0]) : null,
     floor: floor === undefined ? null : Number(floor), phone,
     title: `${kind.charAt(0) + kind.slice(1).toLowerCase()} ${deal} в ${city}${neighborhood ? `, ${neighborhood}` : ""} — ${area ?? "?"} кв.м`,

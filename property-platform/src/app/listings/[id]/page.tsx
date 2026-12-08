@@ -46,7 +46,7 @@ type ListingDetail = {
   created_at: string;
   type: ListingDealType;
   property_type: PropertyType;
-  price: number;
+  price: number | null;
   area_sqm: number;
   rooms: number | null;
   floor: number | null;
@@ -272,8 +272,7 @@ export default async function ListingDetailPage({
       : undefined,
     offers: {
       "@type": "Offer",
-      price: listing.price,
-      priceCurrency: "EUR",
+      ...(listing.price === null ? {} : { price: listing.price, priceCurrency: "EUR" }),
       availability:
         listing.status === "active"
           ? "https://schema.org/InStock"
@@ -300,8 +299,7 @@ export default async function ListingDetailPage({
           content_name: listing.title,
           content_category: DEAL_TYPE_LABELS[listing.type],
           ...(listing.cities?.name ? { city: listing.cities.name } : {}),
-          value: listing.price,
-          currency: "EUR",
+          ...(listing.price === null ? {} : { value: listing.price, currency: "EUR" }),
         }}
       />
       {/* Собственикът току-що е публикувал тази обява (пренасочване от
@@ -318,8 +316,7 @@ export default async function ListingDetailPage({
             content_type: "product",
             content_ids: [listing.id],
             content_category: DEAL_TYPE_LABELS[listing.type],
-            value: listing.price,
-            currency: "EUR",
+            ...(listing.price === null ? {} : { value: listing.price, currency: "EUR" }),
           }}
         />
       )}
@@ -352,7 +349,7 @@ export default async function ListingDetailPage({
 
       <p className="mt-4 text-3xl font-bold text-slate-900">
         {formatPrice(listing.price)}
-        {listing.type === "rent" && (
+        {listing.price !== null && listing.type === "rent" && (
           <span className="text-lg font-normal text-slate-500">/мес.</span>
         )}
       </p>

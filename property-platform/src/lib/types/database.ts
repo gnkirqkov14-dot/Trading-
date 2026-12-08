@@ -5,7 +5,10 @@
 
 export type SubscriptionPlan = "basic" | "pro" | "unlimited";
 export type ListingDealType = "rent" | "sale";
-export type PropertyType = "apartment" | "house" | "plot" | "office" | "shop";
+export type PropertyType =
+  | "apartment" | "house" | "plot" | "office" | "shop"
+  | "garage" | "parking_space" | "warehouse" | "industrial"
+  | "room" | "auto_service" | "commercial_complex" | "salon";
 export type ListingStatus = "active" | "inactive" | "expired" | "archived";
 export type ConstructionStage =
   | "planned"
@@ -187,7 +190,7 @@ export interface Database {
           neighborhood_id: string | null;
           lat: number | null;
           lng: number | null;
-          price: number;
+          price: number | null;
           area_sqm: number;
           rooms: number | null;
           floor: number | null;
@@ -226,7 +229,7 @@ export interface Database {
           neighborhood_id?: string | null;
           lat?: number | null;
           lng?: number | null;
-          price: number;
+          price: number | null;
           area_sqm: number;
           rooms?: number | null;
           floor?: number | null;
@@ -624,7 +627,7 @@ export interface Database {
           description: string | null;
           grad: string | null;
           kvartal: string | null;
-          price: number;
+          price: number | null;
           area_sqm: number;
           rooms: number | null;
           floor: number | null;

@@ -7,6 +7,7 @@ import { cleanListingDescription } from "@/lib/listing-description";
 import sharp from "sharp";
 import { fetchImotListing, guessStage, type ImotListing } from "@/lib/imot-bg";
 import type { PropertyType } from "@/lib/types/database";
+import { propertyTypesForDeal, validListingPrice } from "@/lib/listing-labels";
 
 /**
  * Внасяне на фирмена обява от imot.bg.
@@ -162,7 +163,7 @@ export type ImportInput = {
   address: string;
   cityId: string;
   neighborhoodId: string | null;
-  price: number;
+  price: number | null;
   areaSqm: number;
   rooms: number | null;
   floor: number | null;
@@ -176,6 +177,10 @@ export async function importImotListing(input: ImportInput) {
 
   // Без фирма се допуска само наем от собственик; телефонът е задължителен винаги.
   const bezFirma = !input.developerName.trim() && input.dealType === "rent";
+  const deal = input.dealType ?? "sale";
+  if (!propertyTypesForDeal(deal).includes(input.propertyType) || !validListingPrice(input.price, deal)) {
+    throw new Error("Провери вида на имота и цената.");
+  }
   if (
     (!input.developerName.trim() && !bezFirma) ||
     !input.developerPhone.trim()
@@ -411,7 +416,7 @@ export async function importImotAutomatically(
   if (!data.propertyType) {
     return { skipped: "вид имот, който сайтът не описва" as const };
   }
-  if (!data.priceEur || !data.areaSqm) {
+  if ((!data.priceEur && !data.priceOnRequest) || !data.areaSqm) {
     return { skipped: "няма цена или квадратура" as const };
   }
   if ((!data.company && !sobstvenik) || data.phones.length === 0) {
@@ -504,14 +509,15 @@ export async function importImotAutomatically(
   // Сверяват се фирма, цена, квадратура И описание наведнъж: строител
   // спокойно може да продава два еднакви апартамента на различни етажи,
   // но тогава описанието казва кой етаж и коя секция.
-  const { data: sashtiyat } = await supabase
+  const similar = supabase
     .from("listings")
     .select("id")
-    .eq("price", data.priceEur)
+    .eq("type", data.dealType)
+    .eq("property_type", data.propertyType)
     .eq("area_sqm", data.areaSqm)
-    .eq("description", data.description ?? "")
-    .limit(1)
-    .maybeSingle();
+    .eq("description", data.description ?? "");
+  const samePrice = data.priceEur === null ? similar.is("price", null) : similar.eq("price", data.priceEur);
+  const { data: sashtiyat } = await samePrice.limit(1).maybeSingle();
   if (sashtiyat) {
     return { skipped: "същият имот вече е качен под друга обява" as const };
   }
