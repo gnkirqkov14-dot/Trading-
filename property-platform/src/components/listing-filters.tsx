@@ -5,6 +5,7 @@ import {
   CONSTRUCTION_STAGE_LABELS,
   DEAL_TYPE_LABELS,
   PROPERTY_TYPE_LABELS,
+  propertyTypesForDeal,
 } from "@/lib/listing-labels";
 import {
   SettlementSearch,
@@ -71,7 +72,12 @@ export function ListingFilters({
         <select
           className={inputClass}
           value={searchParams.get("type") ?? ""}
-          onChange={(e) => updateParams({ type: e.target.value })}
+          onChange={(e) => {
+            const type = e.target.value;
+            const selected = searchParams.get("propertyType");
+            const clear = selected && !propertyTypesForDeal(type).some(value => value === selected);
+            updateParams(clear ? { type, propertyType: "" } : { type });
+          }}
         >
           <option value="">Наем и продажба</option>
           {Object.entries(DEAL_TYPE_LABELS).map(([value, label]) => (
@@ -87,9 +93,9 @@ export function ListingFilters({
           onChange={(e) => updateParams({ propertyType: e.target.value })}
         >
           <option value="">Всички типове имот</option>
-          {Object.entries(PROPERTY_TYPE_LABELS).map(([value, label]) => (
+          {propertyTypesForDeal(searchParams.get("type")).map(value => (
             <option key={value} value={value}>
-              {label}
+              {PROPERTY_TYPE_LABELS[value]}
             </option>
           ))}
         </select>

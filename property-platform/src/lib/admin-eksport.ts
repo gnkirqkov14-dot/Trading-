@@ -96,12 +96,12 @@ export function grupiDublikati(obyavi: ObyavaEksport[]): Grupa[] {
     const vzeti = new Set<string>();
     for (let i = 0; i < sortirani.length; i++) {
       const a = sortirani[i];
-      if (vzeti.has(a.id)) continue;
+      if (vzeti.has(a.id) || a.price === null) continue;
       const blizki = [a];
       for (let j = i + 1; j < sortirani.length; j++) {
         const b = sortirani[j];
         if (b.area_sqm > a.area_sqm * 1.03) break;
-        if (vzeti.has(b.id)) continue;
+        if (vzeti.has(b.id) || b.price === null) continue;
         if (Math.abs(b.price - a.price) <= a.price * 0.05) blizki.push(b);
       }
       if (blizki.length > 1) {

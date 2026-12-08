@@ -13,6 +13,8 @@ import {
   MAX_LISTING_PHOTOS,
   MIN_LISTING_PHOTOS_HINT,
   PROPERTY_TYPE_LABELS,
+  propertyTypesForDeal,
+  validListingPrice,
 } from "@/lib/listing-labels";
 import {
   SettlementSearch,
@@ -39,7 +41,7 @@ export function EditListingForm({
     propertyType: PropertyType;
     settlement: Settlement | null;
     neighborhoodId: string | null;
-    price: number;
+    price: number | null;
     areaSqm: number;
     rooms: number | null;
     floor: number | null;
@@ -72,7 +74,7 @@ export function EditListingForm({
     initial.neighborhoodId ?? "",
   );
   const cityId = settlement?.id ?? "";
-  const [price, setPrice] = useState(String(initial.price));
+  const [price, setPrice] = useState(initial.price === null ? "" : String(initial.price));
   const [areaSqm, setAreaSqm] = useState(String(initial.areaSqm));
   const [rooms, setRooms] = useState(initial.rooms ? String(initial.rooms) : "");
   const [floor, setFloor] = useState(
@@ -142,7 +144,7 @@ export function EditListingForm({
     e.preventDefault();
     setError(null);
 
-    const priceNum = Number(price);
+    const priceNum = price.trim() === "" ? null : Number(price);
     const areaNum = Number(areaSqm);
     if (!title.trim()) {
       setError("Въведете заглавие на обявата.");
@@ -152,7 +154,7 @@ export function EditListingForm({
       setError("Въведете адрес на имота.");
       return;
     }
-    if (!Number.isFinite(priceNum) || priceNum <= 0) {
+    if (!validListingPrice(priceNum, type)) {
       setError("Въведете валидна цена.");
       return;
     }
@@ -236,7 +238,11 @@ export function EditListingForm({
           <label className={labelClass}>Тип сделка</label>
           <select
             value={type}
-            onChange={(e) => setType(e.target.value as ListingDealType)}
+            onChange={(e) => {
+              const next = e.target.value as ListingDealType;
+              setType(next);
+              if (!propertyTypesForDeal(next).includes(propertyType)) setPropertyType("apartment");
+            }}
             className={inputClass}
           >
             {Object.entries(DEAL_TYPE_LABELS).map(([value, label]) => (
@@ -254,9 +260,9 @@ export function EditListingForm({
             onChange={(e) => setPropertyType(e.target.value as PropertyType)}
             className={inputClass}
           >
-            {Object.entries(PROPERTY_TYPE_LABELS).map(([value, label]) => (
+            {propertyTypesForDeal(type).map(value => (
               <option key={value} value={value}>
-                {label}
+                {PROPERTY_TYPE_LABELS[value]}
               </option>
             ))}
           </select>
@@ -311,9 +317,11 @@ export function EditListingForm({
             type="number"
             min="0"
             value={price}
+            step="0.01"
+            placeholder={type === "rent" ? "При запитване" : undefined}
             onChange={(e) => setPrice(e.target.value)}
             className={inputClass}
-            required
+            required={type !== "rent"}
           />
         </div>
         <div className="flex flex-col gap-1">
@@ -322,6 +330,7 @@ export function EditListingForm({
             type="number"
             min="0"
             value={areaSqm}
+            step="0.01"
             onChange={(e) => setAreaSqm(e.target.value)}
             className={inputClass}
             required

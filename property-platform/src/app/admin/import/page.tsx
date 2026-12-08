@@ -1,3 +1,4 @@
+import { formatPrice } from "@/lib/listing-labels";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireAdmin } from "@/lib/supabase/dal";
@@ -94,7 +95,7 @@ export default async function AdminImportPage() {
                     ? developerNames.get(row.developer_id)
                     : null}
                 </span>
-                <span className="text-slate-500">{row.price} €</span>
+                <span className="text-slate-500">{formatPrice(row.price)}</span>
               </li>
             ))}
           </ul>

@@ -18,7 +18,7 @@ export type ListingCardData = {
   id: string;
   type: ListingDealType;
   property_type: PropertyType;
-  price: number;
+  price: number | null;
   area_sqm: number;
   rooms: number | null;
   status: ListingStatus;
@@ -72,7 +72,7 @@ export function ListingCard({ listing }: { listing: ListingCardData }) {
         <div className="flex items-center justify-between gap-2">
           <span className="text-lg font-bold text-slate-900">
             {formatPrice(listing.price)}
-            {listing.type === "rent" && (
+            {listing.price !== null && listing.type === "rent" && (
               <span className="text-sm font-normal text-slate-500">
                 /мес.
               </span>

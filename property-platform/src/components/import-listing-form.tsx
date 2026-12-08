@@ -11,7 +11,7 @@ import {
   type ImportPreview,
   type FoundListing,
 } from "@/lib/actions/import-listing";
-import { CONSTRUCTION_STAGE_LABELS } from "@/lib/listing-labels";
+import { CONSTRUCTION_STAGE_LABELS, formatPrice } from "@/lib/listing-labels";
 
 /**
  * Списъкът НЕ се чете от сървъра по адрес на търсенето.
@@ -188,13 +188,14 @@ export function ImportListingForm({
   }
 
   async function handleImport() {
-    if (!preview) return;
+    if (!preview || !preview.propertyType || (!preview.priceEur && !preview.priceOnRequest)) return;
     setBusy(true);
     setError(null);
     try {
       const result = await importImotListing({
         sourceUrl: preview.sourceUrl,
-        propertyType: preview.propertyType ?? "apartment",
+        dealType: preview.dealType,
+        propertyType: preview.propertyType,
         developerName,
         developerPhone,
         permissionNote,
@@ -207,7 +208,7 @@ export function ImportListingForm({
         address,
         cityId,
         neighborhoodId: neighborhoodId || null,
-        price: preview.priceEur ?? 0,
+        price: preview.priceEur,
         areaSqm: preview.areaSqm ?? 0,
         rooms: preview.rooms,
         floor: preview.floor,
@@ -366,7 +367,7 @@ export function ImportListingForm({
 
           <dl className="mt-3 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
             {[
-              ["Цена", preview.priceEur ? `${preview.priceEur} €` : "—"],
+              ["Цена", preview.priceEur || preview.priceOnRequest ? formatPrice(preview.priceEur) : "—"],
               ["Квадратура", preview.areaSqm ? `${preview.areaSqm} кв.м` : "—"],
               ["Стаи", preview.rooms ?? "—"],
               [
@@ -496,7 +497,7 @@ export function ImportListingForm({
           <button
             type="button"
             onClick={handleImport}
-            disabled={busy || !preview.priceEur || !preview.areaSqm}
+            disabled={busy || !preview.propertyType || (!preview.priceEur && !preview.priceOnRequest) || !preview.areaSqm}
             className="mt-5 rounded-lg bg-slate-900 px-6 py-3 font-medium text-white transition hover:bg-slate-700 disabled:opacity-60"
           >
             {busy ? "Качвам…" : "Качи обявата"}

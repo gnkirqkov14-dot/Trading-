@@ -73,7 +73,7 @@ export async function prepareBulkListing(draft: BulkDraft) {
     const { data: contacts, error: contactError } = await db.rpc("admin_telefoni_obyavi", { p_ids: [id] });
     if (contactError) throw new Error("Не успях да проверя телефона на подготвената обява.");
     const phone = (contacts as { id: string; phone: string }[] | null)?.[0]?.phone;
-    if (Number(existing.price) !== draft.price || Number(existing.area_sqm) !== draft.area || existing.type !== draft.type || existing.property_type !== draft.propertyType || existing.city_id !== cityId || existing.neighborhood_id !== neighborhoodId || phone !== draft.phone) {
+    if (existing.price !== draft.price || Number(existing.area_sqm) !== draft.area || existing.type !== draft.type || existing.property_type !== draft.propertyType || existing.city_id !== cityId || existing.neighborhood_id !== neighborhoodId || phone !== draft.phone) {
       throw new Error("Подготвената обява има различни данни. Прегледай я отделно преди публикуване.");
     }
   }

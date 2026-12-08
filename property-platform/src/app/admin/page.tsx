@@ -20,7 +20,7 @@ type RawListingRow = {
   id: string;
   title: string;
   status: AdminListing["status"];
-  price: number;
+  price: number | null;
   phone: string;
   user_id: string;
   view_count: number;
@@ -63,6 +63,7 @@ export default async function AdminPage({
     )
     .order(f.red === "cena_vazh" || f.red === "cena_nizh" ? "price" : "created_at", {
       ascending: f.red === "cena_vazh" || f.red === "stari",
+      nullsFirst: false,
     });
   if (f.od) zayavka = zayavka.gte("created_at", polunoshtVSofia(f.od));
   if (f.do) zayavka = zayavka.lt("created_at", polunoshtVSofia(f.do, 1));

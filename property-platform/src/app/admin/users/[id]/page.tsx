@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/supabase/dal";
+import { formatPrice } from "@/lib/listing-labels";
 import { createClient } from "@/lib/supabase/server";
 import { AdminPishiForma } from "@/components/admin-pishi-forma";
 
@@ -220,9 +221,7 @@ export default async function AdminUserPage({
                     {STATUS[o.status] ?? o.status}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-right">
-                    {o.price != null
-                      ? `${Number(o.price).toLocaleString("bg-BG")} €`
-                      : "—"}
+                    {formatPrice(o.price)}
                   </td>
                   <td className="px-4 py-3 text-right">{o.view_count ?? 0}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-slate-600">

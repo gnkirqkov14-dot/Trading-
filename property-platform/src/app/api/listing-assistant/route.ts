@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@/lib/supabase/server";
-import { HEATING_OPTIONS, SUPPORT_EMAIL } from "@/lib/listing-labels";
+import { HEATING_OPTIONS, SUPPORT_EMAIL, propertyTypesForDeal } from "@/lib/listing-labels";
 import {
   MAX_AI_PHOTOS,
   MAX_ANSWER_CHARS,
@@ -49,13 +49,7 @@ const DRAFTS_PER_ACCOUNT = 5;
 /** Таван на една снимка след смаляването в браузъра (base64 знаци). */
 const MAX_PHOTO_CHARS = 1_500_000;
 
-const PROPERTY_TYPES: PropertyType[] = [
-  "apartment",
-  "house",
-  "plot",
-  "office",
-  "shop",
-];
+const PROPERTY_TYPES = propertyTypesForDeal(null);
 
 const SYSTEM_PROMPT = `Ти си помощник на imotpoint.com — българска платформа за обяви от собственици.
 
@@ -469,7 +463,7 @@ export async function POST(request: Request) {
       )
     : "";
 
-  const propertyType = PROPERTY_TYPES.includes(
+  const propertyType = propertyTypesForDeal(parsed.dealType).includes(
     toolInput.property_type as PropertyType,
   )
     ? (toolInput.property_type as PropertyType)

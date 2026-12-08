@@ -21,7 +21,7 @@ type EditableListing = {
   property_type: PropertyType;
   city_id: string | null;
   neighborhood_id: string | null;
-  price: number;
+  price: number | null;
   area_sqm: number;
   rooms: number | null;
   floor: number | null;

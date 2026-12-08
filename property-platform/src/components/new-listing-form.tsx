@@ -11,6 +11,8 @@ import {
   MAX_LISTING_PHOTOS,
   MIN_LISTING_PHOTOS_HINT,
   PROPERTY_TYPE_LABELS,
+  propertyTypesForDeal,
+  validListingPrice,
 } from "@/lib/listing-labels";
 import {
   SettlementSearch,
@@ -120,7 +122,7 @@ export function NewListingForm({
     e.preventDefault();
     setError(null);
 
-    const priceNum = Number(price);
+    const priceNum = price.trim() === "" ? null : Number(price);
     const areaNum = Number(areaSqm);
     if (!title.trim()) {
       setError("Въведете заглавие на обявата.");
@@ -143,7 +145,7 @@ export function NewListingForm({
       setError("Добави телефон в профила си, преди да публикуваш обява.");
       return;
     }
-    if (!Number.isFinite(priceNum) || priceNum <= 0) {
+    if (!validListingPrice(priceNum, type)) {
       setError("Въведете валидна цена.");
       return;
     }
@@ -261,7 +263,11 @@ export function NewListingForm({
           <label className={labelClass}>Тип сделка</label>
           <select
             value={type}
-            onChange={(e) => setType(e.target.value as ListingDealType)}
+            onChange={(e) => {
+              const next = e.target.value as ListingDealType;
+              setType(next);
+              if (!propertyTypesForDeal(next).includes(propertyType)) setPropertyType("apartment");
+            }}
             className={inputClass}
           >
             {Object.entries(DEAL_TYPE_LABELS).map(([value, label]) => (
@@ -279,9 +285,9 @@ export function NewListingForm({
             onChange={(e) => setPropertyType(e.target.value as PropertyType)}
             className={inputClass}
           >
-            {Object.entries(PROPERTY_TYPE_LABELS).map(([value, label]) => (
+            {propertyTypesForDeal(type).map(value => (
               <option key={value} value={value}>
-                {label}
+                {PROPERTY_TYPE_LABELS[value]}
               </option>
             ))}
           </select>
@@ -336,9 +342,11 @@ export function NewListingForm({
             type="number"
             min="0"
             value={price}
+            step="0.01"
+            placeholder={type === "rent" ? "При запитване" : undefined}
             onChange={(e) => setPrice(e.target.value)}
             className={inputClass}
-            required
+            required={type !== "rent"}
           />
         </div>
         <div className="flex flex-col gap-1">
@@ -347,6 +355,7 @@ export function NewListingForm({
             type="number"
             min="0"
             value={areaSqm}
+            step="0.01"
             onChange={(e) => setAreaSqm(e.target.value)}
             className={inputClass}
             required

@@ -45,6 +45,7 @@ const FIELD_LABELS: Record<string, string> = {
 };
 
 function formatFieldValue(field: string, value: unknown): string {
+  if (field === "price" && value === null) return formatPrice(null);
   if (value === null || value === undefined || value === "") return "—";
   if (field === "price") return formatPrice(Number(value));
   if (field === "status")
@@ -76,7 +77,7 @@ export type AdminListing = {
   userId: string;
   title: string;
   status: ListingStatus;
-  price: number;
+  price: number | null;
   phone: string;
   email: string | null;
   viewCount: number;

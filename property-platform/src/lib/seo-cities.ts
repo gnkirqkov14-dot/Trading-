@@ -55,7 +55,7 @@ const OTKAS_SVODKA = 1000;
 
 export type CitySvodkaRed = {
   type: CityListing["type"];
-  price: number;
+  price: number | null;
   area_sqm: number;
   neighborhoods: { id: string; name: string } | null;
 };

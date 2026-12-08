@@ -14,6 +14,8 @@ import {
   DEFAULT_LISTING_LIMIT,
   MAX_LISTING_PHOTOS,
   SUPPORT_EMAIL,
+  propertyTypesForDeal,
+  validListingPrice,
 } from "@/lib/listing-labels";
 import type {
   ListingDealType,
@@ -54,7 +56,7 @@ export type CreateListingInput = {
   propertyType: PropertyType;
   cityId: string | null;
   neighborhoodId: string | null;
-  price: number;
+  price: number | null;
   areaSqm: number;
   rooms: number | null;
   floor: number | null;
@@ -229,7 +231,7 @@ export type UpdateListingInput = {
   propertyType: PropertyType;
   cityId: string | null;
   neighborhoodId: string | null;
-  price: number;
+  price: number | null;
   areaSqm: number;
   rooms: number | null;
   floor: number | null;
@@ -251,7 +253,7 @@ export type UpdateListingInput = {
 
 /** Проверките, еднакви при създаване и при редакция на обява. */
 function proveriOsnovnite(
-  input: { title: string; address: string; price: number; areaSqm: number },
+  input: { title: string; address: string; price: number | null; areaSqm: number; type: ListingDealType; propertyType: PropertyType },
   broySnimki: number,
 ) {
   if (!cleanListingDescription(input.title)) {
@@ -260,7 +262,10 @@ function proveriOsnovnite(
   if (!input.address.trim()) {
     throw new Error("Адресът е задължителен.");
   }
-  if (!Number.isFinite(input.price) || input.price <= 0) {
+  if (!propertyTypesForDeal(input.type).includes(input.propertyType)) {
+    throw new Error("Неподдържан вид имот за сделката.");
+  }
+  if (!validListingPrice(input.price, input.type)) {
     throw new Error("Въведете валидна цена.");
   }
   if (!Number.isFinite(input.areaSqm) || input.areaSqm <= 0) {
