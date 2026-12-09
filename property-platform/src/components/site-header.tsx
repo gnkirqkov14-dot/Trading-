@@ -14,6 +14,7 @@ export async function SiteHeader() {
     // въпрос („кога е готово“ вместо „кога мога да го видя“).
     { href: "/listings?builder=1", label: "От инвеститор" },
     { href: "/listings", label: "Всички обяви" },
+    { href: "/polezno", label: "Полезно" },
     { href: "/about", label: "За нас" },
     abonat
       ? { href: "/moyat-abonament", label: "Моят абонамент" }
@@ -29,7 +30,7 @@ export async function SiteHeader() {
     : [{ href: "/login", label: "Вход" }];
 
   const navLinkClassName =
-    "whitespace-nowrap rounded-full px-4 py-2 font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900";
+    "whitespace-nowrap rounded-full px-2.5 py-2 font-semibold text-slate-600 2xl:px-4 transition hover:bg-slate-100 hover:text-slate-900";
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/80 backdrop-blur-xl">
@@ -39,7 +40,7 @@ export async function SiteHeader() {
         </Link>
 
         {/* Широк екран: всичко е на един ред. */}
-        <nav className="hidden items-center gap-1 text-[0.92rem] md:flex">
+        <nav className="hidden items-center gap-1 text-[0.92rem] xl:flex">
           {sectionLinks.map((link) => (
             <Link key={link.href} href={link.href} className={navLinkClassName}>
               {link.label}
@@ -72,7 +73,7 @@ export async function SiteHeader() {
         </nav>
 
         {/* Телефон: само призивът + меню, за да не се чупи на два реда. */}
-        <div className="flex items-center gap-2 md:hidden">
+        <div className="flex items-center gap-2 xl:hidden">
           {!user && (
             <Link
               href="/register"
