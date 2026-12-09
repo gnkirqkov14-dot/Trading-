@@ -96,7 +96,11 @@ export default async function TemaPage({
             controls
             playsInline
             preload="metadata"
-            className="aspect-[9/16] max-h-[75vh] w-full max-w-sm rounded-2xl bg-slate-900 shadow-lg"
+            className={
+              tema.video.hor
+                ? "aspect-video w-full rounded-2xl bg-slate-900 shadow-lg"
+                : "aspect-[9/16] max-h-[75vh] w-full max-w-sm rounded-2xl bg-slate-900 shadow-lg"
+            }
           />
         </div>
       )}

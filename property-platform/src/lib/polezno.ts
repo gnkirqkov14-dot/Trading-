@@ -74,7 +74,8 @@ export type Tema = {
   opisanie: string;
   /** „Накратко“: най-важното в 2–4 изречения. */
   nakratko: string[];
-  video?: { src: string; dalzhina: string };
+  /** Видео към темата. `hor` = хоризонтално 16:9 (дългите видеа), иначе вертикално 9:16. */
+  video?: { src: string; dalzhina: string; hor?: boolean };
   /** Стъпки по ред (по избор). */
   stapki?: { ime: string; tekst: string }[];
   razdeli?: Razdel[];
@@ -103,6 +104,11 @@ export const TEMI: Tema[] = [
       "Най-важната стъпка е проверката преди капарото. Там се хващат почти всички проблеми.",
       "Не ти трябва брокер. Трябват ти собственикът, нотариус и по желание адвокат.",
     ],
+    video: {
+      src: `${CDN}/feead89a-5b6e-4f7c-998e-701fca877d9a.mp4`,
+      dalzhina: "2:09",
+      hor: true,
+    },
     stapki: [
       {
         ime: "Търсене",
