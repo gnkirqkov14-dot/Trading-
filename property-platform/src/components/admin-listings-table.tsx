@@ -239,8 +239,13 @@ function AdminListingRow({
             )}
           </div>
           <p className="text-sm text-slate-500">
-            {listing.profiles?.name ?? "Непознат собственик"} ·{" "}
-            {listing.phone} · {listing.email ?? "няма имейл"} ·{" "}
+            <Link
+              href={`/admin/users/${listing.userId}`}
+              className="font-medium text-slate-700 underline underline-offset-2 hover:text-slate-900"
+            >
+              {listing.profiles?.name?.trim() || "Непознат собственик"}
+            </Link>{" "}
+            · {listing.phone} · {listing.email ?? "няма имейл"} ·{" "}
             {formatPrice(listing.price)} · {STATUS_LABELS[status]}
           </p>
           <p className="mt-1 text-xs text-slate-400">
@@ -259,6 +264,12 @@ function AdminListingRow({
               {listing.ownerListingCount}/{ownerListingLimit} обяви на
               собственика
             </span>{" "}
+            <Link
+              href={`/admin/users/${listing.userId}`}
+              className="underline hover:text-slate-700"
+            >
+              (виж всичките му)
+            </Link>{" "}
             <button
               type="button"
               onClick={handleChangeLimit}

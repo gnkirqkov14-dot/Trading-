@@ -1,6 +1,6 @@
 /**
  * Пътят към абонамента (таблица `abonament_stapki`, миграция
- * 20261208090000_abonament_stapki.sql). Стъпките и имената им за
+ * 20261208050404_abonament_stapki.sql). Стъпките и имената им за
  * /admin/statistika.
  */
 

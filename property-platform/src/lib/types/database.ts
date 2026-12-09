@@ -372,7 +372,7 @@ export interface Database {
           checkout_session_id?: string | null;
         }
       >;
-      // Пътят към абонамента (20261208090000_abonament_stapki.sql). Пише
+      // Пътят към абонамента (20261208050404_abonament_stapki.sql). Пише
       // само сървърът (service role).
       abonament_stapki: Table<
         {
