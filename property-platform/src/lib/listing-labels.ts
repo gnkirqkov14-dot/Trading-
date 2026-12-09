@@ -10,18 +10,20 @@ export const DEAL_TYPE_LABELS: Record<ListingDealType, string> = {
   sale: "Продажба",
 };
 
+// Видовете, които могат да се обявяват и за продажба. Същият списък е в
+// базата: 20261209100000_garazhi_i_parkomesta_za_prodazhba.sql.
 const STANDARD_PROPERTY_LABELS = {
   apartment: "Апартамент",
   house: "Къща",
   plot: "Парцел",
   office: "Офис",
   shop: "Магазин",
+  garage: "Гараж",
+  parking_space: "Паркомясто",
 };
 
 export const PROPERTY_TYPE_LABELS: Record<PropertyType, string> = {
   ...STANDARD_PROPERTY_LABELS,
-  garage: "Гараж",
-  parking_space: "Паркомясто",
   warehouse: "Склад",
   industrial: "Промишлено помещение",
   room: "Стая",
@@ -106,14 +108,15 @@ export function formatPrice(price: number | null) {
 }
 
 /**
- * Цената на квадрат за обява за продажба: „1 850 €/кв.м“. При наем,
- * без цена или без площ не показваме нищо.
+ * Цената на квадрат: „1 850 €/кв.м“ при продажба, „12,5 €/кв.м“ при наем
+ * (там сумите са малки и стотинките имат значение). Без цена или без
+ * площ не показваме нищо.
  */
-export function cenaNaKvm(
-  price: number | null,
-  areaSqm: number | null,
-  type: string,
-) {
-  if (type !== "sale" || !price || !areaSqm || areaSqm <= 0) return null;
-  return `${Math.round(price / areaSqm).toLocaleString("bg-BG")} €/кв.м`;
+export function cenaNaKvm(price: number | null, areaSqm: number | null) {
+  if (!price || !areaSqm || areaSqm <= 0) return null;
+  const naKvm = price / areaSqm;
+  const tekst = naKvm.toLocaleString("bg-BG", {
+    maximumFractionDigits: naKvm < 100 ? 1 : 0,
+  });
+  return `${tekst} €/кв.м`;
 }

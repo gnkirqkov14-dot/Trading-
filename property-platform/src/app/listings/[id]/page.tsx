@@ -281,7 +281,7 @@ export default async function ListingDetailPage({
     },
   };
 
-  const naKvm = cenaNaKvm(listing.price, listing.area_sqm, listing.type);
+  const naKvm = cenaNaKvm(listing.price, listing.area_sqm);
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10">
