@@ -4,8 +4,8 @@ import { sendListingReminderEmail } from "@/lib/email";
 
 // Triggered daily by Vercel Cron (see vercel.json). Runs the 3-stage
 // reminder schedule (process_listing_reminders(), see
-// 20261209150000_obyavite_stoyat_30_dni.sql): day 23 -> first reminder,
-// day 30 -> second reminder + status "expired", day 37 -> "archived". Emails
+// 20261209170000_arhiv_sled_44_dni.sql): day 23 -> first reminder,
+// day 30 -> second reminder + status "expired", day 44 -> "archived". Emails
 // are best-effort (sendListingReminderEmail no-ops without RESEND_API_KEY)
 // — the in-app banner in my-listings.tsx always reflects the real state
 // regardless of whether email is configured.
