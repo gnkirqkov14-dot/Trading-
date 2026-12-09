@@ -1,11 +1,26 @@
 import Link from "next/link";
 import { statusNaPosetitelya } from "@/lib/status-abonat";
+import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/lib/actions/auth";
 import { Logo } from "@/components/logo";
 import { MobileNav, type NavLink } from "@/components/mobile-nav";
 
 export async function SiteHeader() {
   const { user, isAdmin, abonat } = await statusNaPosetitelya();
+
+  // Има ли обява, за която собственикът трябва да каже „още е актуална“
+  // или „продадена/отдадена“ — тогава червена лента на всяка страница.
+  let chakashtiObyavi = 0;
+  if (user && !isAdmin) {
+    const supabase = await createClient();
+    const { count } = await supabase
+      .from("listings")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", user.id)
+      .gte("reminder_count", 1)
+      .in("status", ["active", "expired", "archived"]);
+    chakashtiObyavi = count ?? 0;
+  }
 
   const sectionLinks: NavLink[] = [
     { href: "/listings?type=sale", label: "Продажби" },
@@ -87,6 +102,17 @@ export async function SiteHeader() {
           />
         </div>
       </div>
+      {chakashtiObyavi > 0 && (
+        <Link
+          href="/dashboard"
+          className="block bg-red-600 px-4 py-2.5 text-center text-sm font-extrabold uppercase tracking-wide text-white hover:bg-red-700 sm:text-base"
+        >
+          {chakashtiObyavi === 1
+            ? "Обявата ти чака отговор"
+            : `${chakashtiObyavi} твои обяви чакат отговор`}
+          : още ли е актуална, или е продадена/отдадена? Натисни тук
+        </Link>
+      )}
     </header>
   );
 }

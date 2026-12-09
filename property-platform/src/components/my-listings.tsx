@@ -31,9 +31,13 @@ export type MyListing = {
 };
 
 // Ден 23: напомняне по имейл, ден 30: обявата става "Неактуална" и се
-// скрива, ден 37: архив. Същите числа са в process_listing_reminders()
-// (20261209150000_obyavite_stoyat_30_dni.sql).
-const REMINDER_SCHEDULE_DAYS = [23, 30, 37] as const;
+// скрива, ден 44: архив. Същите числа са в process_listing_reminders()
+// (20261209170000_arhiv_sled_44_dni.sql).
+const REMINDER_SCHEDULE_DAYS = [23, 30, 44] as const;
+
+function dni(n: number) {
+  return `${n} ${n === 1 ? "ден" : "дни"}`;
+}
 
 function daysSince(dateString: string) {
   const ms = Date.now() - new Date(dateString).getTime();
@@ -85,6 +89,27 @@ function MyListingRow({ listing }: { listing: MyListing }) {
       }
     });
   }
+
+  function handleSvali() {
+    setError(null);
+    startTransition(async () => {
+      try {
+        await setListingStatus(listing.id, "inactive");
+        setStatus("inactive");
+        setReminderCount(0);
+        setLastConfirmedAt(new Date().toISOString());
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Грешка.");
+      }
+    });
+  }
+
+  // Трябва ли човекът да избере: чака потвърждение или вече е скрита.
+  const chakaIzbor =
+    status === "expired" ||
+    status === "archived" ||
+    (status === "active" && reminderCount >= 1);
+  const gotovo = listing.type === "rent" ? "Отдадена е" : "Продадена е";
 
   function handleConfirm() {
     setError(null);
@@ -138,29 +163,47 @@ function MyListingRow({ listing }: { listing: MyListing }) {
           </span>
         </p>
 
-        {status === "archived" ? (
-          <p className="text-xs text-red-500">
-            Архивирана автоматично поради липса на потвърждение. Натисни
-            „Активирай“, ако имотът е все още наличен.
-          </p>
+        {chakaIzbor ? (
+          <div className="mt-3 rounded-xl border-2 border-red-500 bg-red-50 p-4">
+            <p className="text-lg font-extrabold uppercase leading-snug text-red-600 sm:text-xl">
+              {status === "active"
+                ? daysUntilNext > 0
+                  ? `Внимание: обявата ще се скрие след ${dni(daysUntilNext)}!`
+                  : "Внимание: обявата ще се скрие всеки момент!"
+                : status === "expired"
+                  ? "Обявата е скрита и никой не я вижда!"
+                  : "Обявата е в архив и никой не я вижда!"}
+            </p>
+            <p className="mt-1 text-sm font-semibold text-red-700">
+              Избери едно от двете
+              {status === "expired" && daysUntilNext > 0
+                ? ` — след ${dni(daysUntilNext)} отива в архив.`
+                : "."}
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleConfirm}
+                disabled={isPending}
+                className="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-50"
+              >
+                Още е актуална — остави я
+              </button>
+              <button
+                type="button"
+                onClick={handleSvali}
+                disabled={isPending}
+                className="rounded-lg bg-red-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-red-700 disabled:opacity-50"
+              >
+                {gotovo} — свали я
+              </button>
+            </div>
+          </div>
         ) : (
-          (status === "active" || status === "expired") && (
-            <p
-              className={`text-xs ${
-                reminderCount >= 2
-                  ? "text-red-500"
-                  : reminderCount === 1
-                    ? "text-amber-600"
-                    : "text-slate-400"
-              }`}
-            >
-              {daysUntilNext > 0
-                ? reminderCount === 0
-                  ? `Потвърди до ${daysUntilNext} ${daysUntilNext === 1 ? "ден" : "дни"}, за да не получиш напомняне.`
-                  : reminderCount === 1
-                    ? `Получи напомняне по имейл — остават ${daysUntilNext} ${daysUntilNext === 1 ? "ден" : "дни"}, докато обявата се скрие.`
-                    : `Последно предупреждение — остават ${daysUntilNext} ${daysUntilNext === 1 ? "ден" : "дни"} до автоматично архивиране.`
-                : "Очаква се скоро актуализация на статуса."}
+          status === "active" &&
+          daysUntilNext > 0 && (
+            <p className="text-xs text-slate-400">
+              Потвърди до {dni(daysUntilNext)}, за да не получиш напомняне.
             </p>
           )
         )}
@@ -174,7 +217,7 @@ function MyListingRow({ listing }: { listing: MyListing }) {
         >
           Редактирай
         </Link>
-        {(status === "active" || status === "expired") && (
+        {status === "active" && !chakaIzbor && (
           <button
             type="button"
             onClick={handleConfirm}
