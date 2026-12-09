@@ -27,8 +27,13 @@ function formatDateTime(value: string) {
   });
 }
 
-export default async function AdminUsersPage() {
+export default async function AdminUsersPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | undefined>>;
+}) {
   await requireAdmin();
+  const tarsi = ((await searchParams).q ?? "").trim().toLowerCase();
   const supabase = await createClient();
 
   const [
@@ -73,10 +78,22 @@ export default async function AdminUsersPage() {
   const emailById = new Map(
     (emailRows ?? []).map((row) => [row.id, row.email]),
   );
-  const rows: ProfileRow[] = bezImeyl.map((row) => ({
+  const vsichki: ProfileRow[] = bezImeyl.map((row) => ({
     ...row,
     email: emailById.get(row.id) ?? null,
   }));
+  // Търсене по име, имейл или телефон. Телефонът се сравнява само по
+  // цифрите, за да хваща и „0888 123 456“, и „+359888123456“.
+  const cifri = tarsi.replace(/\D/g, "").replace(/^(359|0)/, "");
+  const rows = tarsi
+    ? vsichki.filter(
+        (row) =>
+          row.name?.toLowerCase().includes(tarsi) ||
+          row.email?.toLowerCase().includes(tarsi) ||
+          (cifri.length >= 3 &&
+            (row.phone ?? "").replace(/\D/g, "").includes(cifri)),
+      )
+    : vsichki;
 
   // Броят пуснати обяви на човек се смята тук, вместо с отделна заявка
   // за всеки ред — така базата се пита веднъж.
@@ -101,16 +118,16 @@ export default async function AdminUsersPage() {
 
   const counts = statsRows?.[0];
   const stats = [
-    { label: "Общо", value: counts?.total ?? rows.length },
+    { label: "Общо", value: counts?.total ?? vsichki.length },
     { label: "Днес", value: counts?.today ?? 0 },
     { label: "Тази седмица", value: counts?.this_week ?? 0 },
     {
       label: "С обява",
-      value: rows.filter((row) => listingCounts.get(row.id)).length,
+      value: vsichki.filter((row) => listingCounts.get(row.id)).length,
     },
     {
       label: "Не са влизали",
-      value: rows.filter((row) => !states.get(row.id)?.last_sign_in_at).length,
+      value: vsichki.filter((row) => !states.get(row.id)?.last_sign_in_at).length,
     },
   ];
 
@@ -183,14 +200,40 @@ export default async function AdminUsersPage() {
         )}
       </div>
 
+      <form className="mb-4 flex flex-wrap gap-2" action="/admin/users">
+        <input
+          type="search"
+          name="q"
+          defaultValue={tarsi}
+          placeholder="Търси по име, имейл или телефон"
+          className="w-full max-w-sm rounded-lg border border-slate-300 px-3 py-2 text-sm"
+        />
+        <button
+          type="submit"
+          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700"
+        >
+          Търси
+        </button>
+        {tarsi && (
+          <Link
+            href="/admin/users"
+            className="self-center text-sm text-slate-500 underline underline-offset-2"
+          >
+            Изчисти
+          </Link>
+        )}
+      </form>
+
       <p className="mb-4 text-sm text-slate-500">
-        Най-новите са най-отгоре. За всяка нова регистрация получаваш и
-        писмо.
+        {tarsi
+          ? `Намерени: ${rows.length}. `
+          : "Най-новите са най-отгоре. За всяка нова регистрация получаваш и писмо. "}
+        Натисни името, за да отвориш профила с всичките обяви на човека.
       </p>
 
       {rows.length === 0 ? (
         <p className="rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-slate-600">
-          Още няма регистрирани потребители.
+          {tarsi ? "Няма такъв потребител." : "Още няма регистрирани потребители."}
         </p>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-slate-200">
@@ -270,7 +313,12 @@ export default async function AdminUsersPage() {
                     })()}
                   </td>
                   <td className="px-4 py-3 text-right">
-                    {listingCounts.get(row.id) ?? 0}
+                    <Link
+                      href={`/admin/users/${row.id}`}
+                      className="underline underline-offset-2"
+                    >
+                      {listingCounts.get(row.id) ?? 0}
+                    </Link>
                   </td>
                 </tr>
               ))}

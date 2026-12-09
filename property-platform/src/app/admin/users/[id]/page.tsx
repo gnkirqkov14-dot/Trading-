@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/supabase/dal";
-import { formatPrice } from "@/lib/listing-labels";
+import { formatPrice, STATUS_LABELS } from "@/lib/listing-labels";
+import type { ListingStatus } from "@/lib/types/database";
 import { createClient } from "@/lib/supabase/server";
 import { AdminPishiForma } from "@/components/admin-pishi-forma";
 
@@ -19,14 +20,6 @@ function formatDateTime(value: string | null | undefined) {
     minute: "2-digit",
   });
 }
-
-const STATUS: Record<string, string> = {
-  active: "активна",
-  pending: "чака",
-  sold: "продадена",
-  rented: "отдадена",
-  archived: "архив",
-};
 
 /**
  * Профилът на един регистриран: данните му, докъде е стигнал и обявите,
@@ -85,6 +78,18 @@ export default async function AdminUserPage({
   const email = emailRows?.[0]?.email ?? null;
   const state = (stateRows ?? []).find((row) => row.user_id === id);
   const obqvi = listings ?? [];
+  // Телефонът в обявата може да е различен от този в профила.
+  const { data: telefoni } = obqvi.length
+    ? await supabase.rpc("admin_telefoni_obyavi", {
+        p_ids: obqvi.map((o) => o.id),
+      })
+    : { data: [] };
+  const telefonNa = new Map(
+    ((telefoni ?? []) as { id: string; phone: string }[]).map((r) => [
+      r.id,
+      r.phone,
+    ]),
+  );
 
   const poleta: [string, React.ReactNode][] = [
     [
@@ -196,11 +201,12 @@ export default async function AdminUserPage({
         </p>
       ) : (
         <div className="mt-4 overflow-x-auto rounded-xl border border-slate-200">
-          <table className="w-full min-w-[640px] text-sm">
+          <table className="w-full min-w-[760px] text-sm">
             <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500">
               <tr>
                 <th className="px-4 py-3 font-medium">Обява</th>
                 <th className="px-4 py-3 font-medium">Статус</th>
+                <th className="px-4 py-3 font-medium">Телефон в обявата</th>
                 <th className="px-4 py-3 text-right font-medium">Цена</th>
                 <th className="px-4 py-3 text-right font-medium">Прегледи</th>
                 <th className="px-4 py-3 font-medium">Пусната</th>
@@ -218,7 +224,10 @@ export default async function AdminUserPage({
                     </Link>
                   </td>
                   <td className="px-4 py-3 text-slate-600">
-                    {STATUS[o.status] ?? o.status}
+                    {STATUS_LABELS[o.status as ListingStatus] ?? o.status}
+                  </td>
+                  <td className="whitespace-nowrap px-4 py-3 text-slate-600">
+                    {telefonNa.get(o.id) || "—"}
                   </td>
                   <td className="whitespace-nowrap px-4 py-3 text-right">
                     {formatPrice(o.price)}
