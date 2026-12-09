@@ -11,7 +11,7 @@ export const DEAL_TYPE_LABELS: Record<ListingDealType, string> = {
 };
 
 // Видовете, които могат да се обявяват и за продажба. Същият списък е в
-// базата: 20261209100000_garazhi_i_parkomesta_za_prodazhba.sql.
+// базата: 20261209113912_garazhi_i_parkomesta_za_prodazhba.sql.
 const STANDARD_PROPERTY_LABELS = {
   apartment: "Апартамент",
   house: "Къща",
