@@ -30,10 +30,10 @@ export type MyListing = {
   last_confirmed_at: string;
 };
 
-// Ден 7: 1-во напомняне (имейл), ден 14: 2-ро напомняне + обявата
-// минава в "Неактуална", ден 21: автоматично архивиране (виж
-// process_listing_reminders() в 0013_listing_reminder_schedule.sql).
-const REMINDER_SCHEDULE_DAYS = [7, 14, 21] as const;
+// Ден 23: напомняне по имейл, ден 30: обявата става "Неактуална" и се
+// скрива, ден 37: архив. Същите числа са в process_listing_reminders()
+// (20261209150000_obyavite_stoyat_30_dni.sql).
+const REMINDER_SCHEDULE_DAYS = [23, 30, 37] as const;
 
 function daysSince(dateString: string) {
   const ms = Date.now() - new Date(dateString).getTime();
@@ -158,7 +158,7 @@ function MyListingRow({ listing }: { listing: MyListing }) {
                 ? reminderCount === 0
                   ? `Потвърди до ${daysUntilNext} ${daysUntilNext === 1 ? "ден" : "дни"}, за да не получиш напомняне.`
                   : reminderCount === 1
-                    ? `Получи напомняне по имейл — остават ${daysUntilNext} ${daysUntilNext === 1 ? "ден" : "дни"} до второ предупреждение.`
+                    ? `Получи напомняне по имейл — остават ${daysUntilNext} ${daysUntilNext === 1 ? "ден" : "дни"}, докато обявата се скрие.`
                     : `Последно предупреждение — остават ${daysUntilNext} ${daysUntilNext === 1 ? "ден" : "дни"} до автоматично архивиране.`
                 : "Очаква се скоро актуализация на статуса."}
             </p>
