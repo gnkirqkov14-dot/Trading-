@@ -75,7 +75,15 @@ export type Tema = {
   /** „Накратко“: най-важното в 2–4 изречения. */
   nakratko: string[];
   /** Видео към темата. `hor` = хоризонтално 16:9 (дългите видеа), иначе вертикално 9:16. */
-  video?: { src: string; dalzhina: string; hor?: boolean };
+  video?: {
+    src: string;
+    dalzhina: string;
+    hor?: boolean;
+    /** Корица (кадър от видеото), за да не е черно преди пускане. */
+    poster?: string;
+    /** Субтитри WebVTT в public/, напр. "/polezno/subs/<slug>.vtt". */
+    subs?: string;
+  };
   /** Стъпки по ред (по избор). */
   stapki?: { ime: string; tekst: string }[];
   razdeli?: Razdel[];
@@ -108,6 +116,8 @@ export const TEMI: Tema[] = [
       src: `${CDN}/feead89a-5b6e-4f7c-998e-701fca877d9a.mp4`,
       dalzhina: "2:09",
       hor: true,
+      poster: `${CDN}/f726e912-e819-4311-8dc5-03da78eecc9a.jpg`,
+      subs: "/polezno/subs/kak-se-kupuva-imot.vtt",
     },
     stapki: [
       {
@@ -189,6 +199,8 @@ export const TEMI: Tema[] = [
       src: `${CDN}/420fe462-b3ae-44b0-9063-1346522d1337.mp4`,
       dalzhina: "2:21",
       hor: true,
+      poster: `${CDN}/d30df32e-8148-44e9-bbb1-ef8bce82f2dc.jpg`,
+      subs: "/polezno/subs/proverka-na-dokumenti.vtt",
     },
     stapki: [
       {

@@ -42,7 +42,9 @@ export default async function TemaPage({
   if (!tema) notFound();
 
   const pateka = PATEKI.find((p) => p.id === tema.pateka)!;
-  const oshte = temiZaPateka(tema.pateka).filter((t) => t.slug !== tema.slug);
+  const vPatekata = temiZaPateka(tema.pateka);
+  const sledvashta = vPatekata[vPatekata.findIndex((t) => t.slug === tema.slug) + 1];
+  const oshte = vPatekata.filter((t) => t.slug !== tema.slug && t.slug !== sledvashta?.slug);
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -93,6 +95,7 @@ export default async function TemaPage({
         <div className="mt-8 flex justify-center">
           <video
             src={tema.video.src}
+            poster={tema.video.poster}
             controls
             playsInline
             preload="metadata"
@@ -101,7 +104,11 @@ export default async function TemaPage({
                 ? "aspect-video w-full rounded-2xl bg-slate-900 shadow-lg"
                 : "aspect-[9/16] max-h-[75vh] w-full max-w-sm rounded-2xl bg-slate-900 shadow-lg"
             }
-          />
+          >
+            {tema.video.subs && (
+              <track kind="subtitles" src={tema.video.subs} srcLang="bg" label="Български" default />
+            )}
+          </video>
         </div>
       )}
 
@@ -188,6 +195,21 @@ export default async function TemaPage({
           правен съвет.
         </p>
       </section>
+
+      {sledvashta && (
+        <Link
+          href={`/polezno/${sledvashta.slug}`}
+          className="group mt-12 block rounded-2xl bg-brand-600 p-6 text-white shadow-lg transition hover:bg-brand-700"
+        >
+          <span className="text-sm font-bold uppercase tracking-wide text-accent-300">
+            Следваща стъпка
+          </span>
+          <span className="mt-1 flex items-center justify-between gap-4 text-xl font-semibold">
+            {sledvashta.zaglavie}
+            <span aria-hidden className="text-2xl transition group-hover:translate-x-1">→</span>
+          </span>
+        </Link>
+      )}
 
       {oshte.length > 0 && (
         <section className="mt-12 border-t border-slate-200 pt-8">
