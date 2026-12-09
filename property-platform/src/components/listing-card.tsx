@@ -45,7 +45,7 @@ export function ListingCard({ listing }: { listing: ListingCardData }) {
     .filter(Boolean)
     .join(", ");
 
-  const naKvm = cenaNaKvm(listing.price, listing.area_sqm, listing.type);
+  const naKvm = cenaNaKvm(listing.price, listing.area_sqm);
 
   return (
     <Link
