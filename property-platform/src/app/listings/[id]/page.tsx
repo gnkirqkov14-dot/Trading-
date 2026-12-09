@@ -32,6 +32,7 @@ import {
   STATUS_LABELS,
   constructionLabel,
   formatPrice,
+  cenaNaKvm,
 } from "@/lib/listing-labels";
 import type {
   ConstructionStage,
@@ -280,6 +281,8 @@ export default async function ListingDetailPage({
     },
   };
 
+  const naKvm = cenaNaKvm(listing.price, listing.area_sqm, listing.type);
+
   return (
     <div className="mx-auto max-w-4xl px-4 py-10">
       {registered === "1" && <PixelEvent name="CompleteRegistration" />}
@@ -351,6 +354,11 @@ export default async function ListingDetailPage({
         {formatPrice(listing.price)}
         {listing.price !== null && listing.type === "rent" && (
           <span className="text-lg font-normal text-slate-500">/мес.</span>
+        )}
+        {naKvm && (
+          <span className="ml-2 text-lg font-normal text-slate-500">
+            ({naKvm})
+          </span>
         )}
       </p>
 

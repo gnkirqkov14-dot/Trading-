@@ -104,3 +104,16 @@ export const SUPPORT_EMAIL = "imotpoint@gmail.com";
 export function formatPrice(price: number | null) {
   return price === null ? "При запитване" : `${price.toLocaleString("bg-BG")} €`;
 }
+
+/**
+ * Цената на квадрат за обява за продажба: „1 850 €/кв.м“. При наем,
+ * без цена или без площ не показваме нищо.
+ */
+export function cenaNaKvm(
+  price: number | null,
+  areaSqm: number | null,
+  type: string,
+) {
+  if (type !== "sale" || !price || !areaSqm || areaSqm <= 0) return null;
+  return `${Math.round(price / areaSqm).toLocaleString("bg-BG")} €/кв.м`;
+}

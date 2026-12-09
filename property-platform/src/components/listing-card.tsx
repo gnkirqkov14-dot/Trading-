@@ -6,6 +6,7 @@ import {
   STATUS_LABELS,
   constructionLabel,
   formatPrice,
+  cenaNaKvm,
 } from "@/lib/listing-labels";
 import type {
   ConstructionStage,
@@ -44,6 +45,8 @@ export function ListingCard({ listing }: { listing: ListingCardData }) {
     .filter(Boolean)
     .join(", ");
 
+  const naKvm = cenaNaKvm(listing.price, listing.area_sqm, listing.type);
+
   return (
     <Link
       href={`/listings/${listing.id}`}
@@ -75,6 +78,11 @@ export function ListingCard({ listing }: { listing: ListingCardData }) {
             {listing.price !== null && listing.type === "rent" && (
               <span className="text-sm font-normal text-slate-500">
                 /мес.
+              </span>
+            )}
+            {naKvm && (
+              <span className="ml-1.5 text-sm font-normal text-slate-500">
+                ({naKvm})
               </span>
             )}
           </span>
