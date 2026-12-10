@@ -111,6 +111,11 @@ export default async function TemaPage({
           </video>
         </div>
       )}
+      {tema.video?.belezhka && (
+        <p className="mx-auto mt-3 max-w-3xl rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          {tema.video.belezhka}
+        </p>
+      )}
 
       {tema.stapki && (
         <section className="mt-10">
