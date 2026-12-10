@@ -204,8 +204,8 @@ export const TEMI: Tema[] = [
       "Голям плюс на кредита: банката проверява обстойно документите на имота чрез свои юристи и оценител. Ако нещо не е наред, тя няма да го финансира.",
     ],
     video: {
-      src: `${CDN}/6c8fe887-d4c2-4e67-8e61-eb51bdf3df95.mp4`,
-      dalzhina: "2:05",
+      src: `${CDN}/0a63c040-5f5e-4a41-97ca-a7d74cf6fdcc.mp4`,
+      dalzhina: "2:19",
       hor: true,
       poster: `${CDN}/796cea96-98c3-460c-a2a2-7d1e3d257a98.jpg`,
       subs: "/polezno/subs/budzhet-i-kredit.vtt",
@@ -487,8 +487,8 @@ export const TEMI: Tema[] = [
       "Купуваш с кредит? Тогава можеш да си много по-спокоен: банката задължително проверява документите на имота чрез свои юристи и лицензиран оценител, преди да даде парите.",
     ],
     video: {
-      src: `${CDN}/420fe462-b3ae-44b0-9063-1346522d1337.mp4`,
-      dalzhina: "2:21",
+      src: `${CDN}/4da8a32d-6d25-47e3-98e5-df718df133b3.mp4`,
+      dalzhina: "2:38",
       hor: true,
       poster: `${CDN}/d30df32e-8148-44e9-bbb1-ef8bce82f2dc.jpg`,
       subs: "/polezno/subs/proverka-na-dokumenti.vtt",
