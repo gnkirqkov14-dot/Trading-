@@ -19,7 +19,6 @@ import { telefonNaObyava, telefonSProverka } from "@/lib/telefon";
 import { vizhdaKontakti } from "@/lib/abonament";
 import {
   ABONAMENT_PARVI_MESEC,
-  ABONAMENT_SLED_TOVA,
 } from "@/lib/stripe";
 import { AbonamentOferta } from "@/components/abonament-oferta";
 import { FuniyaKutiya } from "@/components/funiya";
@@ -377,7 +376,6 @@ export default async function ListingDetailPage({
           >
             Абонирай се – {ABONAMENT_PARVI_MESEC}
           </Link>
-          <p className="mt-2 text-xs text-slate-500">{ABONAMENT_SLED_TOVA}</p>
           <div className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
             {!user && (
               <Link
@@ -510,9 +508,6 @@ export default async function ListingDetailPage({
               <p className="font-medium text-slate-900">
                 🔒 Точният адрес, телефонът и името на собственика се виждат с
                 абонамент.
-              </p>
-              <p className="mt-1 text-sm text-slate-600">
-                {ABONAMENT_SLED_TOVA}
               </p>
               <Link
                 href={`/abonament?sled=${encodeURIComponent(`/listings/${listing.id}`)}`}
