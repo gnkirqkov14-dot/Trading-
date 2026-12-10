@@ -8,7 +8,7 @@ export type NavLink = { href: string; label: string };
 
 /**
  * Менюто на телефон. На широк екран линковете стоят в хедъра и този
- * компонент е скрит с `md:hidden` — затова тук няма дублирана логика за
+ * компонент е скрит с `xl:hidden` (под 1280px линковете не се събират на един ред) — затова тук няма дублирана логика за
  * breakpoint, само панелът.
  */
 export function MobileNav({
@@ -21,7 +21,7 @@ export function MobileNav({
   const [open, setOpen] = useState(false);
 
   return (
-    <div className="md:hidden">
+    <div className="xl:hidden">
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}

@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { SEO_CITIES, seoCityIds } from "@/lib/seo-cities";
+import { TEMI } from "@/lib/polezno";
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ?? "https://imotpoint.com";
@@ -46,6 +47,19 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.6,
     },
+    { url: `${siteUrl}/polezno`, changeFrequency: "weekly", priority: 0.7 },
+    {
+      url: `${siteUrl}/polezno/kalkulator`,
+      changeFrequency: "monthly",
+      priority: 0.6,
+    },
+    { url: `${siteUrl}/polezno/rechnik`, changeFrequency: "monthly", priority: 0.4 },
+    ...TEMI.map((tema) => ({
+      url: `${siteUrl}/polezno/${tema.slug}`,
+      lastModified: tema.provereno,
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+    })),
     {
       url: `${siteUrl}/poveritelnost`,
       changeFrequency: "yearly",
