@@ -549,6 +549,11 @@ export interface Database {
         Args: { p_ot: string };
         Returns: import("@/lib/types/statistika").Funiya;
       };
+      /** Същото с край на периода (миграция 20261212210000). */
+      admin_funiya_period: {
+        Args: { p_ot: string; p_do?: string | null };
+        Returns: import("@/lib/types/statistika").Funiya;
+      };
       admin_statistika: {
         Args: Record<string, never>;
         Returns: import("@/lib/types/statistika").Statistika;

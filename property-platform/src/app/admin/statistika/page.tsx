@@ -4,11 +4,7 @@ import { requireAdmin } from "@/lib/supabase/dal";
 import { createClient } from "@/lib/supabase/server";
 import type { Statistika } from "@/lib/types/statistika";
 import { Opresni } from "./opresni";
-import {
-  FuniyaBlok,
-  PERIODI_FUNIYA,
-  type PeriodFuniya,
-} from "./funiya-blok";
+import { FuniyaBlok, filtarOtAdresa } from "./funiya-blok";
 
 export const metadata: Metadata = { title: "Админ панел — статистика" };
 
@@ -60,12 +56,10 @@ function Karta({
 export default async function AdminStatistikaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ funiya?: string }>;
+  searchParams: Promise<{ funiya?: string; ot?: string; do?: string }>;
 }) {
   await requireAdmin();
-  const { funiya } = await searchParams;
-  const periodFuniya: PeriodFuniya =
-    funiya && funiya in PERIODI_FUNIYA ? (funiya as PeriodFuniya) : "vsichko";
+  const filtarFuniya = filtarOtAdresa(await searchParams);
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("admin_statistika");
   const st = data as Statistika | null;
@@ -129,7 +123,7 @@ export default async function AdminStatistikaPage({
             секунди.
           </p>
 
-          <FuniyaBlok period={periodFuniya} />
+          <FuniyaBlok filtar={filtarFuniya} />
 
           <div className="grid gap-6 md:grid-cols-2">
             <Karta zaglavie="Откъде идват (7 дни)">
