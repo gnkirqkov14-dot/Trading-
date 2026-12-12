@@ -1408,3 +1408,42 @@ export function temaPoSlug(slug: string) {
 export function temiZaPateka(id: PatekaId) {
   return TEMI.filter((t) => t.pateka === id);
 }
+
+/**
+ * Снимка-корица за всяко видео в библиотеката на /polezno (картичките и
+ * големият кадър отгоре). Безплатни снимки от Unsplash (лиценз Unsplash:
+ * свободна употреба, вкл. търговска, без нужда от посочване). Пазим само
+ * id-то на снимката; адресът се строи в `snimkaZaTema`, а `next/image`
+ * ги смалява и кешира (виж images.unsplash.com в `next.config.ts`).
+ * Нова тема без снимка показва корицата от самото видео.
+ */
+const SNIMKI: Record<string, string> = {
+  "kak-se-kupuva-imot": "photo-1758523671826-d7f8217ffac3",
+  "budzhet-i-kredit": "photo-1626266061368-46a8f578ddd6",
+  "razhodi-pri-pokupka": "photo-1554224155-6726b3ff858f",
+  "plashtane-i-kredit": "photo-1621280336935-ed7cae618aac",
+  "ogled-na-imot": "photo-1757742690834-aa581b9f53b2",
+  "proverka-na-dokumenti": "photo-1450101499163-c8848c66ca85",
+  kaparo: "photo-1681505531034-8d67054e07f6",
+  "pri-notariusa": "photo-1763729805496-b5dbf7f00c79",
+  "sled-pokupkata": "photo-1583847268964-b28dc8f51f92",
+  "imot-s-naematel": "photo-1731611538799-bcadda7e119e",
+  "kak-da-prodadesh-sam": "photo-1741156386380-0236c72eb6f9",
+  "danak-pri-prodazhba": "photo-1554224154-26032ffc0d07",
+  "prodazhba-na-dyal": "photo-1725891260315-8dad5a3046c0",
+  "remont-razreshenie": "photo-1634586648651-f1fb9ec10d90",
+  "dogovor-s-maystor": "photo-1768839725085-829e6ac7ac26",
+  "dogovor-za-naem": "photo-1722487631997-cf1e0f92c2c4",
+  "remont-pod-naem": "photo-1676210133055-eab6ef033ce3",
+  "danak-varhu-naem": "photo-1579170053380-58064b2dee67",
+  "pridobivna-davnost": "photo-1725891263342-04a42b7e3521",
+};
+
+/** Адрес на корицата (16:9). Без снимка: корицата от видеото. */
+export function snimkaZaTema(tema: Tema): string | undefined {
+  const id = SNIMKI[tema.slug];
+  if (id) {
+    return `https://images.unsplash.com/${id}?auto=format&fit=crop&w=1600&h=900&q=70`;
+  }
+  return tema.video?.poster;
+}
