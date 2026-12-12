@@ -29,6 +29,7 @@ function zapis(t: Tema): VideoZapis | null {
     patekaIme: PATEKI.find((p) => p.id === t.pateka)!.ime,
     snimka: snimkaZaTema(t),
     src: t.video.src,
+    poster: t.video.poster,
     subs: t.video.subs,
     dalzhina: t.video.dalzhina,
     hor: !!t.video.hor,

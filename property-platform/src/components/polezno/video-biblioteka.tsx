@@ -19,6 +19,8 @@ export type VideoZapis = {
   patekaIme: string;
   snimka?: string;
   src: string;
+  /** Кадърът от самото видео: показва се, докато плейърът зарежда. */
+  poster?: string;
   subs?: string;
   dalzhina: string;
   hor: boolean;
@@ -115,6 +117,7 @@ function Pleyar({ v, zatvori }: { v: VideoZapis; zatvori: () => void }) {
         <video
           ref={ref}
           src={v.src}
+          poster={v.poster}
           controls
           playsInline
           autoPlay
@@ -165,7 +168,7 @@ export function VideoBiblioteka({
           <button
             type="button"
             onClick={() => setPusnato(glavno)}
-            className="group block text-left"
+            className="group block self-start text-left"
             aria-label={`Пусни: ${glavno.zaglavie}`}
           >
             <Korica v={glavno} golyam priority />
