@@ -10,32 +10,78 @@ import type { Funiya } from "@/lib/types/statistika";
 
 export const PERIODI_FUNIYA = {
   dnes: "Днес",
+  vchera: "Вчера",
   "7": "7 дни",
   "30": "30 дни",
   vsichko: "От пускането (6.12.2026)",
 } as const;
 export type PeriodFuniya = keyof typeof PERIODI_FUNIYA;
 
-// Пускането на абонамента: 6.12.2026, полунощ софийско време.
-const PUSKANE = "2026-12-06T00:00:00+02:00";
+// Пускането на абонамента: 6.12.2026 (софийско време).
+const PUSKANE_DEN = "2026-12-06";
+const DEN_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-function nachaloNaDnes() {
-  const sofia = new Date().toLocaleDateString("en-CA", {
-    timeZone: "Europe/Sofia",
-  });
-  // Зимно време в декември–март (+02:00); иначе +03:00.
-  const leten = new Date().toLocaleString("en-US", {
-    timeZone: "Europe/Sofia",
-    timeZoneName: "short",
-  });
-  return new Date(`${sofia}T00:00:00${/GMT\+3/.test(leten) ? "+03:00" : "+02:00"}`);
+/** Днешната дата в София като "YYYY-MM-DD". */
+function dnesSofia(): string {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Sofia" });
 }
 
-function otKoga(period: PeriodFuniya): string {
-  if (period === "dnes") return nachaloNaDnes().toISOString();
-  if (period === "vsichko") return new Date(PUSKANE).toISOString();
-  const dni = Number(period);
-  return new Date(Date.now() - dni * 86_400_000).toISOString();
+/** Денят n дни преди/след dataDen ("YYYY-MM-DD"). */
+function pribavi(dataDen: string, n: number): string {
+  const d = new Date(`${dataDen}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Полунощ софийско време на дадения ден, като момент във времето. */
+function polunoshtSofia(dataDen: string): Date {
+  // 00:00 UTC е 02:00/03:00 в София - преди смяната на часа (тя е в 03:00/04:00).
+  const otmestvane =
+    new Intl.DateTimeFormat("en-US", {
+      timeZone: "Europe/Sofia",
+      timeZoneName: "shortOffset",
+    })
+      .formatToParts(new Date(`${dataDen}T00:00:00Z`))
+      .find((c) => c.type === "timeZoneName")
+      ?.value.match(/GMT([+-])(\d+)/) ?? null;
+  const znak = otmestvane?.[1] ?? "+";
+  const chasa = (otmestvane?.[2] ?? "2").padStart(2, "0");
+  return new Date(`${dataDen}T00:00:00${znak}${chasa}:00`);
+}
+
+export type FiltarFuniya = {
+  /** Избран бърз бутон или "izbor" за свои дати. */
+  period: PeriodFuniya | "izbor";
+  /** Първи и последен ден (включително), "YYYY-MM-DD". */
+  otDen: string;
+  doDen: string;
+};
+
+/** Чете ?funiya=, ?ot= и ?do= от адреса. */
+export function filtarOtAdresa(q: {
+  funiya?: string;
+  ot?: string;
+  do?: string;
+}): FiltarFuniya {
+  const dnes = dnesSofia();
+  if (q.ot && q.do && DEN_RE.test(q.ot) && DEN_RE.test(q.do)) {
+    const [ot, d] = q.ot <= q.do ? [q.ot, q.do] : [q.do, q.ot];
+    return { period: "izbor", otDen: ot, doDen: d };
+  }
+  const period: PeriodFuniya =
+    q.funiya && q.funiya in PERIODI_FUNIYA ? (q.funiya as PeriodFuniya) : "vsichko";
+  switch (period) {
+    case "dnes":
+      return { period, otDen: dnes, doDen: dnes };
+    case "vchera":
+      return { period, otDen: pribavi(dnes, -1), doDen: pribavi(dnes, -1) };
+    case "7":
+      return { period, otDen: pribavi(dnes, -6), doDen: dnes };
+    case "30":
+      return { period, otDen: pribavi(dnes, -29), doDen: dnes };
+    default:
+      return { period, otDen: PUSKANE_DEN, doDen: dnes };
+  }
 }
 
 // Главният път и отпаданията под всяка стъпка.
@@ -73,11 +119,14 @@ function den(d: string) {
   return `${dd}.${m}.${g}`;
 }
 
-export async function FuniyaBlok({ period }: { period: PeriodFuniya }) {
+export async function FuniyaBlok({ filtar }: { filtar: FiltarFuniya }) {
+  const { period, otDen, doDen } = filtar;
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("admin_funiya", {
-    p_ot: otKoga(period),
+  const { data, error } = await supabase.rpc("admin_funiya_period", {
+    p_ot: polunoshtSofia(otDen).toISOString(),
+    p_do: polunoshtSofia(pribavi(doDen, 1)).toISOString(),
   });
+  const dnes = dnesSofia();
   const f = data as Funiya | null;
 
   const broi = (s: Stapka) => f?.stapki[s] ?? 0;
@@ -106,6 +155,54 @@ export async function FuniyaBlok({ period }: { period: PeriodFuniya }) {
           ))}
         </div>
       </div>
+
+      <form
+        action="/admin/statistika"
+        method="get"
+        className="mb-4 flex flex-wrap items-end gap-3 rounded-lg bg-slate-50 px-3 py-3 text-sm"
+      >
+        <label className="flex flex-col gap-1 text-xs text-slate-500">
+          От дата
+          <input
+            type="date"
+            name="ot"
+            defaultValue={otDen}
+            max={dnes}
+            required
+            className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900"
+          />
+        </label>
+        <label className="flex flex-col gap-1 text-xs text-slate-500">
+          До дата
+          <input
+            type="date"
+            name="do"
+            defaultValue={doDen}
+            max={dnes}
+            required
+            className="rounded-md border border-slate-300 bg-white px-2 py-1.5 text-sm text-slate-900"
+          />
+        </label>
+        <button
+          type="submit"
+          className={`rounded-full px-4 py-1.5 font-medium ${
+            period === "izbor"
+              ? "bg-slate-900 text-white"
+              : "bg-emerald-600 text-white hover:bg-emerald-700"
+          }`}
+        >
+          Покажи
+        </button>
+        <p className="w-full text-xs text-slate-500 sm:w-auto">
+          Показва се: <b className="text-slate-700">{den(otDen)}</b>
+          {otDen !== doDen && (
+            <>
+              {" "}– <b className="text-slate-700">{den(doDen)}</b>
+            </>
+          )}{" "}
+          (двата дни включително)
+        </p>
+      </form>
 
       {!f ? (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
