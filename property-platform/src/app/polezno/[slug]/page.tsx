@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Cheklist } from "@/components/polezno/cheklist";
-import { PATEKI, TEMI, temaPoSlug, temiZaPateka } from "@/lib/polezno";
+import { PATEKI, TEMI, snimkaZaTema, temaPoSlug, temiZaPateka } from "@/lib/polezno";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://imotpoint.com";
 
@@ -58,68 +59,72 @@ export default async function TemaPage({
   };
 
   return (
-    <article className="mx-auto max-w-3xl px-4 py-10">
+    <div className="pb-6">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <nav className="text-sm text-slate-500">
-        <Link href="/polezno" className="hover:text-slate-900">
-          Полезно
-        </Link>{" "}
-        ›{" "}
-        <Link href={`/polezno#${pateka.id}`} className="hover:text-slate-900">
-          {pateka.ikona} {pateka.ime}
-        </Link>
-      </nav>
+      <header className="mx-auto max-w-5xl px-4 pt-8 sm:pt-10">
+        <nav className="text-sm text-slate-500">
+          <Link href="/polezno" className="hover:text-slate-900">
+            Полезно
+          </Link>
+          <span className="mx-2 text-slate-300">/</span>
+          <span>{pateka.ime}</span>
+        </nav>
+        <h1 className="mt-3 max-w-4xl font-display text-3xl leading-tight text-slate-900 sm:text-5xl">
+          {tema.zaglavie}
+        </h1>
+        {tema.video && (
+          <p className="mt-3 text-sm text-slate-500">
+            Видео {tema.video.dalzhina} · Проверено {data(tema.provereno)}
+          </p>
+        )}
+      </header>
 
-      <h1 className="mt-3 text-3xl font-semibold text-slate-900 sm:text-4xl">
-        {tema.zaglavie}
-      </h1>
+      {tema.video && (
+        <section className="mt-6 bg-slate-950 py-0 sm:mt-8 sm:py-8">
+          <div className="mx-auto max-w-5xl sm:px-4">
+            <video
+              src={tema.video.src}
+              poster={tema.video.poster}
+              controls
+              playsInline
+              preload="metadata"
+              className={
+                tema.video.hor
+                  ? "aspect-video w-full bg-black sm:rounded-lg"
+                  : "mx-auto aspect-[9/16] max-h-[75vh] w-full max-w-sm bg-black sm:rounded-lg"
+              }
+            >
+              {tema.video.subs && (
+                <track kind="subtitles" src={tema.video.subs} srcLang="bg" label="Български" default />
+              )}
+            </video>
+            {tema.video.belezhka && (
+              <p className="mx-4 mt-3 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:mx-0">
+                {tema.video.belezhka}
+              </p>
+            )}
+          </div>
+        </section>
+      )}
 
-      <div className="mt-6 rounded-2xl border-l-4 border-accent-500 bg-accent-50 p-5">
-        <p className="text-sm font-bold uppercase tracking-wide text-accent-800">
+    <article className="mx-auto max-w-3xl px-4 pt-10">
+      <div className="border-l-2 border-accent-500 pl-5">
+        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-accent-700">
           Накратко
         </p>
-        <ul className="mt-2 space-y-2 text-[1.05rem] text-slate-800">
+        <ul className="mt-3 space-y-2.5 text-[1.075rem] leading-relaxed text-slate-800">
           {tema.nakratko.map((r) => (
-            <li key={r} className="flex gap-2">
-              <span className="text-accent-600">●</span>
-              <span>{r}</span>
-            </li>
+            <li key={r}>{r}</li>
           ))}
         </ul>
       </div>
 
-      {tema.video && (
-        <div className="mt-8 flex justify-center">
-          <video
-            src={tema.video.src}
-            poster={tema.video.poster}
-            controls
-            playsInline
-            preload="metadata"
-            className={
-              tema.video.hor
-                ? "aspect-video w-full rounded-2xl bg-slate-900 shadow-lg"
-                : "aspect-[9/16] max-h-[75vh] w-full max-w-sm rounded-2xl bg-slate-900 shadow-lg"
-            }
-          >
-            {tema.video.subs && (
-              <track kind="subtitles" src={tema.video.subs} srcLang="bg" label="Български" default />
-            )}
-          </video>
-        </div>
-      )}
-      {tema.video?.belezhka && (
-        <p className="mx-auto mt-3 max-w-3xl rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-          {tema.video.belezhka}
-        </p>
-      )}
-
       {tema.stapki && (
         <section className="mt-10">
-          <h2 className="text-2xl font-semibold text-slate-900">Стъпка по стъпка</h2>
+          <h2 className="font-display text-2xl text-slate-900 sm:text-3xl">Стъпка по стъпка</h2>
           <ol className="mt-4 space-y-4">
             {tema.stapki.map((s, i) => (
               <li key={s.ime} className="flex gap-4">
@@ -138,7 +143,7 @@ export default async function TemaPage({
 
       {tema.razdeli?.map((r) => (
         <section key={r.zaglavie} className="mt-10">
-          <h2 className="text-2xl font-semibold text-slate-900">{r.zaglavie}</h2>
+          <h2 className="font-display text-2xl text-slate-900 sm:text-3xl">{r.zaglavie}</h2>
           {r.tekst?.map((p) => (
             <p key={p} className="mt-3 text-[1.05rem] leading-relaxed text-slate-700">
               {p}
@@ -161,12 +166,12 @@ export default async function TemaPage({
       )}
 
       {tema.greshki && (
-        <section className="mt-10 rounded-2xl border border-rose-200 bg-rose-50 p-5">
-          <h2 className="text-lg font-semibold text-rose-900">Чести грешки</h2>
-          <ul className="mt-2 space-y-1.5 text-rose-900">
+        <section className="mt-10 border-l-2 border-rose-400 pl-5">
+          <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-rose-700">Чести грешки</h2>
+          <ul className="mt-3 space-y-2 text-[1.05rem] text-slate-800">
             {tema.greshki.map((g) => (
               <li key={g} className="flex gap-2">
-                <span>✕</span>
+                <span className="text-rose-500">✕</span>
                 <span>{g}</span>
               </li>
             ))}
@@ -204,37 +209,59 @@ export default async function TemaPage({
       {sledvashta && (
         <Link
           href={`/polezno/${sledvashta.slug}`}
-          className="group mt-12 block rounded-2xl bg-brand-600 p-6 text-white shadow-lg transition hover:bg-brand-700"
+          className="group mt-12 block rounded-xl bg-slate-900 p-6 text-white transition hover:bg-brand-800"
         >
-          <span className="text-sm font-bold uppercase tracking-wide text-accent-300">
+          <span className="text-xs font-semibold uppercase tracking-[0.18em] text-accent-300">
             Следваща стъпка
           </span>
-          <span className="mt-1 flex items-center justify-between gap-4 text-xl font-semibold">
+          <span className="mt-2 flex items-center justify-between gap-4 font-display text-2xl">
             {sledvashta.zaglavie}
             <span aria-hidden className="text-2xl transition group-hover:translate-x-1">→</span>
           </span>
         </Link>
       )}
 
+    </article>
+
       {oshte.length > 0 && (
-        <section className="mt-12 border-t border-slate-200 pt-8">
-          <h2 className="text-xl font-semibold text-slate-900">
-            Още за {pateka.ime.toLowerCase()}
+        <section className="mx-auto mt-16 max-w-5xl border-t border-slate-200 px-4 pt-10">
+          <h2 className="font-display text-2xl text-slate-900 sm:text-3xl">
+            Още видеа: {pateka.ime.toLowerCase()}
           </h2>
-          <ul className="mt-3 space-y-2">
-            {oshte.map((t) => (
-              <li key={t.slug}>
-                <Link
-                  href={`/polezno/${t.slug}`}
-                  className="font-medium text-brand-700 underline-offset-2 hover:underline"
-                >
-                  {t.zaglavie}
-                </Link>
-              </li>
-            ))}
+          <ul className="mt-6 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+            {oshte.map((t) => {
+              const snimka = snimkaZaTema(t);
+              return (
+                <li key={t.slug}>
+                  <Link href={`/polezno/${t.slug}`} className="group block">
+                    <span className="relative block aspect-video overflow-hidden rounded-xl bg-slate-800">
+                      {snimka && (
+                        <Image
+                          src={snimka}
+                          alt=""
+                          fill
+                          unoptimized={!snimka.includes("images.unsplash.com")}
+                          sizes="(min-width: 1024px) 320px, (min-width: 640px) 50vw, 100vw"
+                          className="object-cover transition duration-500 group-hover:scale-[1.03]"
+                        />
+                      )}
+                      <span className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+                      {t.video && (
+                        <span className="absolute bottom-2.5 right-2.5 rounded-md bg-black/75 px-1.5 py-0.5 text-xs font-semibold text-white">
+                          {t.video.dalzhina}
+                        </span>
+                      )}
+                    </span>
+                    <span className="mt-3 block font-semibold leading-snug text-slate-900 group-hover:text-brand-700">
+                      {t.zaglavie}
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </section>
       )}
-    </article>
+    </div>
   );
 }

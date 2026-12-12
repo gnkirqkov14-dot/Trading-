@@ -43,6 +43,13 @@ const nextConfig: NextConfig = {
         pathname: "/storage/v1/object/public/**",
       },
       {
+        // Корици на видеата в /polezno: безплатни снимки от Unsplash
+        // (виж SNIMKI в `lib/polezno.ts`).
+        protocol: "https",
+        hostname: "images.unsplash.com",
+        pathname: "/photo-*",
+      },
+      {
         // Кадрите на началната сцена (`components/home/story-scroll.tsx`)
         // засега се четат направо от CDN-а на Higgsfield, защото сесията,
         // която ги генерира, няма достъп до него, за да ги свали и сложи
