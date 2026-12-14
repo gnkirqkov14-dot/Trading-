@@ -1617,10 +1617,10 @@ export const TEMI: Tema[] = [
     opisanie:
       "Кога ставаш собственик, какво значат актовете, как се плаща на вноски и какво да пише в договора с инвеститора.",
     video: {
-      src: `${CDN}/c119ed56-b3d9-4843-984b-d6fed23d7385.mp4`,
-      dalzhina: "0:54",
+      src: `${CDN}/cf554987-4cfc-4353-86fe-c97fae617c86.mp4`,
+      dalzhina: "0:59",
       hor: true,
-      poster: `${CDN}/da69a5ef-74c9-455e-a5f0-5c99f61e97a0.jpg`,
+      poster: `${CDN}/011aa6ed-b7f0-4118-baa0-207db0291fa8.jpg`,
       subs: "/polezno/subs/novo-stroitelstvo.vtt",
     },
     nakratko: [
