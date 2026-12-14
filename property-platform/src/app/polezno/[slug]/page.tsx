@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Cheklist } from "@/components/polezno/cheklist";
+import { TemaVideo } from "@/components/polezno/tema-video";
 import { PATEKI, TEMI, snimkaZaTema, temaPoSlug, temiZaPateka } from "@/lib/polezno";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://imotpoint.com";
@@ -75,32 +76,21 @@ export default async function TemaPage({
         <h1 className="mt-3 max-w-4xl font-display text-3xl leading-tight text-slate-900 sm:text-5xl">
           {tema.zaglavie}
         </h1>
-        {tema.video && (
-          <p className="mt-3 text-sm text-slate-500">
-            Видео {tema.video.dalzhina} · Проверено {data(tema.provereno)}
-          </p>
-        )}
+        <p className="mt-3 text-sm text-slate-500">
+          {tema.video ? `Видео ${tema.video.dalzhina} · ` : ""}Проверено {data(tema.provereno)}
+        </p>
       </header>
 
       {tema.video && (
         <section className="mt-6 bg-slate-950 py-0 sm:mt-8 sm:py-8">
           <div className="mx-auto max-w-5xl sm:px-4">
-            <video
+            <TemaVideo
+              slug={tema.slug}
               src={tema.video.src}
               poster={tema.video.poster}
-              controls
-              playsInline
-              preload="metadata"
-              className={
-                tema.video.hor
-                  ? "aspect-video w-full bg-black sm:rounded-lg"
-                  : "mx-auto aspect-[9/16] max-h-[75vh] w-full max-w-sm bg-black sm:rounded-lg"
-              }
-            >
-              {tema.video.subs && (
-                <track kind="subtitles" src={tema.video.subs} srcLang="bg" label="Български" default />
-              )}
-            </video>
+              subs={tema.video.subs}
+              hor={tema.video.hor}
+            />
             {tema.video.belezhka && (
               <p className="mx-4 mt-3 rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-900 sm:mx-0">
                 {tema.video.belezhka}
@@ -226,7 +216,7 @@ export default async function TemaPage({
       {oshte.length > 0 && (
         <section className="mx-auto mt-16 max-w-5xl border-t border-slate-200 px-4 pt-10">
           <h2 className="font-display text-2xl text-slate-900 sm:text-3xl">
-            Още видеа: {pateka.ime.toLowerCase()}
+            Още по темата: {pateka.ime.toLowerCase()}
           </h2>
           <ul className="mt-6 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
             {oshte.map((t) => {
@@ -244,6 +234,11 @@ export default async function TemaPage({
                           sizes="(min-width: 1024px) 320px, (min-width: 640px) 50vw, 100vw"
                           className="object-cover transition duration-500 group-hover:scale-[1.03]"
                         />
+                      )}
+                      {!snimka && (
+                        <span className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-brand-700 to-slate-900 px-6 text-center font-display text-lg leading-snug text-white/90">
+                          {t.zaglavie}
+                        </span>
                       )}
                       <span className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                       {t.video && (
