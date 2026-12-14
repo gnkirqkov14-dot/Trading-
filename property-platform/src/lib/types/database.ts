@@ -554,6 +554,14 @@ export interface Database {
         Args: { p_ot: string; p_do?: string | null };
         Returns: import("@/lib/types/statistika").Funiya;
       };
+      admin_polezno: {
+        Args: { p_ot: string; p_do?: string | null };
+        Returns: import("@/lib/types/statistika").PoleznoStat;
+      };
+      polezno_video: {
+        Args: { p_posetitel: string; p_slug: string; p_mesto: string; p_stapka: string };
+        Returns: undefined;
+      };
       admin_statistika: {
         Args: Record<string, never>;
         Returns: import("@/lib/types/statistika").Statistika;

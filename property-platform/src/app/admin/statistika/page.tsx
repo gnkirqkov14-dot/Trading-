@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Statistika } from "@/lib/types/statistika";
 import { Opresni } from "./opresni";
 import { FuniyaBlok, filtarOtAdresa } from "./funiya-blok";
+import { PoleznoBlok, periodPoleznoOtAdresa } from "./polezno-blok";
 
 export const metadata: Metadata = { title: "Админ панел — статистика" };
 
@@ -56,10 +57,12 @@ function Karta({
 export default async function AdminStatistikaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ funiya?: string; ot?: string; do?: string }>;
+  searchParams: Promise<{ funiya?: string; ot?: string; do?: string; polezno?: string }>;
 }) {
   await requireAdmin();
-  const filtarFuniya = filtarOtAdresa(await searchParams);
+  const q = await searchParams;
+  const filtarFuniya = filtarOtAdresa(q);
+  const periodPolezno = periodPoleznoOtAdresa(q);
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("admin_statistika");
   const st = data as Statistika | null;
@@ -124,6 +127,10 @@ export default async function AdminStatistikaPage({
           </p>
 
           <FuniyaBlok filtar={filtarFuniya} />
+
+          <div id="polezno" className="scroll-mt-6">
+            <PoleznoBlok period={periodPolezno} />
+          </div>
 
           <div className="grid gap-6 md:grid-cols-2">
             <Karta zaglavie="Откъде идват (7 дни)">

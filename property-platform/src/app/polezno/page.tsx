@@ -59,6 +59,8 @@ export default function PoleznoPage() {
   const videa = PATEKI.flatMap((p) => temiZaPateka(p.id))
     .map(zapis)
     .filter((v): v is VideoZapis => v !== null);
+  // Темите без видео (още): показват се като статии под видеата.
+  const statii = PATEKI.flatMap((p) => temiZaPateka(p.id)).filter((t) => !t.video);
   const glavno = videa[0];
   const sledGlavnoto = videa.slice(1, 4);
   const filtri = PATEKI.filter((p) => videa.some((v) => v.pateka === p.id)).map((p) => ({
@@ -82,6 +84,38 @@ export default function PoleznoPage() {
         videa={videa}
         filtri={filtri}
       />
+
+      {statii.length > 0 && (
+        <section id="statii" className="mx-auto mt-20 max-w-6xl scroll-mt-24 px-4">
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <h2 className="font-display text-3xl text-slate-900">Нови ръководства</h2>
+            <p className="text-sm text-slate-500">Стъпки, примери и чеклист. Видеата идват скоро.</p>
+          </div>
+          <ul className="mt-6 grid gap-x-8 gap-y-2 border-t border-slate-200 md:grid-cols-2">
+            {statii.map((t) => (
+              <li key={t.slug} className="border-b border-slate-200">
+                <Link href={`/polezno/${t.slug}`} className="group flex items-start justify-between gap-6 py-5">
+                  <span>
+                    <span className="block text-xs font-semibold uppercase tracking-wider text-accent-700">
+                      {PATEKI.find((p) => p.id === t.pateka)!.ime}
+                    </span>
+                    <span className="mt-1 block text-lg font-semibold leading-snug text-slate-900 group-hover:text-brand-700">
+                      {t.zaglavie}
+                    </span>
+                    <span className="mt-1 block text-sm text-slate-600">{t.opisanie}</span>
+                  </span>
+                  <span
+                    aria-hidden
+                    className="mt-6 text-2xl text-slate-400 transition group-hover:translate-x-1 group-hover:text-brand-700"
+                  >
+                    →
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <div className="mx-auto mt-20 grid max-w-6xl gap-14 px-4 lg:grid-cols-2">
         <section>

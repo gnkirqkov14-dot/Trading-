@@ -36,3 +36,27 @@ export type Funiya = {
     star: boolean;
   }[];
 };
+
+/** Каквото връща `admin_polezno()` (миграция 20261214170000). */
+export type PoleznoStat = {
+  obshto: {
+    hora: number;
+    pregledi: number;
+    gledali: number;
+    pusknania: number;
+    do_kraya: number;
+  };
+  temi: {
+    /** "" = /polezno, иначе частта след /polezno/. */
+    slug: string;
+    hora: number;
+    pregledi: number;
+    sredno_sek: number;
+    pusnali: number;
+    polovina: number;
+    kraj: number;
+    ot_biblioteka: number;
+  }[];
+  iztochnici: { iztochnik: string; hora: number }[];
+  dni: { den: string; hora: number; gledali: number }[];
+};

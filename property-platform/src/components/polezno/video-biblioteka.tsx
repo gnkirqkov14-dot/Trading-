@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useVideoBroyach } from "./video-broyach";
 
 /**
  * Видео библиотеката на /polezno: голямо видео отгоре, филтър по тема и
@@ -82,6 +83,7 @@ function Korica({
 
 function Pleyar({ v, zatvori }: { v: VideoZapis; zatvori: () => void }) {
   const ref = useRef<HTMLVideoElement>(null);
+  useVideoBroyach(ref, v.slug, "biblioteka");
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && zatvori();
