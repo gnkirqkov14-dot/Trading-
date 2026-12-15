@@ -148,6 +148,10 @@ body.reordering { user-select: none; cursor: grabbing; }
 .val { font-family: var(--font-mono); font-size: 14px; user-select: all; overflow-wrap: anywhere; min-width: 0; }
 .note { background: var(--surface-2); border-radius: 8px; padding: 8px 10px; font-size: 13.5px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .status-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; border-top: 1px dashed var(--line); padding-top: 10px; }
+.meet-pick { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: end; flex: 1 1 100%; }
+.meet-pick .meet-quick { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 100%; }
+.meet-pick label { flex: 1 1 140px !important; }
+.meet-quick .btn.on { background: var(--meet); color: var(--meet-ink); border-color: var(--meet); font-weight: 700; }
 .status-row label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); flex: 1 1 200px; }
 section h3 { margin: 0 0 6px; font-size: 14px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 .entry { border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 8px; padding: 8px 10px; display: grid; gap: 3px;
@@ -535,7 +539,7 @@ footer { color: var(--muted); font-size: 12.5px; }
       ${c.note ? `<div class="note">${esc(c.note)}</div>` : ""}
       <div class="status-row">
         <label for="p-status">Статус<select id="p-status" ${readOnly ? "disabled" : ""}>${STATUSES.map((s) => `<option${s === st ? " selected" : ""}>${esc(s)}</option>`).join("")}</select></label>
-        ${st === "Уговорена среща" ? `<label for="p-meet" style="flex:0 1 210px">Дата и час на срещата<input type="datetime-local" id="p-meet" value="${esc(c.meetAt || "")}" ${readOnly ? "disabled" : ""}></label>` : ""}
+        ${st === "Уговорена среща" ? meetPicker(c) : ""}
         ${st === "Изпратен имейл" ? `<label for="p-mail" style="flex:0 1 180px">Имейлът е изпратен на<input type="date" id="p-mail" value="${esc(c.emailSent || "")}" ${readOnly ? "disabled" : ""}></label>` : ""}
         ${readOnly ? "" : `<button class="btn" type="button" data-edit="1">Редактирай</button>`}
         ${readOnly || !(c.emails || []).length ? "" : `<button class="btn primary" type="button" data-mailtpl="1">✉ Представителен имейл</button>`}
@@ -614,6 +618,26 @@ footer { color: var(--muted); font-size: 12.5px; }
   }
   function persistLocal() { store.set("phomi-c-contacts", JSON.stringify(contacts)); store.set("phomi-c-log", JSON.stringify(logs)); }
   const pending = {};
+  // избор на дата и час за среща: бързи бутони + календар + падащ списък за часа (годината идва сама)
+  const MEET_DAYS = [[0, "Днес"], [1, "Утре"], [2, "Вдругиден"], [7, "След седмица"]];
+  const MEET_TIMES = (() => { const a = []; for (let m = 7 * 60; m <= 20 * 60; m += 15) a.push(String(Math.floor(m / 60)).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0")); return a; })();
+  const dayPlus = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+  function meetPicker(c) {
+    const d = (c.meetAt || "").slice(0, 10), t = (c.meetAt || "").slice(11, 16), dis = readOnly ? "disabled" : "";
+    const times = t && !MEET_TIMES.includes(t) ? [t].concat(MEET_TIMES).sort() : MEET_TIMES;
+    return `<div class="meet-pick">
+      <div class="meet-quick">${MEET_DAYS.map(([n, l]) => `<button type="button" class="btn${d === dayPlus(n) ? " on" : ""}" data-meetday="${n}" ${dis}>${l}</button>`).join("")}</div>
+      <label for="p-meet-d">Дата на срещата<input type="date" id="p-meet-d" min="${today()}" value="${esc(d)}" ${dis}></label>
+      <label for="p-meet-t">Час<select id="p-meet-t" ${dis}><option value="">—</option>${times.map((x) => `<option${x === t ? " selected" : ""}>${x}</option>`).join("")}</select></label>
+    </div>`;
+  }
+  function setMeet(date, time) {
+    if (!contacts[current]) return;
+    const old = contacts[current].meetAt || "";
+    date = date || old.slice(0, 10) || today(); time = time || old.slice(11, 16) || "10:00";
+    saveContact(current, {meetAt: date + "T" + time});
+  }
+
   function saveContact(id, patch) {
     contacts[id] = Object.assign({}, contacts[id], patch, {updated: new Date().toISOString()});
     render();
@@ -969,6 +993,8 @@ footer { color: var(--muted); font-size: 12.5px; }
   }
 
   document.addEventListener("click", (ev) => {
+    const md = ev.target.closest("[data-meetday]");
+    if (md && !readOnly) { setMeet(dayPlus(+md.dataset.meetday), ""); return; }
     const t = ev.target.closest("[data-editlog],[data-savelog],[data-canceledit],[data-rowdel],[data-rowdelyes],[data-rowdelno],[data-star],[data-renum],[data-open],[data-tab],[data-bcccity],[data-copy],[data-edit],[data-askdel],[data-delcontact],[data-cancel],[data-addlog],[data-mailtpl],[data-mailclose],[data-mailask],[data-mailcancel],[data-mailsend],[data-mailscript],[data-mailurl],[data-done],[data-askdellog],[data-dellog],[data-back],#addBtn,#copyPhones,#copyMails");
     if (!t) return;
     if (t.dataset.editlog) { editingLog = t.dataset.editlog; render(); const f = $("#le-said"); if (f) f.focus(); return; }
@@ -1028,7 +1054,8 @@ footer { color: var(--muted); font-size: 12.5px; }
       saveContact(current, patch);
     }
     if (ev.target.id === "p-mail" && contacts[current] && ev.target.value) saveContact(current, {emailSent: ev.target.value});
-    if (ev.target.id === "p-meet" && contacts[current]) saveContact(current, {meetAt: ev.target.value});
+    if (ev.target.id === "p-meet-d" && ev.target.value) setMeet(ev.target.value, "");
+    if (ev.target.id === "p-meet-t" && ev.target.value) setMeet("", ev.target.value);
   });
   ["#q", "#city", "#kind", "#stf"].forEach((s) => $(s).addEventListener("input", renderList));
 
