@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PLASHTANIYA_SPRENI } from "@/lib/abonament-cena";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -176,7 +177,7 @@ export default async function MoyatAbonamentPage({
                 </button>
               </form>
             )}
-            {!aktiven && (
+            {!aktiven && !PLASHTANIYA_SPRENI && (
               <Link
                 href="/abonament"
                 className="rounded-lg bg-slate-900 px-5 py-2.5 font-medium text-white hover:bg-slate-700"
