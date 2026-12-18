@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { eAktiven, moyatAbonament } from "@/lib/abonament";
 import { AbonamentOferta } from "@/components/abonament-oferta";
@@ -26,6 +27,8 @@ export default async function AbonamentPage({
 }: {
   searchParams: Promise<{ sled?: string; otkaz?: string }>;
 }) {
+  // Плащанията са спрени: страницата я няма, връща към обявите.
+  if (PLASHTANIYA_SPRENI) redirect("/listings");
   const { sled: sledParam, otkaz } = await searchParams;
   const sled = sledParam ? safeNext(sledParam) : "/listings";
 

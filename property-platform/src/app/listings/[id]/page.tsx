@@ -481,7 +481,9 @@ export default async function ListingDetailPage({
                 {sKontakti ? (
                   detayli.address
                 ) : (
-                  <span className="text-slate-500">Само за абонати</span>
+                  <span className="text-slate-500">
+                    {PLASHTANIYA_SPRENI ? "След регистрация" : "Само за абонати"}
+                  </span>
                 )}
               </dd>
             </div>
@@ -491,7 +493,9 @@ export default async function ListingDetailPage({
               </dt>
               <dd className="font-medium text-slate-900">
                 {!sKontakti ? (
-                  <span className="text-slate-500">Само за абонати</span>
+                  <span className="text-slate-500">
+                    {PLASHTANIYA_SPRENI ? "След регистрация" : "Само за абонати"}
+                  </span>
                 ) : telefonZadProverka ? (
                   <TelefonSProverka
                     listingId={listing.id}

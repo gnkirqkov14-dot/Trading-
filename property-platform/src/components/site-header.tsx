@@ -39,7 +39,7 @@ export async function SiteHeader() {
         ...(isAdmin ? [{ href: "/admin", label: "Админ" }] : []),
         { href: "/dashboard", label: "Моят профил" },
         { href: "/dashboard/messages", label: "Съобщения" },
-        ...(abonat
+        ...(abonat && !PLASHTANIYA_SPRENI
           ? [{ href: "/moyat-abonament", label: "Моят абонамент" }]
           : []),
       ]
