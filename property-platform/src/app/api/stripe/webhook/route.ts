@@ -1,6 +1,7 @@
 import type Stripe from "stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getStripe } from "@/lib/stripe";
+import { eAktiven } from "@/lib/abonament";
 import { zapishiStapka } from "@/lib/funiya-server";
 
 /**
@@ -152,8 +153,12 @@ async function zapishiAbonament(
   }
 
   // Старите полета в профила се държат в синхрон (виждат се в /admin).
-  const { data: aktiven } = await admin.rpc("ima_aktiven_abonament", {
-    p_user: userId,
+  // От самия абонамент, не от ima_aktiven_abonament(): докато плащанията
+  // са спрени, тя пуска всеки влязъл.
+  const aktiven = eAktiven({
+    status: sub.status,
+    current_period_end: kraiIso,
+    cancel_at_period_end: spryan,
   });
   const { error: greshkaProfil } = await admin
     .from("profiles")

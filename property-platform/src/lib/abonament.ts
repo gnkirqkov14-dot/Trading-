@@ -1,5 +1,6 @@
 import "server-only";
 import type { createClient } from "@/lib/supabase/server";
+import { PLASHTANIYA_SPRENI } from "@/lib/abonament-cena";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -64,6 +65,9 @@ export async function vizhdaKontakti(
   listingUserId: string,
 ): Promise<boolean> {
   if (userId === listingUserId) return true;
+  // Плащанията са спрени: всеки влязъл вижда всичко, както преди абонамента.
+  // Базата прави същото (20261218100000_dostap_bez_abonament.sql).
+  if (PLASHTANIYA_SPRENI) return true;
   const [{ data: profil }, abonament] = await Promise.all([
     supabase.from("profiles").select("is_admin").eq("id", userId).single(),
     moyatAbonament(supabase, userId),
