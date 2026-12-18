@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PLASHTANIYA_SPRENI } from "@/lib/abonament-cena";
 import { BiskvitkiVrazka } from "@/components/biskvitki-lenta";
 import { Logo } from "@/components/logo";
 import { SUPPORT_EMAIL } from "@/lib/listing-labels";
@@ -29,9 +30,11 @@ export function SiteFooter() {
           <a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-slate-900">
             {SUPPORT_EMAIL}
           </a>
-          <Link href="/abonament" className="hover:text-slate-900">
-            Абонамент
-          </Link>
+          {!PLASHTANIYA_SPRENI && (
+            <Link href="/abonament" className="hover:text-slate-900">
+              Абонамент
+            </Link>
+          )}
           <Link href="/usloviya" className="hover:text-slate-900">
             Условия за ползване
           </Link>

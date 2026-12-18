@@ -21,6 +21,10 @@ import {
   ABONAMENT_PARVI_MESEC,
 } from "@/lib/stripe";
 import { AbonamentOferta } from "@/components/abonament-oferta";
+import {
+  PLASHTANIYA_SPRENI,
+  PLASHTANIYA_SPRENI_TEKST,
+} from "@/lib/abonament-cena";
 import { FuniyaKutiya } from "@/components/funiya";
 import { PixelEvent } from "@/components/pixel-event";
 import { ListingGallery } from "@/components/listing-gallery";
@@ -369,13 +373,21 @@ export default async function ListingDetailPage({
           iztochnik="kutiya"
           className="mt-8 rounded-2xl border-2 border-brand-600 bg-slate-50 p-6 text-center sm:p-8"
         >
-          <AbonamentOferta centar />
-          <Link
-            href={`/abonament?sled=${encodeURIComponent(`/listings/${listing.id}`)}`}
-            className="mt-6 inline-block rounded-lg bg-slate-900 px-6 py-3 font-medium text-white hover:bg-slate-700"
-          >
-            Абонирай се – {ABONAMENT_PARVI_MESEC}
-          </Link>
+          {PLASHTANIYA_SPRENI ? (
+            <p className="font-medium text-slate-900">
+              {PLASHTANIYA_SPRENI_TEKST}
+            </p>
+          ) : (
+            <>
+              <AbonamentOferta centar />
+              <Link
+                href={`/abonament?sled=${encodeURIComponent(`/listings/${listing.id}`)}`}
+                className="mt-6 inline-block rounded-lg bg-slate-900 px-6 py-3 font-medium text-white hover:bg-slate-700"
+              >
+                Абонирай се – {ABONAMENT_PARVI_MESEC}
+              </Link>
+            </>
+          )}
           <div className="mt-4 flex flex-wrap justify-center gap-x-5 gap-y-2 text-sm">
             {!user && (
               <Link
@@ -509,12 +521,18 @@ export default async function ListingDetailPage({
                 🔒 Точният адрес, телефонът и името на собственика се виждат с
                 абонамент.
               </p>
-              <Link
-                href={`/abonament?sled=${encodeURIComponent(`/listings/${listing.id}`)}`}
-                className="mt-4 inline-block rounded-lg bg-slate-900 px-5 py-2.5 font-medium text-white hover:bg-slate-700"
-              >
-                Абонирай се – {ABONAMENT_PARVI_MESEC}
-              </Link>
+              {PLASHTANIYA_SPRENI ? (
+                <p className="mt-3 text-sm text-slate-600">
+                  {PLASHTANIYA_SPRENI_TEKST}
+                </p>
+              ) : (
+                <Link
+                  href={`/abonament?sled=${encodeURIComponent(`/listings/${listing.id}`)}`}
+                  className="mt-4 inline-block rounded-lg bg-slate-900 px-5 py-2.5 font-medium text-white hover:bg-slate-700"
+                >
+                  Абонирай се – {ABONAMENT_PARVI_MESEC}
+                </Link>
+              )}
               <p className="mt-3 text-xs text-slate-500">
                 <Link href="/usloviya" className="underline">
                   Условия за ползване

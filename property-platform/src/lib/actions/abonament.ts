@@ -4,6 +4,10 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { eAktiven, moyatAbonament } from "@/lib/abonament";
+import {
+  PLASHTANIYA_SPRENI,
+  PLASHTANIYA_SPRENI_TEKST,
+} from "@/lib/abonament-cena";
 import { SAGLASIE_TEKST, SAGLASIE_VERSIYA } from "@/lib/abonament-tekst";
 import { adresNaSaita, getStripe } from "@/lib/stripe";
 import { safeNext } from "@/lib/phone";
@@ -59,6 +63,9 @@ export async function zapochniAbonament(
   _prev: SastoyanieAbonament,
   formData: FormData,
 ): Promise<SastoyanieAbonament> {
+  // Плащанията са спрени: нищо не стига до Stripe.
+  if (PLASHTANIYA_SPRENI) return { error: PLASHTANIYA_SPRENI_TEKST };
+
   const sled = safeNext(String(formData.get("sled") ?? "/moyat-abonament"));
   const posetitelRaw = String(formData.get("posetitel") ?? "");
   const posetitel = UUID_RE.test(posetitelRaw) ? posetitelRaw : null;
