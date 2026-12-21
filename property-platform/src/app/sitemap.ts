@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { PLASHTANIYA_SPRENI } from "@/lib/abonament-cena";
 import { createClient } from "@/lib/supabase/server";
 import { SEO_CITIES, seoCityIds } from "@/lib/seo-cities";
 import { TEMI } from "@/lib/polezno";
@@ -65,7 +66,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "yearly",
       priority: 0.2,
     },
-    { url: `${siteUrl}/abonament`, changeFrequency: "monthly", priority: 0.5 },
+    ...(PLASHTANIYA_SPRENI
+      ? []
+      : [
+          {
+            url: `${siteUrl}/abonament`,
+            changeFrequency: "monthly" as const,
+            priority: 0.5,
+          },
+        ]),
     { url: `${siteUrl}/usloviya`, changeFrequency: "yearly", priority: 0.2 },
   ];
 

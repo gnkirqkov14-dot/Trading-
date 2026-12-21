@@ -61,6 +61,8 @@ async function telefonBezTaenNiz(supabase: Supabase, listingId: string) {
     .single();
   if (profil?.is_admin) return obyava.phone;
 
+  // При спрени плащания функцията пуска всеки влязъл (виж
+  // 20261218100000_dostap_bez_abonament.sql).
   const { data: aktiven } = await admin.rpc("ima_aktiven_abonament", {
     p_user: user.id,
   });

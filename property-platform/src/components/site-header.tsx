@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { statusNaPosetitelya } from "@/lib/status-abonat";
+import { PLASHTANIYA_SPRENI } from "@/lib/abonament-cena";
 import { createClient } from "@/lib/supabase/server";
 import { AccountMenu } from "@/components/account-menu";
 import { Logo } from "@/components/logo";
@@ -38,7 +39,7 @@ export async function SiteHeader() {
         ...(isAdmin ? [{ href: "/admin", label: "Админ" }] : []),
         { href: "/dashboard", label: "Моят профил" },
         { href: "/dashboard/messages", label: "Съобщения" },
-        ...(abonat
+        ...(abonat && !PLASHTANIYA_SPRENI
           ? [{ href: "/moyat-abonament", label: "Моят абонамент" }]
           : []),
       ]
@@ -54,7 +55,9 @@ export async function SiteHeader() {
     ...listingLinks,
     { href: "/listings", label: "Всички обяви" },
     { href: "/polezno", label: "Полезно" },
-    ...(abonat ? [] : [{ href: "/abonament", label: "Абонамент" }]),
+    ...(abonat || PLASHTANIYA_SPRENI
+      ? []
+      : [{ href: "/abonament", label: "Абонамент" }]),
     ...(user ? accountLinks : [{ href: "/login", label: "Вход" }]),
     { href: "/about", label: "За нас" },
   ];
@@ -82,7 +85,7 @@ export async function SiteHeader() {
           <Link href="/polezno" className={navLinkClassName}>
             Полезно
           </Link>
-          {!abonat && (
+          {!abonat && !PLASHTANIYA_SPRENI && (
             <Link
               href="/abonament"
               className="whitespace-nowrap rounded-full px-2.5 py-2 font-semibold text-accent-700 transition hover:bg-accent-50 xl:px-3.5"

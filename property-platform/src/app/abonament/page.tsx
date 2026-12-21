@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { eAktiven, moyatAbonament } from "@/lib/abonament";
 import { AbonamentOferta } from "@/components/abonament-oferta";
@@ -10,6 +11,10 @@ import {
 } from "@/lib/stripe";
 import { safeNext } from "@/lib/phone";
 import { AbonamentForma } from "@/components/abonament-forma";
+import {
+  PLASHTANIYA_SPRENI,
+  PLASHTANIYA_SPRENI_TEKST,
+} from "@/lib/abonament-cena";
 
 export const metadata: Metadata = {
   title: "Абонамент",
@@ -22,6 +27,8 @@ export default async function AbonamentPage({
 }: {
   searchParams: Promise<{ sled?: string; otkaz?: string }>;
 }) {
+  // Плащанията са спрени: страницата я няма, връща към обявите.
+  if (PLASHTANIYA_SPRENI) redirect("/listings");
   const { sled: sledParam, otkaz } = await searchParams;
   const sled = sledParam ? safeNext(sledParam) : "/listings";
 
@@ -45,7 +52,7 @@ export default async function AbonamentPage({
       </p>
 
       <div className="mt-8 rounded-2xl border border-slate-200 p-6">
-<AbonamentOferta golyama />
+{!PLASHTANIYA_SPRENI && <AbonamentOferta golyama />}
 
         <div className="mt-6">
           {otkaz === "1" && !aktiven && (
@@ -65,6 +72,8 @@ export default async function AbonamentPage({
                 Моят абонамент
               </Link>
             </div>
+          ) : PLASHTANIYA_SPRENI ? (
+            <p className="text-slate-600">{PLASHTANIYA_SPRENI_TEKST}</p>
           ) : !stripeVklyuchen() ? (
             <p className="text-slate-500">
               Плащането скоро ще бъде включено.
