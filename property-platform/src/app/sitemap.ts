@@ -34,10 +34,28 @@ async function activeListings() {
   return rows;
 }
 
+// Обявите за Google: само собствените, без внесените от imot.bg — те са
+// копие на оригинала там и са с noindex (виж `listings/[id]/page.tsx`).
+async function obyaviZaGoogle() {
+  const supabase = await createClient();
+  const rows: SitemapListing[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await supabase
+      .rpc("obyavi_za_sitemap")
+      .range(from, from + PAGE_SIZE - 1);
+    if (error) throw new Error(`sitemap: ${error.message}`);
+    const page = (data ?? []) as SitemapListing[];
+    rows.push(...page);
+    if (page.length < PAGE_SIZE) break;
+  }
+  return rows;
+}
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [listings, cityIds] = await Promise.all([
+  const [listings, cityIds, zaGoogle] = await Promise.all([
     activeListings(),
     seoCityIds(),
+    obyaviZaGoogle(),
   ]);
 
   const staticRoutes: MetadataRoute.Sitemap = [
@@ -123,7 +141,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     }
   }
 
-  const listingRoutes: MetadataRoute.Sitemap = listings.map((listing) => ({
+  const listingRoutes: MetadataRoute.Sitemap = zaGoogle.map((listing) => ({
     url: `${siteUrl}/listings/${listing.id}`,
     lastModified: listing.updated_at,
     changeFrequency: "daily",
