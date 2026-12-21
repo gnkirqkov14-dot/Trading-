@@ -83,13 +83,28 @@ const getListing = cache(async (id: string) => {
   return data as unknown as ListingDetail | null;
 });
 
+// Публичната част: описанието (за всички, вкл. Google) и дали обявата е
+// внесена от imot.bg. Внесените не се показват в Google — копие са на
+// оригинала там. При грешка (напр. миграцията още не е пусната) връща
+// null и страницата се държи както преди.
+type Publichno = { description: string | null; vnesena: boolean };
+const getPublichno = cache(async (id: string) => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("obyava_publichno", { p_id: id });
+  if (error) return null;
+  return (data as Publichno | null) ?? null;
+});
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ id: string }>;
 }): Promise<Metadata> {
   const { id } = await params;
-  const listing = await getListing(id);
+  const [listing, publichno] = await Promise.all([
+    getListing(id),
+    getPublichno(id),
+  ]);
   if (!listing) return { title: "Обява" };
 
   const location = [listing.neighborhoods?.name, listing.cities?.name]
@@ -114,7 +129,9 @@ export async function generateMetadata({
     alternates: { canonical: `/listings/${id}` },
     // Изтекла или спряна обява остава отворена за хората с линка, но не
     // бива да стои в Google като актуална оферта.
-    ...(listing.status !== "active"
+    // Внесените от imot.bg също: Google показва оригинала, а хиляди копия
+    // смъкват оценката на целия сайт.
+    ...(listing.status !== "active" || publichno?.vnesena
       ? { robots: { index: false, follow: true } }
       : {}),
     openGraph: {
@@ -147,7 +164,12 @@ export default async function ListingDetailPage({
     {
       data: { user },
     },
-  ] = await Promise.all([getListing(id), supabase.auth.getUser()]);
+    publichno,
+  ] = await Promise.all([
+    getListing(id),
+    supabase.auth.getUser(),
+    getPublichno(id),
+  ]);
 
   if (!listing) {
     notFound();
@@ -201,8 +223,11 @@ export default async function ListingDetailPage({
       : { data: null };
   const kontakti = otgovor as OtgovorKontakti;
   const detayli = imaKontakti(kontakti) ? kontakti : null;
-  const description = cleanListingDescription(detayli?.description);
-  const hasFullAccess = detayli !== null;
+  // 21.12.2026 (SEO): описанието се вижда и без вход — Google вижда
+  // страницата като гост и без него броеше обявата за празна.
+  const description = cleanListingDescription(
+    detayli?.description ?? publichno?.description,
+  );
   // Телефонът: на чужда обява стои зад „Покажи телефона“ + „не съм робот“
   // (ако проверката е настроена). Иначе идва направо от сървъра.
   const telefonZadProverka =
@@ -216,12 +241,13 @@ export default async function ListingDetailPage({
   const photos = [...listing.listing_photos].sort(
     (a, b) => a.position - b.position,
   );
-  const visiblePhotos = hasFullAccess ? photos : photos.slice(0, 1);
-  const location = hasFullAccess
-    ? [listing.neighborhoods?.name, listing.cities?.name]
-        .filter(Boolean)
-        .join(", ")
-    : listing.cities?.name ?? null;
+  // Всички снимки, кварталът и фактите са за всички (SEO, 21.12.2026).
+  // След регистрация остават само адресът, картата, телефонът и името.
+  const visiblePhotos = photos;
+  const location =
+    [listing.neighborhoods?.name, listing.cities?.name]
+      .filter(Boolean)
+      .join(", ") || null;
   const video = listing.listing_videos[0];
   const stageLabel = constructionLabel(
     listing.construction_stage,
@@ -235,7 +261,7 @@ export default async function ListingDetailPage({
   ];
   if (listing.rooms) facts.push(["Стаи", String(listing.rooms)]);
 
-  if (hasFullAccess) {
+  {
     if (listing.floor !== null) facts.push(["Етаж", String(listing.floor)]);
     if (listing.year_built)
       facts.push(["Година на строеж", String(listing.year_built)]);
@@ -258,8 +284,7 @@ export default async function ListingDetailPage({
     "@type": "RealEstateListing",
     name: listing.title,
     // Google иска structured data да съвпада с видимото на страницата.
-    // Нерегистриран посетител (вкл. Googlebot) не вижда описанието и
-    // вижда само първата снимка — затова и тук е същото.
+    // Описанието и снимките се виждат и без вход, затова са и тук.
     description: description || undefined,
     url: `${siteUrl}/listings/${listing.id}`,
     datePosted: listing.created_at,
@@ -373,10 +398,10 @@ export default async function ListingDetailPage({
           {PLASHTANIYA_SPRENI ? (
             <>
               <p className="text-xl font-semibold text-slate-900">
-                Регистрирай се безплатно и виж цялата обява
+                Регистрирай се безплатно и се свържи със собственика
               </p>
               <p className="mt-2 text-slate-600">
-                Всички снимки, описанието, адресът и телефонът на собственика.
+                Точният адрес, картата и телефонът на собственика.
               </p>
               <Link
                 href="/register"
@@ -415,7 +440,7 @@ export default async function ListingDetailPage({
         </FuniyaKutiya>
       )}
 
-      {hasFullAccess && video && (
+      {video && (
         <div className="mt-6">
           <a
             href={video.url}

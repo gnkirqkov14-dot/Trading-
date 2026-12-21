@@ -625,6 +625,14 @@ export interface Database {
         Args: { p_id: string };
         Returns: unknown;
       };
+      obyava_publichno: {
+        Args: { p_id: string };
+        Returns: unknown;
+      };
+      obyavi_za_sitemap: {
+        Args: Record<PropertyKey, never>;
+        Returns: { id: string; city_id: string | null; updated_at: string }[];
+      };
       obyava_telefon: {
         Args: { p_id: string; p_secret: string };
         Returns: string | null;
