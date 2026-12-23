@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { requireAdmin } from "@/lib/supabase/dal";
 import type { ListingStatus } from "@/lib/types/database";
 import { sendPismaZaDostap, sendSaobshtenieOtAdmina } from "@/lib/email";
@@ -92,6 +93,71 @@ export async function adminDeleteListing(listingId: string) {
 
   revalidatePath("/admin");
   revalidatePath("/listings");
+}
+
+export type AdminIztriyProfilState = { error: string } | { ok: true };
+
+/**
+ * Изтрива профил от админа (например по молба на човека). Трие реда в
+ * auth.users със service role ключа; профилът, обявите, снимките в
+ * базата и съобщенията падат по веригата „on delete cascade“. След това
+ * се махат и файловете на снимките. Не може да се върне.
+ *
+ * Админ профил и собственият профил не се трият оттук: на името на
+ * админа са внесените обяви и те биха изчезнали заедно с него.
+ */
+export async function adminIztriyProfil(
+  userId: string,
+): Promise<AdminIztriyProfilState> {
+  const admin = await requireAdmin();
+  if (userId === admin.id) {
+    return { error: "Не можеш да изтриеш собствения си профил оттук." };
+  }
+
+  const sluzheben = createAdminClient();
+  if (!sluzheben) {
+    return { error: "Липсва SUPABASE_SERVICE_ROLE_KEY на сървъра." };
+  }
+
+  const { data: profil } = await sluzheben
+    .from("profiles")
+    .select("is_admin")
+    .eq("id", userId)
+    .maybeSingle();
+  if (profil?.is_admin) {
+    return { error: "Админ профил не се трие оттук." };
+  }
+
+  const kofa = sluzheben.storage.from("listing-photos");
+  const snimki: string[] = [];
+  const { data: papki } = await kofa.list(userId, { limit: 1000 });
+  for (const papka of papki ?? []) {
+    const { data: faylove } = await kofa.list(`${userId}/${papka.name}`, {
+      limit: 1000,
+    });
+    for (const f of faylove ?? []) {
+      snimki.push(`${userId}/${papka.name}/${f.name}`);
+    }
+  }
+
+  const { error } = await sluzheben.auth.admin.deleteUser(userId);
+  if (error) {
+    console.error("adminIztriyProfil", userId, error.message);
+    return { error: `Не се изтри: ${error.message}` };
+  }
+
+  try {
+    for (let i = 0; i < snimki.length; i += 100) {
+      await kofa.remove(snimki.slice(i, i + 100));
+    }
+  } catch (err) {
+    console.error("adminIztriyProfil снимки", userId, err);
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/users");
+  revalidatePath("/listings");
+  return { ok: true };
 }
 
 // Колко писма на едно натискане. Безплатният план на Resend е 100 на ден

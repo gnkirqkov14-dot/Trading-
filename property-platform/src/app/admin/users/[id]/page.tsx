@@ -6,6 +6,7 @@ import { formatPrice, STATUS_LABELS } from "@/lib/listing-labels";
 import type { ListingStatus } from "@/lib/types/database";
 import { createClient } from "@/lib/supabase/server";
 import { AdminPishiForma } from "@/components/admin-pishi-forma";
+import { AdminIztriyProfil } from "@/components/admin-iztriy-profil";
 
 export const metadata: Metadata = { title: "Админ панел — профил" };
 
@@ -241,6 +242,10 @@ export default async function AdminUserPage({
             </tbody>
           </table>
         </div>
+      )}
+
+      {!profile.is_admin && (
+        <AdminIztriyProfil userId={id} ime={profile.name?.trim() || ""} />
       )}
     </div>
   );
