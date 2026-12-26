@@ -10,7 +10,8 @@
 --
 -- С force_custom_plan всяка заявка се планира с реалните стойности
 -- (индексът listings_status_created_idx + LIMIT се ползват правилно).
--- Пуснато на живо на 26.12.2026.
+-- Пуснато на живо на 26.12.2026. Помага за филтрираните заявки; основната
+-- поправка е индексът по дата в 20261226070743_indeksi_po_data.sql.
 alter role anon set plan_cache_mode = 'force_custom_plan';
 alter role authenticated set plan_cache_mode = 'force_custom_plan';
 alter role authenticator set plan_cache_mode = 'force_custom_plan';
