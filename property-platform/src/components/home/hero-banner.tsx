@@ -19,7 +19,8 @@ export function HeroBanner({
   broiObqvi,
 }: {
   popular: PopularCity[];
-  broiObqvi: number;
+  /** null = броят не се зареди (грешка в базата); тогава не пишем „0 обяви“. */
+  broiObqvi: number | null;
 }) {
   return (
     <section
@@ -59,9 +60,15 @@ export function HeroBanner({
 
           <p className="mt-4 text-lg font-medium text-[#d8e4ec] sm:text-[1.3rem]">
             <b className="font-extrabold text-white">
-              {/* „1 361“ — българският локал не разделя четирицифрени числа. */}
-              {String(broiObqvi).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0")}{" "}
-              {broiObqvi === 1 ? "обява" : "обяви"}
+              {broiObqvi === null ? (
+                "Хиляди обяви"
+              ) : (
+                <>
+                  {/* „1 361“ — българският локал не разделя четирицифрени числа. */}
+                  {String(broiObqvi).replace(/\B(?=(\d{3})+(?!\d))/g, "\u00a0")}{" "}
+                  {broiObqvi === 1 ? "обява" : "обяви"}
+                </>
+              )}
             </b>{" "}
             директно от собственика — в момента
           </p>

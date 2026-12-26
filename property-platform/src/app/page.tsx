@@ -1,6 +1,8 @@
 import { jsonLdZaScript } from "@/lib/json-ld";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { sPovtorenie } from "@/lib/supabase/povtori";
+import { GreshkaZarezhdane } from "@/components/greshka-zarezhdane";
 import { ListingCard, type ListingCardData } from "@/components/listing-card";
 import { type PopularCity } from "@/components/home/hero-search";
 import { HeroBanner } from "@/components/home/hero-banner";
@@ -27,27 +29,31 @@ export default async function Home() {
   const supabase = await createClient();
   const [
     { data: popularRows },
-    { data: recentListings },
-    { count: broiObqvi },
+    { data: recentListings, error: greshkaObqvi },
+    { count: broiObqvi, error: greshkaBroi },
   ] = await Promise.all([
     supabase
       .from("cities")
       .select("id, name")
       .eq("is_village", false)
       .in("name", POPULAR_CITY_NAMES),
-    supabase
-      .from("listings")
-      .select(
-        "id, type, property_type, price, area_sqm, rooms, status, construction_stage, completion_year, title, cities(name), neighborhoods(name), listing_photos(url, position)",
-      )
-      .eq("status", "active")
-      .order("created_at", { ascending: false })
-      .limit(6),
+    sPovtorenie(() =>
+      supabase
+        .from("listings")
+        .select(
+          "id, type, property_type, price, area_sqm, rooms, status, construction_stage, completion_year, title, cities(name), neighborhoods(name), listing_photos(url, position)",
+        )
+        .eq("status", "active")
+        .order("created_at", { ascending: false })
+        .limit(6),
+    ),
     // Живото число в банера — само брой, без самите редове.
-    supabase
-      .from("listings")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "active"),
+    sPovtorenie(() =>
+      supabase
+        .from("listings")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "active"),
+    ),
   ]);
 
   const byName = new Map((popularRows ?? []).map((row) => [row.name, row]));
@@ -56,7 +62,9 @@ export default async function Home() {
   ) as PopularCity[];
 
   const listings = (recentListings ?? []) as unknown as ListingCardData[];
-  const showInvite = listings.length < MIN_LISTINGS_FOR_FEED;
+  // При грешка в базата не каним „публикувай първата обява“ — обявите
+  // си има, просто не са се заредили.
+  const showInvite = !greshkaObqvi && listings.length < MIN_LISTINGS_FOR_FEED;
 
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://imotpoint.com";
   const jsonLd = {
@@ -76,7 +84,10 @@ export default async function Home() {
 
       {/* Една снимка, обещанието на сайта и бутон към обявите — на
           всички екрани еднакво. Виж `components/home/hero-banner.tsx`. */}
-      <HeroBanner popular={popular} broiObqvi={broiObqvi ?? 0} />
+      <HeroBanner
+        popular={popular}
+        broiObqvi={greshkaBroi ? null : (broiObqvi ?? 0)}
+      />
 
       {/* Трите причини, заради които човек изобщо е тук. */}
       <GoalTiles />
@@ -105,6 +116,8 @@ export default async function Home() {
           </div>
 
           <div className="mt-5 grid grid-cols-1 gap-4 sm:mt-8 sm:grid-cols-2 lg:grid-cols-3">
+            {greshkaObqvi && <GreshkaZarezhdane />}
+
             {listings.map((listing) => (
               <ListingCard key={listing.id} listing={listing} />
             ))}

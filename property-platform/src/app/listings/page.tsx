@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { sPovtorenie } from "@/lib/supabase/povtori";
+import { GreshkaZarezhdane } from "@/components/greshka-zarezhdane";
 import { ListingFilters } from "@/components/listing-filters";
 import { ListingCard, type ListingCardData } from "@/components/listing-card";
 import type {
@@ -91,7 +93,7 @@ export default async function ListingsPage({
             .eq("city_id", params.city)
             .order("name")
         : Promise.resolve({ data: [] }),
-      (() => {
+      sPovtorenie(() => {
         let query = supabase
           .from("listings")
           .select(
@@ -152,9 +154,10 @@ export default async function ListingsPage({
 
         const ot = (stranica - 1) * NA_STRANICA;
         return query.range(ot, ot + NA_STRANICA - 1);
-      })(),
+      }),
     ]);
 
+  const greshka = Boolean(listingsQuery.error);
   const listings = (listingsQuery.data ?? []) as unknown as ListingCardData[];
   const onlyBuilders = params.builder === "1";
   const obshto = listingsQuery.count ?? listings.length;
@@ -210,6 +213,10 @@ export default async function ListingsPage({
         />
       </div>
 
+      {greshka ? (
+        <GreshkaZarezhdane />
+      ) : (
+      <>
       <p className="mb-4 text-sm text-slate-600">
         {obshto === 0
           ? "Няма намерени обяви"
@@ -272,6 +279,8 @@ export default async function ListingsPage({
             </Link>
           )}
         </nav>
+      )}
+      </>
       )}
     </div>
   );
