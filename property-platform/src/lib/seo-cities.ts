@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { sPovtorenie } from "@/lib/supabase/povtori";
 import type { ListingCardData } from "@/components/listing-card";
 
 /**
@@ -63,13 +64,19 @@ export type CitySvodkaRed = {
 /** Активните обяви в един град: една страница карти и леки редове за сводката. */
 export async function getCityListings(cityName: string, stranica = 1) {
   const supabase = await createClient();
-  const { data: city } = await supabase
-    .from("cities")
-    .select("id, name")
-    .eq("is_village", false)
-    .eq("name", cityName)
-    .limit(1)
-    .maybeSingle();
+  const { data: city, error: greshkaGrad } = await sPovtorenie(() =>
+    supabase
+      .from("cities")
+      .select("id, name")
+      .eq("is_village", false)
+      .eq("name", cityName)
+      .limit(1)
+      .maybeSingle(),
+  );
+  // Грешка в базата не е „няма обяви“: хвърляме, за да види човек
+  // бутона „Опитай пак“ (app/error.tsx), а Google — 500 вместо празна
+  // страница с noindex.
+  if (greshkaGrad) throw new Error("Градът не се зареди");
 
   if (!city) {
     return {
@@ -80,26 +87,32 @@ export async function getCityListings(cityName: string, stranica = 1) {
   }
 
   const ot = (stranica - 1) * NA_STRANICA_GRAD;
-  const { data } = await supabase
-    .from("listings")
-    .select(
-      "id, type, property_type, price, area_sqm, rooms, status, construction_stage, completion_year, title, cities(name), neighborhoods(id, name), listing_photos(url, position)",
-    )
-    .eq("status", "active")
-    .eq("city_id", city.id)
-    .order("created_at", { ascending: false })
-    .range(ot, ot + NA_STRANICA_GRAD - 1);
+  const { data, error } = await sPovtorenie(() =>
+    supabase
+      .from("listings")
+      .select(
+        "id, type, property_type, price, area_sqm, rooms, status, construction_stage, completion_year, title, cities(name), neighborhoods(id, name), listing_photos(url, position)",
+      )
+      .eq("status", "active")
+      .eq("city_id", city.id)
+      .order("created_at", { ascending: false })
+      .range(ot, ot + NA_STRANICA_GRAD - 1),
+  );
+  if (error) throw new Error("Обявите в града не се заредиха");
 
   // Цените и кварталите са за целия град, не за една страница.
   const svodka: CitySvodkaRed[] = [];
   for (let from = 0; ; from += OTKAS_SVODKA) {
-    const { data: redove } = await supabase
-      .from("listings")
-      .select("type, price, area_sqm, neighborhoods(id, name)")
-      .eq("status", "active")
-      .eq("city_id", city.id)
-      .order("id")
-      .range(from, from + OTKAS_SVODKA - 1);
+    const { data: redove, error: greshkaSvodka } = await sPovtorenie(() =>
+      supabase
+        .from("listings")
+        .select("type, price, area_sqm, neighborhoods(id, name)")
+        .eq("status", "active")
+        .eq("city_id", city.id)
+        .order("id")
+        .range(from, from + OTKAS_SVODKA - 1),
+    );
+    if (greshkaSvodka) throw new Error("Сводката за града не се зареди");
     svodka.push(...((redove ?? []) as unknown as CitySvodkaRed[]));
     if ((redove ?? []).length < OTKAS_SVODKA) break;
   }
