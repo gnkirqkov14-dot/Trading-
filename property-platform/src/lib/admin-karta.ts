@@ -28,7 +28,14 @@ export type KartaGrad = {
   ln: number;
   /** Село. */
   v: boolean;
+  /**
+   * Мястото е приблизително: селото няма свои координати в базата и стои
+   * при центъра на общината или на областта (вижда се с пунктир).
+   */
+  pr?: true;
 };
+
+export type KartaKvartal = { n: string; la?: number; ln?: number };
 
 export type KartaObyava = {
   id: string;
@@ -46,6 +53,8 @@ export type KartaObyava = {
   s: boolean;
   /** Индекс в списъка с населени места. */
   g: number;
+  /** Индекс в списъка с квартали, ако има. */
+  k?: number;
   /** Точни координати, ако обявата има. */
   la?: number;
   ln?: number;
@@ -53,6 +62,7 @@ export type KartaObyava = {
 
 export type KartaDanni = {
   gradove: KartaGrad[];
+  kvartali: KartaKvartal[];
   obyavi: KartaObyava[];
   /** Обяви без населено място с координати (не са на картата). */
   bezMyasto: number;
@@ -60,6 +70,20 @@ export type KartaDanni = {
 };
 
 const STRANICA = 1000;
+
+/** Центровете на областите (от public/data/bulgaria-provinces.geojson). */
+const CENTAR_NA_OBLAST: Record<string, [number, number]> = {
+  "Благоевград": [41.7226, 23.4366], "Бургас": [42.5004, 27.3025], "Варна": [43.1856, 27.58],
+  "Велико Търново": [43.1925, 25.6228], "Видин": [43.8034, 22.6985], "Враца": [43.4294, 23.8107],
+  "Габрово": [42.9322, 25.2336], "Добрич": [43.6493, 27.9271], "Кърджали": [41.5275, 25.5292],
+  "Кюстендил": [42.2617, 22.8753], "Ловеч": [43.0235, 24.5481], "Монтана": [43.515, 23.2131],
+  "Пазарджик": [42.1521, 24.1452], "Перник": [42.6248, 22.8467], "Плевен": [43.5007, 24.6593],
+  "Пловдив": [42.2901, 24.8064], "Разград": [43.6574, 26.5658], "Русе": [43.6733, 25.954],
+  "Силистра": [43.9479, 27.0195], "Сливен": [42.643, 26.2052], "Смолян": [41.6511, 24.6675],
+  "София (област)": [42.7082, 23.6007], "София-град": [42.6726, 23.377], "Стара Загора": [42.4294, 25.5222],
+  "Търговище": [43.2463, 26.3504], "Хасково": [41.8919, 25.8298], "Шумен": [43.2942, 26.9833],
+  "Ямбол": [42.2554, 26.6033],
+};
 
 type Klient = NonNullable<ReturnType<typeof createAdminClient>>;
 
@@ -73,6 +97,7 @@ type RedObyava = {
   lat: number | null;
   lng: number | null;
   city_id: string | null;
+  neighborhood_id: string | null;
   source_url: string | null;
 };
 
@@ -91,7 +116,7 @@ async function sabeti(supabase: Klient): Promise<KartaDanni> {
   for (let ot = 0; ; ot += STRANICA) {
     const { data, error } = await supabase
       .from("listings")
-      .select("id, title, type, property_type, price, area_sqm, lat, lng, city_id, source_url")
+      .select("id, title, type, property_type, price, area_sqm, lat, lng, city_id, neighborhood_id, source_url")
       .eq("status", "active")
       .order("id")
       .range(ot, ot + STRANICA - 1);
@@ -100,7 +125,8 @@ async function sabeti(supabase: Klient): Promise<KartaDanni> {
     if (!data || data.length < STRANICA) break;
   }
 
-  // Само градовете, в които има обяви: стотина реда вместо 5000.
+  // Само градовете, в които има обяви: няколкостотин реда вместо 5000.
+  // Плюс всички с координати (около 30), за центровете на общините.
   const idta = [...new Set(redove.map((r) => r.city_id).filter((x): x is string => !!x))];
   const gradRedove: RedGrad[] = [];
   for (let i = 0; i < idta.length; i += 200) {
@@ -111,20 +137,61 @@ async function sabeti(supabase: Klient): Promise<KartaDanni> {
     if (error) throw new Error(`karta: ${error.message}`);
     gradRedove.push(...((data ?? []) as RedGrad[]));
   }
+  const { data: sKoordinati } = await supabase
+    .from("cities")
+    .select("id, name, region, municipality, lat, lng, is_village")
+    .not("lat", "is", null);
+  const centrove = new Map<string, { la: number; ln: number }>();
+  for (const c of (sKoordinati ?? []) as RedGrad[]) {
+    if (c.lat == null || c.lng == null || !c.municipality) continue;
+    const k = `${c.region}|${c.municipality}`;
+    // Общинският център (едноименният град) печели пред другите.
+    if (!centrove.has(k) || c.name === c.municipality) centrove.set(k, { la: c.lat, ln: c.lng });
+  }
 
   const gradove: KartaGrad[] = [];
   const indeks = new Map<string, number>();
   for (const g of gradRedove) {
-    if (g.lat == null || g.lng == null) continue;
+    let la = g.lat, ln = g.lng, pr = false;
+    if (la == null || ln == null) {
+      const c = centrove.get(`${g.region}|${g.municipality}`);
+      const o = CENTAR_NA_OBLAST[g.region];
+      const baza = c ?? (o ? { la: o[0], ln: o[1] } : null);
+      if (!baza) continue;
+      // Леко разместване по името, за да не легнат селата едно върху друго.
+      const h = [...g.name].reduce((a, ch) => (a * 31 + ch.charCodeAt(0)) >>> 0, 7);
+      const r = c ? 0.03 : 0.12;
+      la = baza.la + (((h % 1000) / 1000) - 0.5) * r;
+      ln = baza.ln + ((((h >>> 10) % 1000) / 1000) - 0.5) * r * 1.4;
+      pr = true;
+    }
     indeks.set(g.id, gradove.length);
-    gradove.push({
+    const zapis: KartaGrad = {
       n: g.name,
       o: g.region,
       m: g.municipality ?? g.name,
-      la: g.lat,
-      ln: g.lng,
+      la: Math.round(la * 1e5) / 1e5,
+      ln: Math.round(ln * 1e5) / 1e5,
       v: g.is_village,
-    });
+    };
+    if (pr) zapis.pr = true;
+    gradove.push(zapis);
+  }
+
+  // Кварталите: за големите градове списъкът се дели по тях.
+  const nbIdta = [...new Set(redove.map((r) => r.neighborhood_id).filter((x): x is string => !!x))];
+  const kvartali: KartaKvartal[] = [];
+  const kvIndeks = new Map<string, number>();
+  for (let i = 0; i < nbIdta.length; i += 200) {
+    const { data, error } = await supabase
+      .from("neighborhoods")
+      .select("id, name, lat, lng")
+      .in("id", nbIdta.slice(i, i + 200));
+    if (error) throw new Error(`karta: ${error.message}`);
+    for (const k of (data ?? []) as { id: string; name: string; lat: number | null; lng: number | null }[]) {
+      kvIndeks.set(k.id, kvartali.length);
+      kvartali.push(k.lat != null && k.lng != null ? { n: k.name, la: k.lat, ln: k.lng } : { n: k.name });
+    }
   }
 
   const obyavi: KartaObyava[] = [];
@@ -145,6 +212,8 @@ async function sabeti(supabase: Klient): Promise<KartaDanni> {
       s: r.source_url == null,
       g,
     };
+    const k = r.neighborhood_id ? kvIndeks.get(r.neighborhood_id) : undefined;
+    if (k !== undefined) o.k = k;
     if (r.lat != null && r.lng != null) {
       o.la = Math.round(r.lat * 1e6) / 1e6;
       o.ln = Math.round(r.lng * 1e6) / 1e6;
@@ -152,7 +221,7 @@ async function sabeti(supabase: Klient): Promise<KartaDanni> {
     obyavi.push(o);
   }
 
-  return { gradove, obyavi, bezMyasto, sabrani: new Date().toISOString() };
+  return { gradove, kvartali, obyavi, bezMyasto, sabrani: new Date().toISOString() };
 }
 
 const keshirani = unstable_cache(
@@ -161,7 +230,7 @@ const keshirani = unstable_cache(
     if (!admin) throw new Error("karta: няма service ключ");
     return sabeti(admin);
   },
-  ["admin-karta-v1"],
+  ["admin-karta-v2"],
   { revalidate: 600 },
 );
 

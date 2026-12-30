@@ -103,9 +103,13 @@ export function centarIGranici(g: GeoJSON.Geometry | null) {
 // OpenStreetMap (Overpass): ток и къщи
 // ---------------------------------------------------------------------------
 
+// Безплатните сървъри на OpenStreetMap понякога са претоварени (504),
+// затова се пробват един след друг.
 const OVERPASS = [
   "https://overpass-api.de/api/interpreter",
+  "https://overpass.private.coffee/api/interpreter",
   "https://overpass.kumi.systems/api/interpreter",
+  "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 ];
 
 export type OsmElement = {
@@ -126,7 +130,7 @@ export async function overpass(q: string, signal?: AbortSignal): Promise<OsmElem
         method: "POST",
         body: "data=" + encodeURIComponent(q),
         headers: { "content-type": "application/x-www-form-urlencoded" },
-        signal,
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(25000)]) : AbortSignal.timeout(25000),
       });
       if (!r.ok) throw new Error(`Overpass ${r.status}`);
       const j = (await r.json()) as { elements?: OsmElement[] };

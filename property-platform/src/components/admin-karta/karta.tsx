@@ -158,7 +158,7 @@ function bezopasno(t: string) {
 // ---------------------------------------------------------------------------
 
 export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string | null }) {
-  const { gradove, obyavi } = danni;
+  const { gradove, kvartali, obyavi } = danni;
 
   const [nivo, setNivo] = useState<Nivo>({ vid: "bg" });
   const [sdelka, setSdelka] = useState<Sdelka>("vsichki");
@@ -182,6 +182,7 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
   const [idGreshka, setIdGreshka] = useState<string | null>(null);
   const [mestaTarsene, setMestaTarsene] = useState("");
   const [panelOtvoren, setPanelOtvoren] = useState(true);
+  const [kvartal, setKvartal] = useState<number | null>(null);
 
   const kartaDiv = useRef<HTMLDivElement>(null);
   const kartaRef = useRef<google.maps.Map | null>(null);
@@ -215,7 +216,7 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
 
   // Групи за текущото ниво: области, общини или населени места.
   const grupi = useMemo(() => {
-    const po = new Map<string, { ime: string; t: { lat: number; lng: number; w: number }[]; broi: number }>();
+    const po = new Map<string, { ime: string; t: { lat: number; lng: number; w: number }[]; broi: number; pr: boolean }>();
     const broiPoGrad = new Map<number, number>();
     for (const o of filtrirani) broiPoGrad.set(o.g, (broiPoGrad.get(o.g) ?? 0) + 1);
     for (const [gi, n] of broiPoGrad) {
@@ -226,13 +227,13 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
       else if (nivo.vid === "oblast") { kluchG = g.m; ime = g.m; }
       else if (g.m !== nivo.m) continue;
       else { kluchG = String(gi); ime = (g.v ? "с. " : "гр. ") + g.n; }
-      const x = po.get(kluchG) ?? { ime, t: [], broi: 0 };
+      const x = po.get(kluchG) ?? { ime, t: [], broi: 0, pr: !!g.pr };
       x.t.push({ lat: g.la, lng: g.ln, w: n });
       x.broi += n;
       po.set(kluchG, x);
     }
-    const out: (Grupa & { kluch: string })[] = [];
-    for (const [k, x] of po) out.push({ kluch: k, ime: x.ime, broi: x.broi, ...sredna(x.t) });
+    const out: (Grupa & { kluch: string; pr: boolean })[] = [];
+    for (const [k, x] of po) out.push({ kluch: k, ime: x.ime, broi: x.broi, pr: x.pr && nivo.vid !== "bg", ...sredna(x.t) });
     return out.sort((a, b) => b.broi - a.broi);
   }, [filtrirani, gradove, nivo]);
 
@@ -244,6 +245,21 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
       .filter((o) => o.g === nivo.g)
       .sort((a, b) => Number(b.s) - Number(a.s) || (a.c ?? 1e12) - (b.c ?? 1e12));
   }, [filtrirani, nivo]);
+
+  // Кварталите на избраното място (само ако са поне два).
+  const kvartaliNaMyastoto = useMemo(() => {
+    const m = new Map<number, number>();
+    for (const o of obyaviNaMyastoto) if (o.k !== undefined) m.set(o.k, (m.get(o.k) ?? 0) + 1);
+    const out = [...m.entries()]
+      .map(([k, n]) => ({ k, broi: n, ime: kvartali[k].n, la: kvartali[k].la, ln: kvartali[k].ln }))
+      .sort((a, b) => b.broi - a.broi);
+    return out.length >= 2 ? out : [];
+  }, [obyaviNaMyastoto, kvartali]);
+
+  const pokazaniObyavi = useMemo(
+    () => (kvartal === null ? obyaviNaMyastoto : obyaviNaMyastoto.filter((o) => o.k === kvartal)),
+    [obyaviNaMyastoto, kvartal],
+  );
 
   // Броят по области за оцветяването на картата на България.
   const broiPoOblast = useMemo(() => {
@@ -287,6 +303,7 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
 
   const kamBG = useCallback(() => {
     setNivo({ vid: "bg" });
+    setKvartal(null);
     const map = kartaRef.current;
     if (map) {
       map.setCenter({ lat: 42.73, lng: 25.4 });
@@ -297,6 +314,7 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
   const kamOblast = useCallback(
     (o: string) => {
       setNivo({ vid: "oblast", o });
+      setKvartal(null);
       let pokazano = false;
       oblastiRef.current?.forEach((f) => {
         if (f.getProperty("name") !== o || pokazano) return;
@@ -313,6 +331,7 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
   const kamObshtina = useCallback(
     (o: string, m: string) => {
       setNivo({ vid: "obshtina", o, m });
+      setKvartal(null);
       pokazhiGrupi(tochkiNa((gi) => gradove[gi].o === o && gradove[gi].m === m), 12);
     },
     [gradove, pokazhiGrupi, tochkiNa],
@@ -322,6 +341,7 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
     (gi: number) => {
       const g = gradove[gi];
       setNivo({ vid: "myasto", o: g.o, m: g.m, g: gi });
+      setKvartal(null);
       setPanelOtvoren(true);
       const map = kartaRef.current;
       if (map) {
@@ -458,7 +478,7 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
     if (nivo.vid === "myasto") {
       // Обявите със свои координати: точка на точното място. Останалите
       // са в списъка отстрани (мястото им е само населеното място).
-      for (const o of obyaviNaMyastoto) {
+      for (const o of pokazaniObyavi) {
         if (o.la == null || o.ln == null) continue;
         const html = `<span class="ak-pin${o.s ? " ak-pin-s" : ""}"></span>`;
         const m = new M({ lat: o.la, lng: o.ln }, html, "ak-pin-wrap", () =>
@@ -467,21 +487,34 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
         m.setMap(map);
         novi.push(m);
       }
+      const sKoord = kvartaliNaMyastoto.filter((k) => k.la != null && k.ln != null);
+      for (const k of sKoord) {
+        const m = new M(
+          { lat: k.la!, lng: k.ln! },
+          `<b>${broi(k.broi)}</b><small>${bezopasno(k.ime)}</small>`,
+          kvartal === k.k ? "ak-bubble ak-bubble-on" : "ak-bubble",
+          () => { setKvartal((x) => (x === k.k ? null : k.k)); setPanelOtvoren(true); },
+        );
+        m.setMap(map);
+        novi.push(m);
+      }
       const g = gradove[nivo.g];
-      const m = new M(
-        { lat: g.la, lng: g.ln },
-        `<b>${broi(obyaviNaMyastoto.length)}</b><small>${bezopasno((g.v ? "с. " : "гр. ") + g.n)}</small>`,
-        "ak-bubble ak-bubble-on",
-        () => setPanelOtvoren(true),
-      );
-      m.setMap(map);
-      novi.push(m);
+      if (!sKoord.length) {
+        const m = new M(
+          { lat: g.la, lng: g.ln },
+          `<b>${broi(pokazaniObyavi.length)}</b><small>${bezopasno((g.v ? "с. " : "гр. ") + g.n)}</small>`,
+          g.pr ? "ak-bubble ak-bubble-on ak-bubble-pr" : "ak-bubble ak-bubble-on",
+          () => setPanelOtvoren(true),
+        );
+        m.setMap(map);
+        novi.push(m);
+      }
     } else {
       for (const gr of grupi) {
         const m = new M(
           { lat: gr.lat, lng: gr.lng },
           `<b>${broi(gr.broi)}</b><small>${bezopasno(gr.ime)}</small>`,
-          "ak-bubble",
+          gr.pr ? "ak-bubble ak-bubble-pr" : "ak-bubble",
           () => natisniGrupa(gr.kluch),
         );
         m.setMap(map);
@@ -489,7 +522,7 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
       }
     }
     mehurchetaRef.current = novi;
-  }, [grupi, nivo, obyaviNaMyastoto, gradove, gotova, natisniGrupa]);
+  }, [grupi, nivo, pokazaniObyavi, kvartaliNaMyastoto, kvartal, kvartali, gradove, gotova, natisniGrupa]);
 
   // ---- парцели от кадастъра ---------------------------------------------------
 
@@ -704,8 +737,8 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
     nivo.vid === "bg" ? "в България"
       : nivo.vid === "oblast" ? `в обл. ${nivo.o}`
         : nivo.vid === "obshtina" ? `в общ. ${nivo.m}`
-          : `в ${g!.v ? "с." : "гр."} ${g!.n}`;
-  const broiNaNivo = nivo.vid === "myasto" ? obyaviNaMyastoto.length : obshto;
+          : `в ${g!.v ? "с." : "гр."} ${g!.n}${kvartal !== null ? `, кв. ${kvartali[kvartal].n}` : ""}`;
+  const broiNaNivo = nivo.vid === "myasto" ? pokazaniObyavi.length : obshto;
   const podskazka =
     nivo.vid === "bg" ? "Цъкни област на картата или от списъка."
       : nivo.vid === "oblast" ? "Цъкни община."
@@ -858,9 +891,35 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
 
           {/* Обявите на мястото / списък с групите */}
           {nivo.vid === "myasto" ? (
-            <section>
+            <section className="space-y-3">
+              {g?.pr && (
+                <p className="rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                  Това село още няма точни координати в базата, затова на картата стои приблизително, до центъра на общината.
+                </p>
+              )}
+              {kvartaliNaMyastoto.length > 0 && (
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setKvartal(null)}
+                    className={`rounded-full border px-3 py-1.5 text-sm ${kvartal === null ? "border-brand-900 bg-brand-900 font-semibold text-white" : "border-slate-200 text-brand-900"}`}
+                  >
+                    Всички квартали
+                  </button>
+                  {kvartaliNaMyastoto.slice(0, 40).map((k) => (
+                    <button
+                      key={k.k}
+                      type="button"
+                      onClick={() => setKvartal((x) => (x === k.k ? null : k.k))}
+                      className={`rounded-full border px-3 py-1.5 text-sm ${kvartal === k.k ? "border-accent-600 bg-accent-500 font-semibold text-white" : "border-slate-200 text-brand-900"}`}
+                    >
+                      {k.ime} <span className="opacity-70">{broi(k.broi)}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
               <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200">
-                {obyaviNaMyastoto.slice(0, 200).map((o) => (
+                {pokazaniObyavi.slice(0, 200).map((o) => (
                   <li key={o.id}>
                     <a href={`/listings/${o.id}`} target="_blank" rel="noreferrer" className="block px-3 py-2.5 hover:bg-brand-50">
                       <p className="line-clamp-2 text-sm font-medium text-brand-900">{o.t}</p>
@@ -878,7 +937,7 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
                   </li>
                 ))}
               </ul>
-              {obyaviNaMyastoto.length > 200 && (
+              {pokazaniObyavi.length > 200 && (
                 <p className="mt-2 text-xs text-slate-500">Показани са първите 200. Стесни с филтрите.</p>
               )}
             </section>
@@ -1006,7 +1065,7 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
           </section>
 
           <p className="border-t border-slate-100 pt-3 text-xs leading-relaxed text-slate-500">
-            Обявите без точен адрес стоят на мястото на селото или града си. {danni.bezMyasto > 0 && `${broi(danni.bezMyasto)} обяви нямат населено място с координати и не са на картата. `}
+            Обявите без точен адрес стоят на мястото на селото или града си. Селата без координати в базата стоят приблизително (с пунктир). {danni.bezMyasto > 0 && `${broi(danni.bezMyasto)} обяви нямат населено място и не са на картата. `}
             Източници: Google (карта и сателит), АГКК (парцели), OpenStreetMap (ток и сгради), Natural Earth (области).
             Данните са от {new Date(danni.sabrani).toLocaleTimeString("bg-BG", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Sofia" })} ч. и се опресняват на 10 минути.
           </p>
