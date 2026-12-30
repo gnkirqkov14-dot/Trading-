@@ -1,0 +1,222 @@
+/**
+ * Помощни сметки и заявки за админската карта: разстояния, кадастър
+ * (АГКК INSPIRE) и OpenStreetMap (Overpass) за тока и къщите.
+ *
+ * Всичко се тегли от браузъра на админа и нищо не се записва в базата.
+ */
+
+export type LatLng = { lat: number; lng: number };
+
+/** Разстояние в метри (хаверсинус). */
+export function razstoyanie(a: LatLng, b: LatLng) {
+  const R = 6371000;
+  const r = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * r;
+  const dLng = (b.lng - a.lng) * r;
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
+export function metri(m: number) {
+  if (m < 1000) return `~${Math.round(m / 5) * 5} м`;
+  return `~${(m / 1000).toLocaleString("bg-BG", { maximumFractionDigits: 1 })} км`;
+}
+
+// ---------------------------------------------------------------------------
+// Кадастър
+// ---------------------------------------------------------------------------
+
+const INSPIRE =
+  "https://inspire.cadastre.bg/arcgis/rest/services/Cadastral_Parcel/MapServer/0/query";
+
+export const ID_RE = /^\d{5}\.\d{1,4}\.\d{1,4}(\.\d{1,4}){0,2}$/;
+
+/** Браузърът може ли да пита кадастъра направо (CORS). Помни се за сесията. */
+let napravo: boolean | null = null;
+
+async function pitaiKadastara(params: URLSearchParams, zaNas: string) {
+  if (napravo !== false) {
+    try {
+      const r = await fetch(`${INSPIRE}?${params}`, { signal: AbortSignal.timeout(12000) });
+      if (r.ok) {
+        const j = await r.json();
+        if (j && Array.isArray(j.features)) {
+          napravo = true;
+          return j as GeoJSON.FeatureCollection;
+        }
+      }
+    } catch {
+      // CORS или грешка: ще опитаме през нашия сървър
+    }
+    if (napravo === null) napravo = false;
+  }
+  const r = await fetch(`/api/admin/kadastar?${zaNas}`);
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    throw new Error((j as { error?: string }).error ?? `Кадастърът върна ${r.status}`);
+  }
+  return (await r.json()) as GeoJSON.FeatureCollection;
+}
+
+const OSNOVNI = {
+  outFields: "nationalcadastralref,areavalue",
+  returnGeometry: "true",
+  outSR: "4326",
+  f: "geojson",
+};
+
+export function parceliVPravoagalnik(w: number, s: number, e: number, n: number) {
+  const bbox = [w, s, e, n].map((x) => x.toFixed(6)).join(",");
+  const p = new URLSearchParams({
+    ...OSNOVNI,
+    geometry: bbox,
+    geometryType: "esriGeometryEnvelope",
+    inSR: "4326",
+    spatialRel: "esriSpatialRelIntersects",
+    resultRecordCount: "1500",
+  });
+  return pitaiKadastara(p, `bbox=${bbox}`);
+}
+
+export function parcelPoId(id: string) {
+  const p = new URLSearchParams({ ...OSNOVNI, where: `nationalcadastralref='${id}'` });
+  return pitaiKadastara(p, `id=${encodeURIComponent(id)}`);
+}
+
+/** Център и граница на полигон (за приближаване и сметки). */
+export function centarIGranici(g: GeoJSON.Geometry | null) {
+  const tochki: number[][] = [];
+  if (g?.type === "Polygon") g.coordinates.forEach((r) => tochki.push(...r));
+  else if (g?.type === "MultiPolygon") g.coordinates.forEach((p) => p.forEach((r) => tochki.push(...r)));
+  if (!tochki.length) return null;
+  let w = 180, s = 90, e = -180, n = -90, sx = 0, sy = 0;
+  for (const [x, y] of tochki) {
+    w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y);
+    sx += x; sy += y;
+  }
+  return { centar: { lat: sy / tochki.length, lng: sx / tochki.length }, w, s, e, n };
+}
+
+// ---------------------------------------------------------------------------
+// OpenStreetMap (Overpass): ток и къщи
+// ---------------------------------------------------------------------------
+
+const OVERPASS = [
+  "https://overpass-api.de/api/interpreter",
+  "https://overpass.kumi.systems/api/interpreter",
+];
+
+export type OsmElement = {
+  type: "node" | "way";
+  id: number;
+  lat?: number;
+  lon?: number;
+  center?: { lat: number; lon: number };
+  geometry?: { lat: number; lon: number }[];
+  tags?: Record<string, string>;
+};
+
+export async function overpass(q: string, signal?: AbortSignal): Promise<OsmElement[]> {
+  let posledna: unknown;
+  for (const url of OVERPASS) {
+    try {
+      const r = await fetch(url, {
+        method: "POST",
+        body: "data=" + encodeURIComponent(q),
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        signal,
+      });
+      if (!r.ok) throw new Error(`Overpass ${r.status}`);
+      const j = (await r.json()) as { elements?: OsmElement[] };
+      return j.elements ?? [];
+    } catch (e) {
+      if (signal?.aborted) throw e;
+      posledna = e;
+    }
+  }
+  throw posledna instanceof Error ? posledna : new Error("OpenStreetMap не отговаря");
+}
+
+export type TokBlizo = {
+  kashta?: number;
+  stalb?: number;
+  trafopost?: number;
+  stalbPoz?: LatLng;
+  trafoPoz?: LatLng;
+};
+
+/**
+ * Какво има около парцела: най-близката сграда (къща), най-близкият
+ * стълб и най-близкият трафопост, в метри от центъра на парцела.
+ * Сградите на самия парцел се прескачат (по-близо от 8 м до центъра).
+ */
+export async function tokOkoloParcela(c: LatLng, signal?: AbortSignal): Promise<TokBlizo> {
+  const a = `${c.lat.toFixed(6)},${c.lng.toFixed(6)}`;
+  const q = `[out:json][timeout:25];(
+    way(around:400,${a})[building];
+    node(around:1500,${a})[power~"^(pole|tower)$"];
+    node(around:3000,${a})[power~"^(transformer|substation)$"];
+    way(around:3000,${a})[power~"^(transformer|substation)$"];
+  );out center tags;`;
+  const el = await overpass(q, signal);
+  const res: TokBlizo = {};
+  for (const e of el) {
+    const p = e.center ?? (e.lat != null && e.lon != null ? { lat: e.lat, lon: e.lon } : null);
+    if (!p) continue;
+    const poz = { lat: p.lat, lng: p.lon };
+    const d = razstoyanie(c, poz);
+    const t = e.tags ?? {};
+    if (t.building) {
+      if (d > 8 && (res.kashta == null || d < res.kashta)) res.kashta = d;
+    } else if (t.power === "pole" || t.power === "tower") {
+      if (res.stalb == null || d < res.stalb) { res.stalb = d; res.stalbPoz = poz; }
+    } else if (t.power === "transformer" || t.power === "substation") {
+      if (res.trafopost == null || d < res.trafopost) { res.trafopost = d; res.trafoPoz = poz; }
+    }
+  }
+  return res;
+}
+
+/** Електромрежата в правоъгълник, като GeoJSON за слоя на картата. */
+export async function tokVPravoagalnik(
+  s: number, w: number, n: number, e: number, signal?: AbortSignal,
+): Promise<GeoJSON.FeatureCollection> {
+  const bb = [s, w, n, e].map((x) => x.toFixed(5)).join(",");
+  const q = `[out:json][timeout:25];(
+    way[power~"^(line|minor_line|cable)$"](${bb});
+    node[power~"^(tower|pole|transformer|substation)$"](${bb});
+    way[power~"^(substation|transformer)$"](${bb});
+  );out geom tags;`;
+  const el = await overpass(q, signal);
+  const features: GeoJSON.Feature[] = [];
+  for (const x of el) {
+    const t = x.tags?.power ?? "";
+    if (x.type === "node" && x.lat != null && x.lon != null) {
+      features.push({
+        type: "Feature",
+        properties: { vid: t === "pole" || t === "tower" ? "stalb" : "trafo", napr: x.tags?.voltage ?? "" },
+        geometry: { type: "Point", coordinates: [x.lon, x.lat] },
+      });
+    } else if (x.geometry?.length) {
+      const coords = x.geometry.map((p) => [p.lon, p.lat]);
+      if (t === "substation" || t === "transformer") {
+        // Трафопост като сграда: точка в средата е по-четлива от контур.
+        const sr = coords.reduce((a, b) => [a[0] + b[0], a[1] + b[1]], [0, 0]);
+        features.push({
+          type: "Feature",
+          properties: { vid: "trafo", napr: x.tags?.voltage ?? "" },
+          geometry: { type: "Point", coordinates: [sr[0] / coords.length, sr[1] / coords.length] },
+        });
+      } else {
+        features.push({
+          type: "Feature",
+          properties: { vid: t === "line" ? "vn" : "nn", napr: x.tags?.voltage ?? "" },
+          geometry: { type: "LineString", coordinates: coords },
+        });
+      }
+    }
+  }
+  return { type: "FeatureCollection", features };
+}

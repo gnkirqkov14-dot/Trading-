@@ -280,6 +280,12 @@ export default async function AdminPage({
             Потребители
           </Link>
           <Link
+            href="/admin/karta"
+            className="font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-900"
+          >
+            Карта
+          </Link>
+          <Link
             href="/admin/statistika"
             className="font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-900"
           >
