@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { statusNaPosetitelya } from "@/lib/status-abonat";
 import { TarseneKartaView } from "@/components/tarsene-karta";
 import { Tur } from "@/components/tur";
+import { PRIMERNI_TARSENIYA, primerniBroevi, primerRazreshen } from "@/lib/tarseniya-primeri";
 import { DEAL_TYPE_LABELS, PROPERTY_TYPE_LABELS } from "@/lib/listing-labels";
 import {
   tarsyatBroy,
@@ -18,7 +19,7 @@ export const metadata: Metadata = {
     "Хора, които търсят имот в твоя квартал. Ако имаш такъв имот, предложи им го директно, без посредник.",
 };
 
-type SearchParams = { grad?: string; kvartal?: string; vid?: string; imot?: string; stai?: string };
+type SearchParams = { grad?: string; kvartal?: string; vid?: string; imot?: string; stai?: string; primer?: string };
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -40,16 +41,31 @@ export default async function TarsyaImotPage({
   const staiN = Number(sp.stai);
   const stai = Number.isInteger(staiN) && staiN >= 1 && staiN <= 6 ? staiN : null;
 
-  const { user } = await statusNaPosetitelya();
+  // Само в preview: примерни търсения, за да се види страницата.
+  const primer = sp.primer === "1" && primerRazreshen();
+  const { user: istinski } = await statusNaPosetitelya();
+  const user = primer ? true : istinski;
   const supabase = await createClient();
 
-  const { data: broyki } = await supabase.rpc("tarseniya_po_kvartali", { p_city: null });
+  const { data: broyki } = primer
+    ? { data: primerniBroevi() }
+    : await supabase.rpc("tarseniya_po_kvartali", { p_city: null });
   // Квартал от друг град (сменен град във формата) не важи.
   const kvartal =
     kvartalParam && (broyki ?? []).some((r) => r.kvartal_id === kvartalParam && r.city_id === grad)
       ? kvartalParam
       : null;
-  const spisak = user
+  const spisak = primer
+    ? {
+        data: PRIMERNI_TARSENIYA.filter(
+          (t) =>
+            (!grad || t.city_id === grad) &&
+            (!kvartal || t.kvartali.some((k) => k.id === kvartal)) &&
+            (!vid || t.vid_sdelka === vid) &&
+            (!imot || t.vid_imot === imot),
+        ),
+      }
+    : user
     ? await supabase.rpc("tarseniya_spisak", {
         p_city: grad,
         p_kvartal: kvartal,
@@ -83,6 +99,7 @@ export default async function TarsyaImotPage({
       vid: vid ?? undefined,
       imot: imot ?? undefined,
       stai: stai ? String(stai) : undefined,
+      primer: primer ? "1" : undefined,
       ...p,
     };
     for (const [k, v] of Object.entries(all)) if (v) q.set(k, v);
@@ -93,6 +110,11 @@ export default async function TarsyaImotPage({
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <Tur id="tarsya-imot" />
+      {primer && (
+        <p className="mb-6 rounded-xl border-2 border-amber-400 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
+          Пример за преглед: търсенията по-долу са измислени и ги няма на истинския сайт.
+        </p>
+      )}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl">
           <h1 className="text-3xl font-bold text-slate-900">Търся имот: кой какво търси</h1>
@@ -167,6 +189,7 @@ export default async function TarsyaImotPage({
             action="/tarsya-imot"
             className="mt-8 flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-4"
           >
+            {primer && <input type="hidden" name="primer" value="1" />}
             <label className="flex flex-col gap-1 text-sm">
               <span className="font-medium text-slate-600">Град / село</span>
               <select name="grad" defaultValue={grad ?? ""} className="rounded-lg border border-slate-300 px-3 py-2">
@@ -227,7 +250,7 @@ export default async function TarsyaImotPage({
               Покажи
             </button>
             {filtar && (
-              <Link href="/tarsya-imot" className="px-2 py-2 text-sm text-slate-500 hover:underline">
+              <Link href={primer ? "/tarsya-imot?primer=1" : "/tarsya-imot"} className="px-2 py-2 text-sm text-slate-500 hover:underline">
                 Изчисти
               </Link>
             )}
