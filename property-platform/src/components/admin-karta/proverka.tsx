@@ -12,6 +12,7 @@
 import { useEffect, useRef, useState } from "react";
 import { zarediGoogle } from "./karta";
 import {
+  odobriRezultat,
   poslednaZayavka,
   zayaviProverka,
   type TejestiZayavka,
@@ -423,10 +424,81 @@ function IdeyaZnachka() {
   );
 }
 
+const RACHNO = "Неясна справка";
+
+/** Заглавие на блок: ред само с главни букви (може и с бележка в скоби). */
+function eZaglavie(red: string) {
+  const glaven = red.replace(/\(.*\)/, "").replace(/[:\s]/g, "");
+  return (
+    glaven.length >= 4 &&
+    glaven === glaven.toUpperCase() &&
+    /[А-Я]/.test(glaven)
+  );
+}
+
+function Rezume({ tekst }: { tekst: string }) {
+  const redove = tekst
+    .split(/\n+/)
+    .map((r) => r.trim())
+    .filter(Boolean);
+  const blokove: { zaglavie: string | null; redove: string[] }[] = [];
+  for (const red of redove) {
+    if (eZaglavie(red))
+      blokove.push({ zaglavie: red.replace(/:$/, ""), redove: [] });
+    else {
+      if (!blokove.length) blokove.push({ zaglavie: null, redove: [] });
+      blokove[blokove.length - 1].redove.push(red.replace(/^[-•]\s*/, ""));
+    }
+  }
+  return (
+    <div className="mt-2 space-y-3">
+      {blokove.map((b, i) => {
+        const istoria = b.zaglavie?.startsWith("ИСТОРИЯ");
+        return (
+          <div
+            key={i}
+            className={
+              istoria
+                ? "rounded-lg bg-white/60 p-2 text-slate-500"
+                : "text-brand-900"
+            }
+          >
+            {b.zaglavie && (
+              <p
+                className={`text-[11px] font-bold uppercase tracking-wide ${istoria ? "text-slate-500" : "text-brand-700"}`}
+              >
+                {b.zaglavie}
+              </p>
+            )}
+            <ul className="mt-1 space-y-1">
+              {b.redove.map((red, j) => {
+                const k = red.indexOf(":");
+                return (
+                  <li key={j}>
+                    {k > 0 && k < 40 ? (
+                      <>
+                        <b>{red.slice(0, k + 1)}</b>
+                        {red.slice(k + 1)}
+                      </>
+                    ) : (
+                      red
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 function Tejesti({ cadnum }: { cadnum: string }) {
   const [z, setZ] = useState<TejestiZayavka | null | "zarezhda">("zarezhda");
   const [prashta, setPrashta] = useState(false);
   const [greshka, setGreshka] = useState<string | null>(null);
+  const [chernova, setChernova] = useState<string | null>(null);
 
   useEffect(() => {
     let zhiv = true;
@@ -443,12 +515,52 @@ function Tejesti({ cadnum }: { cadnum: string }) {
     };
   }, [cadnum]);
 
-  const gotova = z && z !== "zarezhda" && z.status === "gotovo" && z.rezultat;
-  const chaka =
-    z && z !== "zarezhda" && (z.status === "chaka" || z.status === "v_proces");
-  const vProces = z && z !== "zarezhda" && z.status === "v_proces";
+  const ima = z && z !== "zarezhda" ? z : null;
+  const gotova = ima?.status === "gotovo" && ima.rezultat;
+  const vProces = ima?.status === "v_proces";
+  const chaka = ima?.status === "chaka" || vProces;
+  const rachno =
+    ima?.status === "greshka" && (ima.greshka ?? "").includes(RACHNO);
   const neMina =
-    z && z !== "zarezhda" && (z.status === "greshka" || z.status === "otkaz");
+    !rachno && (ima?.status === "greshka" || ima?.status === "otkaz");
+
+  const zayavi = async () => {
+    setPrashta(true);
+    setGreshka(null);
+    try {
+      setZ(await zayaviProverka(cadnum));
+    } catch (e) {
+      setGreshka(e instanceof Error ? e.message : "Не стана. Опитай пак.");
+    } finally {
+      setPrashta(false);
+    }
+  };
+
+  const odobri = async (tekst: string) => {
+    if (!ima) return;
+    setPrashta(true);
+    setGreshka(null);
+    try {
+      setZ(await odobriRezultat(ima.id, tekst));
+      setChernova(null);
+    } catch (e) {
+      setGreshka(e instanceof Error ? e.message : "Не стана. Опитай пак.");
+    } finally {
+      setPrashta(false);
+    }
+  };
+
+  const etiket = gotova
+    ? "Проверено"
+    : vProces
+      ? "Проверява се…"
+      : chaka
+        ? "Чака проверка"
+        : rachno
+          ? "Преглежда се ръчно"
+          : neMina
+            ? "Проверката не мина"
+            : "Пример";
 
   return (
     <div
@@ -460,53 +572,57 @@ function Tejesti({ cadnum }: { cadnum: string }) {
           className={`rounded-full px-2 py-0.5 text-[11px] font-bold uppercase ${
             gotova
               ? "bg-accent-600 text-white"
-              : chaka
+              : chaka || rachno
                 ? "bg-amber-300 text-amber-950"
                 : "bg-amber-200 text-amber-900"
           }`}
         >
-          {gotova
-            ? "Проверено"
-            : vProces
-              ? "Проверява се…"
-              : chaka
-                ? "Чака проверка"
-                : neMina
-                  ? "Проверката не мина"
-                  : "Пример"}
+          {etiket}
         </span>
       </div>
 
-      {gotova ? (
+      {gotova && ima ? (
         <>
-          <ul className="mt-2 space-y-1.5 text-brand-900">
-            {(z.rezultat ?? "")
-              .split(/\n+/)
-              .map((red) => red.trim())
-              .filter(Boolean)
-              .map((red, i) => {
-                const k = red.indexOf(":");
-                return (
-                  <li key={i}>
-                    {k > 0 ? (
-                      <>
-                        <b>{red.slice(0, k + 1)}</b>
-                        {red.slice(k + 1)}
-                      </>
-                    ) : (
-                      red
-                    )}
-                  </li>
-                );
-              })}
-          </ul>
-          <p className="mt-2 text-xs text-slate-600">
+          <Rezume tekst={ima.rezultat ?? ""} />
+          <p className="mt-3 text-xs text-slate-600">
             От Имотния регистър
-            {z.gotovo_at
-              ? `, проверено на ${new Date(z.gotovo_at).toLocaleDateString("bg-BG")}`
+            {ima.gotovo_at
+              ? `, проверено на ${new Date(ima.gotovo_at).toLocaleDateString("bg-BG")}`
               : ""}
             . Без имена, ЕГН и адреси.
           </p>
+        </>
+      ) : rachno && ima ? (
+        <>
+          <p className="mt-2 text-sm text-amber-950">
+            Клиентът вижда само „Проверката се преглежда ръчно“. Справката е
+            неясна и програмата не е сигурна в резюмето. Прегледай я и запиши
+            крайното резюме.
+          </p>
+          <p className="mt-3 text-xs font-semibold text-slate-600">
+            Само за админ: крайно резюме
+          </p>
+          <textarea
+            value={chernova ?? ima.rezultat ?? ""}
+            onChange={(e) => setChernova(e.target.value)}
+            rows={8}
+            placeholder={
+              "ДЕЙСТВАЩИ ТЕЖЕСТИ\nВъзбрана: няма\nИпотека: ...\nИСТОРИЯ (заличени, вече не тежат)\n...\nСОБСТВЕНОСТ\n..."
+            }
+            className="mt-1 w-full rounded-lg border border-amber-300 bg-white p-2 font-mono text-xs text-brand-900"
+          />
+          <p className="mt-1 text-[11px] text-slate-500">
+            Без имена, ЕГН и адреси. Заглавията с главни букви стават отделни
+            блокове.
+          </p>
+          <button
+            type="button"
+            disabled={prashta || !(chernova ?? ima.rezultat ?? "").trim()}
+            onClick={() => void odobri(chernova ?? ima.rezultat ?? "")}
+            className="mt-2 rounded-xl bg-accent-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+          >
+            {prashta ? "Записвам…" : "Одобри и покажи"}
+          </button>
         </>
       ) : (
         <>
@@ -526,8 +642,8 @@ function Tejesti({ cadnum }: { cadnum: string }) {
             </li>
           </ul>
           <p className="mt-2 text-xs text-amber-900">
-            {chaka
-              ? `Заявката е пусната на ${new Date(z.created_at).toLocaleString("bg-BG")}. Горе е пример, докато дойде истинският резултат. Страницата проверява сама на половин минута.`
+            {chaka && ima
+              ? `Заявката е пусната на ${new Date(ima.created_at).toLocaleString("bg-BG")}. Горе е пример, докато дойде истинският резултат. Страницата проверява сама на половин минута.`
               : neMina
                 ? "Проверката не мина. Можеш да опиташ пак с бутона."
                 : "Измислени стойности, само за да се види как изглежда. Натисни бутона, за да заявиш истинска проверка от Имотния регистър (без имена, ЕГН и адреси)."}
@@ -536,27 +652,15 @@ function Tejesti({ cadnum }: { cadnum: string }) {
             <button
               type="button"
               disabled={prashta}
-              onClick={async () => {
-                setPrashta(true);
-                setGreshka(null);
-                try {
-                  setZ(await zayaviProverka(cadnum));
-                } catch (e) {
-                  setGreshka(
-                    e instanceof Error ? e.message : "Не стана. Опитай пак.",
-                  );
-                } finally {
-                  setPrashta(false);
-                }
-              }}
+              onClick={zayavi}
               className="mt-3 rounded-xl bg-brand-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
             >
               {prashta ? "Заявявам…" : "Заяви проверка за тежести"}
             </button>
           )}
-          {greshka && <p className="mt-2 text-xs text-red-700">{greshka}</p>}
         </>
       )}
+      {greshka && <p className="mt-2 text-xs text-red-700">{greshka}</p>}
     </div>
   );
 }
