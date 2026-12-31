@@ -4,23 +4,63 @@ import type { ListingDealType, PropertyType } from "@/lib/types/database";
 /**
  * „Колко струва моят имот?“ — ориентировъчна цена по обявите в сайта.
  *
- * Явно сгрешените цени се режат с `godenZaCena` от `ceni-smetki.ts`.
  * Тук е само сметката (без база), за да се тества лесно. Данните идват от
- * `getCeniRedove()` в `ceni-kvm.ts` (кеширани, общи със страниците с цени
- * по квартали), а страницата е `app/ocenka-na-imot`.
+ * `ocenka-danni.ts` (кеширани 6 часа), а страницата е `app/ocenka-na-imot`.
+ * Явно сгрешените цени се режат с `godenZaCena` от `ceni-smetki.ts` —
+ * същото правило като страниците с цени по квартали.
  *
- * Как смятаме: взимаме цената на кв.м на обявите от същия вид и сделка —
- * първо в квартала и с близка площ (от 0,7 до 1,4 пъти площта), после
- * само в квартала, после в целия град с близка площ и накрая в целия
- * град. Първата група с достатъчно обяви печели. Оценката е медианата
- * на цената на кв.м × площта, а диапазонът е ± грешката, която сметнахме
- * на реалните обяви (31.12.2026, всяка обява оценена без самата нея):
- * при апартаментите медианната грешка е ~13%, а 70% от обявите са в
- * рамките на ±22%. Затова диапазонът е широк и го казваме честно.
+ * Как смятаме:
+ * 1. Сравними обяви от същия вид и сделка — първо в квартала с близка площ
+ *    (0,7–1,4 пъти), после целия квартал, после града с близка площ, после
+ *    целия град. Първата група с достатъчно обяви печели.
+ * 2. Медианата на цената на кв.м в групата × площта.
+ * 3. Поправка за това, по което имотът се различава от сравнимите: етаж,
+ *    асансьор, обзавеждане, етап на строителството, тухла/панел, ремонт.
+ *    Поправката е спрямо средното на сравнимите, не спрямо нула: ако
+ *    всички сравними са обзаведени, обзаведеният имот не се вдига.
+ *
+ * Коефициентите са измерени на 31.12.2026 върху ~1900 апартамента за
+ * продажба и ~1600 под наем (всяка обява оценена без самата нея) и после
+ * закръглени. Шумните (под 50 обяви) са сведени към нула. С тях
+ * медианната грешка при продажба падна от 12,7% на 10,8%, а 70% от
+ * обявите са в рамките на ±19% (беше ±22%). При наема почти не помагат —
+ * там решават кварталът и площта. Брой стаи също беше пробван: при
+ * близка площ не подобрява оценката, затова не се пита.
  */
 
-/** Същите леки редове, които ползват и страниците с цени по квартали. */
-export type OcenkaRed = CeniRed;
+/** Леките редове + признаците, по които правим поправката. */
+export type OcenkaRed = CeniRed & {
+  floor?: number | null;
+  has_elevator?: boolean | null;
+  is_furnished?: boolean | null;
+  construction_stage?: string | null;
+  /** Извлечено от описанието на сървъра (самото описание не се пази). */
+  konstrukciya?: Konstrukciya | null;
+  novoObzavezhdane?: boolean;
+  remont?: boolean;
+};
+
+export type Konstrukciya = "tuhla" | "panel" | "epk";
+
+/**
+ * Признаците от описанието: тухла/панел/ЕПК, ново обзавеждане, ремонт.
+ * Същите изрази, с които са мерени коефициентите в `ocenka.ts`.
+ */
+export function priznaciOtOpisanie(opisanie: string | null) {
+  const t = opisanie ?? "";
+  const konstrukciya: Konstrukciya | null = /епк|едроплощ/i.test(t)
+    ? "epk"
+    : /панел/i.test(t)
+      ? "panel"
+      : /тухл/i.test(t)
+        ? "tuhla"
+        : null;
+  return {
+    konstrukciya,
+    novoObzavezhdane: /ново\s+обзаве|напълно\s+обзаведен|луксозно\s+обзаведен/i.test(t),
+    remont: /след\s+ремонт|ремонтиран|основен ремонт/i.test(t),
+  };
+}
 
 /** Видовете, за които има смисъл да даваме оценка. */
 export const VIDOVE_ZA_OCENKA = [
@@ -37,9 +77,26 @@ export function eVidZaOcenka(vid: string | undefined): vid is VidZaOcenka {
   return (VIDOVE_ZA_OCENKA as readonly string[]).includes(vid ?? "");
 }
 
+export type Vapros =
+  | "etazh"
+  | "asansyor"
+  | "obzavezhdane"
+  | "etap"
+  | "konstrukciya"
+  | "remont";
+
+/** Кои въпроси задаваме за всеки вид (останалите полета се крият). */
+export const VAPROSI: Record<VidZaOcenka, readonly Vapros[]> = {
+  apartment: ["etazh", "asansyor", "obzavezhdane", "etap", "konstrukciya", "remont"],
+  house: ["obzavezhdane", "etap", "remont"],
+  office: ["etazh", "obzavezhdane", "etap"],
+  shop: ["etazh", "etap"],
+  garage: [],
+};
+
 /**
- * Половината ширина на диапазона по вид. Мерено на обявите (вж. горе):
- * апартаменти ±22% за 70% от случаите, къщи/офиси/магазини ±35–45%.
+ * Половината ширина на диапазона по вид. Мерено на обявите: апартаменти
+ * ±19–22% за 70% от случаите, къщи/офиси/магазини ±35–45%.
  */
 const SHIRINA: Record<VidZaOcenka, number> = {
   apartment: 0.2,
@@ -55,12 +112,29 @@ const MIN_BEZ_PLOSHT = 5;
 
 export type NivoOcenka = "kvartal-plosht" | "kvartal" | "grad-plosht" | "grad";
 
+export type Etazh = "parter" | "parvi" | "sreden" | "visok";
+export type Obzavezhdane = "ne" | "staro" | "novo";
+export type Etap = "stroezh" | "akt14" | "akt16" | "stara";
+
+/** Какво казва човекът за своя имот. Празно = „не знам“, без поправка. */
+export type Priznaci = {
+  etazh?: Etazh;
+  asansyor?: boolean;
+  obzavezhdane?: Obzavezhdane;
+  etap?: Etap;
+  konstrukciya?: Konstrukciya;
+  remont?: boolean;
+};
+
 export type OcenkaVhod = {
   sdelka: ListingDealType;
   vid: VidZaOcenka;
   plosht: number;
   kvartalId: string | null;
+  priznaci?: Priznaci;
 };
+
+export type Popravka = { tekst: string; procent: number };
 
 export type OcenkaRezultat = {
   cena: number;
@@ -69,7 +143,125 @@ export type OcenkaRezultat = {
   naKvm: number;
   broy: number;
   nivo: NivoOcenka;
+  /** Поправките за посоченото от човека (≠ 0%), за да ги покажем. */
+  popravki: Popravka[];
 };
+
+/**
+ * Коефициенти (дял, 0,07 = +7%) по сделка, спрямо обявите без този
+ * признак. Закръглени от измерването (вж. горе).
+ */
+const KOEF: Record<ListingDealType, Record<string, number>> = {
+  sale: {
+    "etazh:parter": -0.07,
+    "etazh:parvi": -0.02,
+    "etazh:visok": 0.03,
+    "bez-asansyor": -0.03,
+    "obzav:ne": -0.1,
+    "obzav:novo": 0.1,
+    "etap:stroezh": -0.08,
+    "etap:akt14": -0.04,
+    "etap:akt16": 0.08,
+    "konstr:tuhla": 0.03,
+    "konstr:panel": -0.03,
+    "konstr:epk": -0.03,
+    remont: 0.06,
+  },
+  rent: {
+    "etazh:parter": -0.03,
+    "bez-asansyor": -0.02,
+    "obzav:ne": -0.12,
+    "obzav:novo": 0.05,
+    "etap:akt16": 0.08,
+    "konstr:tuhla": 0.01,
+    "konstr:panel": -0.06,
+    "konstr:epk": -0.06,
+    remont: 0.02,
+  },
+};
+
+const ETIKET: Record<string, string> = {
+  "etazh:parter": "партер",
+  "etazh:parvi": "първи етаж",
+  "etazh:visok": "висок етаж",
+  "bez-asansyor": "без асансьор",
+  "obzav:ne": "необзаведен",
+  "obzav:novo": "ново обзавеждане",
+  "etap:stroezh": "в строеж",
+  "etap:akt14": "акт 14",
+  "etap:akt16": "акт 16, нова сграда",
+  "konstr:tuhla": "тухла",
+  "konstr:panel": "панел",
+  "konstr:epk": "ЕПК",
+  remont: "след ремонт",
+};
+
+/** Признаците на една обява като ключове от KOEF. */
+export function klyuchoveNaRed(r: OcenkaRed): string[] {
+  const k: string[] = [];
+  const f = r.floor;
+  if (f != null) {
+    if (f <= 0) k.push("etazh:parter");
+    else if (f === 1) k.push("etazh:parvi");
+    else if (f >= 8) k.push("etazh:visok");
+  }
+  if (r.has_elevator === false && f != null && f >= 4) k.push("bez-asansyor");
+  if (r.is_furnished === false) k.push("obzav:ne");
+  else if (r.novoObzavezhdane) k.push("obzav:novo");
+  if (r.construction_stage === "building") k.push("etap:stroezh");
+  else if (r.construction_stage === "act14") k.push("etap:akt14");
+  else if (r.construction_stage === "act16") k.push("etap:akt16");
+  if (r.konstrukciya) k.push(`konstr:${r.konstrukciya}`);
+  if (r.remont) k.push("remont");
+  return k;
+}
+
+/** Към кой въпрос принадлежи всеки ключ от KOEF. */
+function vaprosNaKlyuch(k: string): Vapros {
+  if (k.startsWith("etazh:")) return "etazh";
+  if (k === "bez-asansyor") return "asansyor";
+  if (k.startsWith("obzav:")) return "obzavezhdane";
+  if (k.startsWith("etap:")) return "etap";
+  if (k.startsWith("konstr:")) return "konstrukciya";
+  return "remont";
+}
+
+/**
+ * Признаците, които човекът е посочил, като ключове от KOEF, и въпросите,
+ * на които е отговорил. На въпрос без отговор („не знам“) не правим
+ * поправка изобщо — иначе бихме приели, че имотът няма признака.
+ */
+function vhodKlyuchove(p: Priznaci, vaprosi: readonly Vapros[]) {
+  const k = new Set<string>();
+  const otgovoreni = new Set<Vapros>();
+  const pita = (v: Vapros) => vaprosi.includes(v);
+  if (pita("etazh") && p.etazh) {
+    otgovoreni.add("etazh");
+    if (p.etazh !== "sreden") k.add(`etazh:${p.etazh}`);
+  }
+  // Асансьорът има значение само над третия етаж.
+  if (pita("asansyor") && p.asansyor !== undefined && (p.etazh === "sreden" || p.etazh === "visok")) {
+    otgovoreni.add("asansyor");
+    if (p.asansyor === false) k.add("bez-asansyor");
+  }
+  if (pita("obzavezhdane") && p.obzavezhdane) {
+    otgovoreni.add("obzavezhdane");
+    if (p.obzavezhdane !== "staro") k.add(`obzav:${p.obzavezhdane}`);
+  }
+  if (pita("etap") && p.etap) {
+    otgovoreni.add("etap");
+    if (p.etap !== "stara") k.add(`etap:${p.etap}`);
+  }
+  if (pita("konstrukciya") && p.konstrukciya) {
+    otgovoreni.add("konstrukciya");
+    k.add(`konstr:${p.konstrukciya}`);
+  }
+  if (pita("remont") && p.remont !== undefined) {
+    otgovoreni.add("remont");
+    if (p.remont) k.add("remont");
+  }
+  return { k, otgovoreni };
+}
 
 function mediana(chisla: number[]) {
   const s = [...chisla].sort((a, b) => a - b);
@@ -82,6 +274,9 @@ export function zakragli(suma: number, sdelka: ListingDealType) {
   const stapka = sdelka === "sale" ? (suma >= 20000 ? 500 : 100) : suma >= 200 ? 10 : 5;
   return Math.max(stapka, Math.round(suma / stapka) * stapka);
 }
+
+/** Общата поправка не излиза извън ±30% — повече би било гадаене. */
+const MAX_POPRAVKA = 0.3;
 
 /**
  * Оценката. Връща null, ако в града няма достатъчно подобни обяви —
@@ -102,7 +297,7 @@ export function ocenka(
     : [];
   const blizka = (rs: OcenkaRed[]) =>
     rs.filter((r) => {
-      const k = (r.area_sqm as number) / plosht;
+      const k = r.area_sqm / plosht;
       return k >= 0.7 && k <= 1.4;
     });
 
@@ -116,7 +311,35 @@ export function ocenka(
   if (!nameren) return null;
   const [nivo, rs] = nameren;
 
-  const naKvm = mediana(rs.map((r) => (r.price as number) / (r.area_sqm as number)));
+  const naKvmBaza = mediana(rs.map((r) => (r.price as number) / r.area_sqm));
+
+  // Поправка = (признаците на имота) − (средните признаци на сравнимите).
+  const { k: moi, otgovoreni } = vhodKlyuchove(vhod.priznaci ?? {}, VAPROSI[vid]);
+  const chestota = new Map<string, number>();
+  for (const r of rs) {
+    for (const k of klyuchoveNaRed(r)) chestota.set(k, (chestota.get(k) ?? 0) + 1);
+  }
+  const popravki: Popravka[] = [];
+  let log = 0;
+  for (const [k, b] of Object.entries(KOEF[sdelka])) {
+    if (!otgovoreni.has(vaprosNaKlyuch(k))) continue;
+    const delta = (moi.has(k) ? 1 : 0) - (chestota.get(k) ?? 0) / rs.length;
+    const efekt = Math.log(1 + b) * delta;
+    log += efekt;
+    // Показваме само това, което човекът е казал за имота си.
+    if (moi.has(k)) {
+      popravki.push({
+        tekst: ETIKET[k],
+        procent: Math.round((Math.exp(efekt) - 1) * 100),
+      });
+    }
+  }
+  log = Math.max(
+    Math.log(1 - MAX_POPRAVKA),
+    Math.min(Math.log(1 + MAX_POPRAVKA), log),
+  );
+  const naKvm = naKvmBaza * Math.exp(log);
+
   // Без квартал или без близки по площ обяви грешката е по-голяма.
   const shirina = SHIRINA[vid] + (nivo === "kvartal-plosht" ? 0 : 0.05);
   const cena = naKvm * plosht;
@@ -128,5 +351,6 @@ export function ocenka(
     naKvm,
     broy: rs.length,
     nivo,
+    popravki: popravki.filter((p) => p.procent !== 0),
   };
 }

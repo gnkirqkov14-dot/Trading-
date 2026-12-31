@@ -1,15 +1,20 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { OcenkaForma } from "@/components/ocenka-forma";
-import { getCeniRedove } from "@/lib/ceni-kvm";
 import { PROPERTY_TYPE_LABELS } from "@/lib/listing-labels";
-import { getGradoveZaOcenka } from "@/lib/ocenka-danni";
+import { getGradoveZaOcenka, getOcenkaRedove } from "@/lib/ocenka-danni";
 import { statusNaPosetitelya } from "@/lib/status-abonat";
 import {
   eVidZaOcenka,
   ocenka,
+  type Etap,
+  type Etazh,
+  type Konstrukciya,
   type NivoOcenka,
+  type Obzavezhdane,
   type OcenkaRezultat,
+  type Priznaci,
+  type Vapros,
   type VidZaOcenka,
 } from "@/lib/ocenka";
 import type { ListingDealType } from "@/lib/types/database";
@@ -27,7 +32,27 @@ type Params = {
   grad?: string;
   kvartal?: string;
   plosht?: string;
-};
+} & Partial<Record<Vapros, string>>;
+
+/** Само позволените стойности от адреса; всичко друго = „не знам“. */
+function ednoOt<T extends string>(stoynost: string | undefined, pozvoleni: readonly T[]) {
+  return pozvoleni.find((p) => p === stoynost);
+}
+
+function daNe(stoynost: string | undefined) {
+  return stoynost === "da" ? true : stoynost === "ne" ? false : undefined;
+}
+
+function procheti(p: Params): Priznaci {
+  return {
+    etazh: ednoOt<Etazh>(p.etazh, ["parter", "parvi", "sreden", "visok"]),
+    asansyor: daNe(p.asansyor),
+    obzavezhdane: ednoOt<Obzavezhdane>(p.obzavezhdane, ["ne", "staro", "novo"]),
+    etap: ednoOt<Etap>(p.etap, ["stroezh", "akt14", "akt16", "stara"]),
+    konstrukciya: ednoOt<Konstrukciya>(p.konstrukciya, ["tuhla", "panel", "epk"]),
+    remont: daNe(p.remont),
+  };
+}
 
 function evro(suma: number) {
   return `${suma.toLocaleString("bg-BG")} €`;
@@ -75,13 +100,14 @@ export default async function OcenkaPage({
 
   let rezultat: OcenkaRezultat | null = null;
   if (pitane && grad) {
-    const dannite = await getCeniRedove(grad.ime).catch(() => null);
-    if (dannite) {
-      rezultat = ocenka(dannite.redove, {
+    const redove = await getOcenkaRedove(grad.id).catch(() => null);
+    if (redove) {
+      rezultat = ocenka(redove, {
         sdelka,
         vid,
         plosht,
         kvartalId: kvartal?.id ?? null,
+        priznaci: procheti(p),
       });
     }
   }
@@ -130,6 +156,14 @@ export default async function OcenkaPage({
               grad: grad?.id ?? "",
               kvartal: kvartal?.id ?? "",
               plosht: plosht > 0 ? String(plosht) : "",
+              priznaci: {
+                etazh: p.etazh,
+                asansyor: p.asansyor,
+                obzavezhdane: p.obzavezhdane,
+                etap: p.etap,
+                konstrukciya: p.konstrukciya,
+                remont: p.remont,
+              },
             }}
           />
         ) : (
@@ -173,12 +207,34 @@ export default async function OcenkaPage({
                 </Link>
               </p>
 
+              {rezultat.popravki.length > 0 && (
+                <div className="mt-4 text-sm text-slate-600">
+                  <p className="font-medium text-slate-700">
+                    Спрямо подобните обяви сме отчели:
+                  </p>
+                  <ul className="mt-1 flex flex-wrap gap-2">
+                    {rezultat.popravki.map((pop) => (
+                      <li
+                        key={pop.tekst}
+                        className="rounded-full bg-white px-3 py-1 ring-1 ring-slate-200"
+                      >
+                        {pop.tekst}{" "}
+                        <span className={pop.procent > 0 ? "text-accent-700" : "text-rose-700"}>
+                          {pop.procent > 0 ? "+" : "−"}
+                          {Math.abs(pop.procent)}%
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               <div className="mt-5 rounded-xl bg-white p-4 text-sm text-slate-600">
                 <p className="font-semibold text-slate-800">Колко точно е това?</p>
                 <p className="mt-1">
                   Това са <strong>цени в обяви</strong>, не на реални сделки, и
-                  в тях не влизат етажът, състоянието, изгледът и
-                  документите на твоя имот. Затова даваме диапазон: при
+                  в тях не влизат изгледът, точното състояние и документите
+                  на твоя имот. Затова даваме диапазон: при
                   повечето имоти истинската цена е в него, но не при всички.
                   За точна цена при кредит или наследство трябва
                   лицензиран оценител.
@@ -233,6 +289,13 @@ export default async function OcenkaPage({
           квартал, после целия град. От тях взимаме средната стойност
           (медианата, тя не се влияе от една прекалено скъпа или евтина обява)
           и я умножаваме по площта на твоя имот.
+        </p>
+        <p>
+          После поправяме цената за това, по което твоят имот се различава от
+          тях: етаж, асансьор, обзавеждане, нова или стара сграда, тухла или
+          панел, ремонт. Колко тежи всяко нещо сме измерили на обявите в
+          сайта. Пример: при продажба партерът е средно с около 7% по-евтин, а
+          сграда с акт 16 е с около 8% по-скъпа.
         </p>
         <p>
           Данните се обновяват на всеки няколко часа. Всички суми са в евро.

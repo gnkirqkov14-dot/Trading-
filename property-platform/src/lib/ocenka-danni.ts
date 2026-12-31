@@ -1,17 +1,18 @@
 import "server-only";
 import { unstable_cache } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/types/database";
 import { godenZaCena } from "@/lib/ceni-smetki";
-import { eVidZaOcenka, type OcenkaRed } from "@/lib/ocenka";
+import { eVidZaOcenka, priznaciOtOpisanie, type OcenkaRed } from "@/lib/ocenka";
 
 /**
  * Списъкът с градове и квартали за формата „Колко струва моят имот?“.
  *
  * Базата е Supabase Micro, затова: един лек списък (без снимки и текстове)
  * на части по 1000, кеширан за 6 часа със същия таг като цените по
- * квартали ("ceni-kvm"). Самата оценка чете редовете на един град през
- * `getCeniRedove()` от `ceni-kvm.ts`, също кеширани.
+ * квартали ("ceni-kvm"). Редовете за оценката (`getOcenkaRedove`) са на
+ * един град и също са кеширани 6 часа.
  *
  * Клиентът е без бисквитки (само публичния ключ): данните са едни и същи
  * за всички и така могат да се кешират.
@@ -34,13 +35,18 @@ type Red = OcenkaRed & {
   cities: { name: string; is_village: boolean } | null;
 };
 
-async function zaredi(): Promise<GradZaOcenka[]> {
+function anonKlient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !key) return [];
-  const supabase = createClient<Database>(url, key, {
+  if (!url || !key) return null;
+  return createClient<Database>(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
+}
+
+async function zaredi(): Promise<GradZaOcenka[]> {
+  const supabase = anonKlient();
+  if (!supabase) return [];
 
   const redove: Red[] = [];
   for (let ot = 0; ; ot += OTKAS) {
@@ -96,6 +102,55 @@ async function zaredi(): Promise<GradZaOcenka[]> {
 }
 
 export const getGradoveZaOcenka = unstable_cache(zaredi, ["ocenka-gradove"], {
+  revalidate: 6 * 60 * 60,
+  tags: ["ceni-kvm"],
+});
+
+type SurovRed = Omit<OcenkaRed, "konstrukciya" | "novoObzavezhdane" | "remont"> & {
+  description?: string | null;
+};
+
+/**
+ * Редовете на един град за оценката, с признаците за поправката.
+ *
+ * Описанието не е публично (anon не го вижда), затова се чете със
+ * service role ключа на сървъра и от него се пазят само трите признака —
+ * самият текст не влиза в кеша и не стига до браузъра. Без ключа
+ * (локално) работим без тях.
+ */
+async function zarediRedove(cityId: string): Promise<OcenkaRed[]> {
+  const admin = createAdminClient();
+  const supabase = admin ?? anonKlient();
+  if (!supabase) return [];
+  const koloni =
+    "type, property_type, price, area_sqm, rooms, neighborhood_id, floor, has_elevator, is_furnished, construction_stage" +
+    (admin ? ", description" : "");
+
+  const redove: OcenkaRed[] = [];
+  for (let ot = 0; ; ot += OTKAS) {
+    const { data, error } = await supabase
+      .from("listings")
+      .select(koloni)
+      .eq("status", "active")
+      .eq("city_id", cityId)
+      .order("id")
+      .range(ot, ot + OTKAS - 1);
+    if (error) throw new Error(error.message);
+    for (const r of (data ?? []) as unknown as SurovRed[]) {
+      if (!eVidZaOcenka(r.property_type)) continue;
+      const { description, ...ostanalo } = r;
+      redove.push({
+        ...ostanalo,
+        neighborhoods: null,
+        ...(admin ? priznaciOtOpisanie(description ?? null) : {}),
+      });
+    }
+    if ((data ?? []).length < OTKAS) break;
+  }
+  return redove;
+}
+
+export const getOcenkaRedove = unstable_cache(zarediRedove, ["ocenka-redove"], {
   revalidate: 6 * 60 * 60,
   tags: ["ceni-kvm"],
 });

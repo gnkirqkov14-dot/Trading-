@@ -3,7 +3,12 @@
 import { useState } from "react";
 import type { GradZaOcenka } from "@/lib/ocenka-danni";
 import { PROPERTY_TYPE_LABELS } from "@/lib/listing-labels";
-import { VIDOVE_ZA_OCENKA, type VidZaOcenka } from "@/lib/ocenka";
+import {
+  VAPROSI,
+  VIDOVE_ZA_OCENKA,
+  type Vapros,
+  type VidZaOcenka,
+} from "@/lib/ocenka";
 import type { ListingDealType } from "@/lib/types/database";
 
 /**
@@ -22,9 +27,13 @@ export function OcenkaForma({
     grad: string;
     kvartal: string;
     plosht: string;
+    /** Отговорите на допълнителните въпроси, както са в адреса. */
+    priznaci: Partial<Record<Vapros, string>>;
   };
 }) {
   const [sdelka, setSdelka] = useState<ListingDealType>(nachalo.sdelka);
+  const [vid, setVid] = useState<VidZaOcenka>(nachalo.vid);
+  const vaprosi = VAPROSI[vid];
   const [grad, setGrad] = useState(nachalo.grad);
   const [kvartal, setKvartal] = useState(nachalo.kvartal);
   const kvartali = gradove.find((g) => g.id === grad)?.kvartali ?? [];
@@ -72,7 +81,12 @@ export function OcenkaForma({
 
       <label className={etiket}>
         Вид имот
-        <select name="vid" defaultValue={nachalo.vid} className={pole}>
+        <select
+          name="vid"
+          value={vid}
+          onChange={(e) => setVid(e.target.value as VidZaOcenka)}
+          className={pole}
+        >
           {VIDOVE_ZA_OCENKA.map((v) => (
             <option key={v} value={v}>
               {PROPERTY_TYPE_LABELS[v]}
@@ -139,6 +153,31 @@ export function OcenkaForma({
         </select>
       </label>
 
+      {vaprosi.length > 0 && (
+        <div className="grid gap-4 border-t border-slate-100 pt-4 sm:col-span-2 sm:grid-cols-2">
+          <p className="text-sm text-slate-500 sm:col-span-2">
+            За по-точна цена (по избор). Ако не знаеш, остави „Не знам“.
+          </p>
+          {vaprosi.map((v) => (
+            <label key={v} className={etiket}>
+              {VAPROS_TEKST[v].etiket}
+              <select
+                name={v}
+                defaultValue={nachalo.priznaci[v] ?? ""}
+                className={pole}
+              >
+                <option value="">Не знам</option>
+                {VAPROS_TEKST[v].opcii.map(([stoynost, tekst]) => (
+                  <option key={stoynost} value={stoynost}>
+                    {tekst}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
+      )}
+
       <button
         type="submit"
         className="rounded-xl bg-brand-600 px-5 py-3 text-base font-semibold text-white shadow-sm hover:bg-brand-700 sm:col-span-2"
@@ -148,3 +187,57 @@ export function OcenkaForma({
     </form>
   );
 }
+
+const VAPROS_TEKST: Record<
+  Vapros,
+  { etiket: string; opcii: readonly (readonly [string, string])[] }
+> = {
+  etazh: {
+    etiket: "Етаж",
+    opcii: [
+      ["parter", "Партер"],
+      ["parvi", "Първи"],
+      ["sreden", "От 2-ри до 7-ми"],
+      ["visok", "8-ми и нагоре"],
+    ],
+  },
+  asansyor: {
+    etiket: "Асансьор",
+    opcii: [
+      ["da", "Има"],
+      ["ne", "Няма"],
+    ],
+  },
+  obzavezhdane: {
+    etiket: "Обзавеждане",
+    opcii: [
+      ["ne", "Необзаведен"],
+      ["staro", "Старо обзавеждане"],
+      ["novo", "Ново обзавеждане"],
+    ],
+  },
+  etap: {
+    etiket: "Сграда",
+    opcii: [
+      ["stroezh", "В строеж"],
+      ["akt14", "Акт 14 (груб строеж)"],
+      ["akt16", "Акт 16 (нова, завършена)"],
+      ["stara", "По-стара сграда"],
+    ],
+  },
+  konstrukciya: {
+    etiket: "Строителство",
+    opcii: [
+      ["tuhla", "Тухла"],
+      ["panel", "Панел"],
+      ["epk", "ЕПК"],
+    ],
+  },
+  remont: {
+    etiket: "След ремонт",
+    opcii: [
+      ["da", "Да"],
+      ["ne", "Не"],
+    ],
+  },
+};
