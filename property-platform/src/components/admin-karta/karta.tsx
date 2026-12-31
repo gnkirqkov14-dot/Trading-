@@ -366,12 +366,14 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
   const izberiParcel = useCallback((f: google.maps.Data.Feature) => {
     const id = String(f.getProperty("nationalcadastralref") ?? "");
     const plosht = Number(f.getProperty("areavalue")) || null;
-    let geometry: GeoJSON.Geometry | null = null;
-    f.toGeoJson((g) => { geometry = (g as GeoJSON.Feature).geometry; });
-    const cg = centarIGranici(geometry);
-    if (!cg || !geometry) return;
-    setParcel({ id, plosht, geometry, centar: cg.centar });
-    setPanelOtvoren(true);
+    // toGeoJson може да извика функцията по-късно, затова работим вътре в нея.
+    f.toGeoJson((g) => {
+      const geometry = (g as GeoJSON.Feature).geometry;
+      const cg = centarIGranici(geometry);
+      if (!cg || !geometry) return;
+      setParcel({ id, plosht, geometry, centar: cg.centar });
+      setPanelOtvoren(true);
+    });
   }, []);
 
   // ---- картата ---------------------------------------------------------------
@@ -426,14 +428,16 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
           if (!e.latLng || Date.now() - poslednoCykane < 400) return;
           if ((map.getZoom() ?? 0) < 16) return;
           const tochka = { lat: e.latLng.lat(), lng: e.latLng.lng() };
-          let nameren: google.maps.Data.Feature | null = null;
+          let nameren = false;
           parceli.forEach((f) => {
-            if (nameren) return;
-            let g: GeoJSON.Geometry | null = null;
-            f.toGeoJson((x) => { g = (x as GeoJSON.Feature).geometry; });
-            if (g && vParcela(tochka, g)) nameren = f;
+            f.toGeoJson((x) => {
+              const g = (x as GeoJSON.Feature).geometry;
+              if (!nameren && g && vParcela(tochka, g)) {
+                nameren = true;
+                izberiParcel(f);
+              }
+            });
           });
-          if (nameren) izberiParcel(nameren);
         });
 
         tokRef.current = new google.maps.Data({ map });
