@@ -27,6 +27,40 @@ type Table<Row, Insert, Update = Partial<Insert>> = {
 export interface Database {
   public: {
     Tables: {
+      tarseniya: Table<
+        {
+          id: string;
+          user_id: string;
+          vid_sdelka: ListingDealType;
+          vid_imot: PropertyType;
+          city_id: string;
+          kvartali: string[];
+          budzhet_do: number | null;
+          plosht_ot: number | null;
+          stai_ot: number | null;
+          iziskvaniya: string;
+          status: "aktivno" | "zatvoreno" | "skrito";
+          izticha_na: string;
+          created_at: string;
+          updated_at: string;
+        },
+        // Записът е само през zapazi_tarsene()/tarsene_deystvie().
+        never,
+        never
+      >;
+      tarsene_saobshteniya: Table<
+        {
+          id: string;
+          tarsene_id: string;
+          from_user_id: string;
+          to_user_id: string;
+          content: string;
+          created_at: string;
+        },
+        // Писането е само през pishi_po_tarsene().
+        never,
+        never
+      >;
       obyava_saglasie: Table<
         {
           listing_id: string;
@@ -448,6 +482,70 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      zapazi_tarsene: {
+        Args: {
+          p_id: string | null;
+          p_vid_sdelka: ListingDealType;
+          p_vid_imot: PropertyType;
+          p_city: string;
+          p_kvartali: string[];
+          p_budzhet: number | null;
+          p_plosht: number | null;
+          p_stai: number | null;
+          p_iziskvaniya: string;
+        };
+        Returns: string;
+      };
+      tarsene_deystvie: {
+        Args: { p_id: string; p_deystvie: "zatvori" | "podnovi" | "iztriy" | "skriy" };
+        Returns: undefined;
+      };
+      tarseniya_spisak: {
+        Args: {
+          p_city?: string | null;
+          p_kvartal?: string | null;
+          p_vid_sdelka?: ListingDealType | null;
+          p_vid_imot?: PropertyType | null;
+          p_limit?: number;
+          p_offset?: number;
+        };
+        Returns: {
+          id: string;
+          vid_sdelka: ListingDealType;
+          vid_imot: PropertyType;
+          city_id: string;
+          grad: string;
+          oblast: string;
+          e_selo: boolean;
+          kvartali: { id: string; name: string }[];
+          budzhet_do: number | null;
+          plosht_ot: number | null;
+          stai_ot: number | null;
+          iziskvaniya: string;
+          created_at: string;
+          moe: boolean;
+        }[];
+      };
+      tarsene: {
+        Args: { p_id: string };
+        Returns: unknown;
+      };
+      tarseniya_po_kvartali: {
+        Args: { p_city?: string | null };
+        Returns: {
+          city_id: string;
+          grad: string;
+          kvartal_id: string | null;
+          kvartal: string | null;
+          lat: number | null;
+          lng: number | null;
+          broy: number;
+        }[];
+      };
+      pishi_po_tarsene: {
+        Args: { p_tarsene: string; p_do: string | null; p_text: string };
+        Returns: { do: string; parvo: boolean };
+      };
       complete_bulk_listing: {
         Args: { p_id: string; p_urls: string[] };
         Returns: undefined;
