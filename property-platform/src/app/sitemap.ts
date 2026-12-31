@@ -55,6 +55,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.6,
     },
+    {
+      url: `${siteUrl}/polezno/kalkulator-nasledstvo`,
+      changeFrequency: "monthly",
+      priority: 0.6,
+    },
     { url: `${siteUrl}/polezno/rechnik`, changeFrequency: "monthly", priority: 0.4 },
     ...TEMI.map((tema) => ({
       url: `${siteUrl}/polezno/${tema.slug}`,
