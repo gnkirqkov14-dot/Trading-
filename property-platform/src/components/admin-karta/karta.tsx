@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import type { KartaDanni, KartaObyava } from "@/lib/admin-karta";
 import { PROPERTY_TYPE_LABELS } from "@/lib/listing-labels";
 import type { PropertyType } from "@/lib/types/database";
@@ -24,7 +25,8 @@ import {
 } from "./geo";
 
 /**
- * Карта на имотите за админа (/admin/karta).
+ * Карта на имотите: за админа (/admin/karta) и за всички (/karta, admin=false
+ * без филтъра „само от собственици“).
  *
  * Пътят е като на lauravel: България → област → община → населено място
  * → обява. На всяко ниво мехурчетата показват колко обяви има там, а
@@ -164,12 +166,13 @@ function bezopasno(t: string) {
 
 // ---------------------------------------------------------------------------
 
-export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string | null }) {
+export function AdminKarta({ danni, kluch, admin = true }: { danni: KartaDanni; kluch: string | null; admin?: boolean }) {
   const { gradove, kvartali, obyavi } = danni;
 
   const [nivo, setNivo] = useState<Nivo>({ vid: "bg" });
   const [sdelka, setSdelka] = useState<Sdelka>("vsichki");
   const [vidove, setVidove] = useState<Set<string>>(new Set());
+  const router = useRouter();
   const [samoSobstvenici, setSamoSobstvenici] = useState(false);
   const [satelit, setSatelit] = useState(false);
   const [sloiParceli, setSloiParceli] = useState(true);
@@ -532,7 +535,7 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
         if (o.la == null || o.ln == null) continue;
         const html = `<span class="ak-pin${o.s ? " ak-pin-s" : ""}"></span>`;
         const m = new M({ lat: o.la, lng: o.ln }, html, "ak-pin-wrap", () =>
-          window.open(`/listings/${o.id}`, "_blank", "noopener"),
+          admin ? window.open(`/listings/${o.id}`, "_blank", "noopener") : router.push(`/listings/${o.id}`),
         );
         m.setMap(map);
         novi.push(m);
@@ -572,7 +575,7 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
       }
     }
     mehurchetaRef.current = novi;
-  }, [grupi, nivo, pokazaniObyavi, kvartaliNaMyastoto, kvartal, kvartali, gradove, gotova, natisniGrupa]);
+  }, [grupi, nivo, pokazaniObyavi, kvartaliNaMyastoto, kvartal, kvartali, gradove, gotova, natisniGrupa, admin, router]);
 
   // ---- парцели от кадастъра ---------------------------------------------------
 
@@ -912,11 +915,17 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
           <div className="flex items-start justify-between gap-3">
             <div>
               <h1 className="font-display text-2xl text-brand-900">Карта на имотите</h1>
-              <p className="text-xs text-slate-500">Вижда я само админ. Още не е пусната за хората.</p>
+              <p className="text-xs text-slate-500">
+                {admin
+                  ? "Админ изглед: с филтъра „само от собственици“."
+                  : "Цъкни област или град. Приближи силно, за да видиш парцелите от кадастъра."}
+              </p>
             </div>
-            <Link href="/admin" className="shrink-0 text-xs text-slate-500 underline underline-offset-2">
-              Към админ
-            </Link>
+            {admin && (
+              <Link href="/admin" className="shrink-0 text-xs text-slate-500 underline underline-offset-2">
+                Към админ
+              </Link>
+            )}
           </div>
 
           {/* Пътечка + брой */}
@@ -1156,7 +1165,7 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
               <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200">
                 {pokazaniObyavi.slice(0, 200).map((o) => (
                   <li key={o.id}>
-                    <a href={`/listings/${o.id}`} target="_blank" rel="noreferrer" className="block px-3 py-2.5 hover:bg-brand-50">
+                    <a href={`/listings/${o.id}`} {...(admin ? { target: "_blank", rel: "noreferrer" } : {})} className="block px-3 py-2.5 hover:bg-brand-50">
                       <p className="line-clamp-2 text-sm font-medium text-brand-900">{o.t}</p>
                       <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-slate-600">
                         <span className="font-semibold text-slate-900">
@@ -1233,10 +1242,10 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
                 );
               })}
             </div>
-            <label className="flex cursor-pointer items-center gap-2 rounded-xl bg-accent-50 px-3 py-2.5 text-sm font-medium text-accent-800">
+            {admin && <label className="flex cursor-pointer items-center gap-2 rounded-xl bg-accent-50 px-3 py-2.5 text-sm font-medium text-accent-800">
               <input type="checkbox" checked={samoSobstvenici} onChange={(e) => setSamoSobstvenici(e.target.checked)} className="h-4 w-4 accent-[#2bb98c]" />
               Само обяви, пуснати от собственици в сайта
-            </label>
+            </label>}
           </section>
 
           {/* Слоеве */}

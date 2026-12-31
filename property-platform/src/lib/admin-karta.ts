@@ -240,3 +240,12 @@ export async function danniZaKartata(): Promise<KartaDanni> {
   // Без service ключ (локално): със сесията на админа, без кеш.
   return sabeti((await createClient()) as unknown as Klient);
 }
+
+/**
+ * Същите данни за публичната карта (/karta), без белега „от собственик“:
+ * филтърът по него е само за админа.
+ */
+export async function danniZaPublichnataKarta(): Promise<KartaDanni> {
+  const d = await danniZaKartata();
+  return { ...d, obyavi: d.obyavi.map((o) => ({ ...o, s: false })) };
+}
