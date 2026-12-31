@@ -140,7 +140,7 @@ export function Metodika({ smetnato }: { smetnato: string }) {
       <h2 className="font-semibold text-slate-900">Как са сметнати цените</h2>
       <p className="mt-2">
         Цените са от активните обяви за продажба на апартаменти в
-        imotpoint.com към {denMesec(smetnato)}. Средната цена на кв.м е
+        imotpoint.com към {denMesec(smetnato)} Средната цена на кв.м е
         средното на цената, разделена на площта, без най-евтините и
         най-скъпите 10% от обявите, за да не я кривят единични крайности.
         Показваме средна цена само при поне {MIN_OBYAVI_ZA_CENA} обяви.
