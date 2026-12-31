@@ -2,11 +2,11 @@
  * Съседните квартали — за „Колко струва моят имот?“: когато в квартала
  * има малко обяви, гледаме първо 1–2 съседни, а не целия град.
  *
- * Два източника:
- * 1. Ръчен списък (по-долу) — за Пловдив, където координатите в базата
- *    са малко и често грешни. Подредени от най-близкия.
- * 2. За останалите — разстоянието между средните координати на обявите
- *    в двата квартала (само ако има поне 2 обяви с координати във всеки).
+ * Два източника (по искане на собственика: съседите се гледат по картата):
+ * 1. Разстоянието между средните координати на обявите в двата квартала
+ *    (само ако има поне 2 обяви с координати във всеки), до 3 км.
+ * 2. Ръчен списък (по-долу) за Пловдив — за кварталите без координати.
+ *    Захарна фабрика е поправена от собственика (до Кършияка).
  *
  * Тук няма база — само сметка, за да се тества лесно.
  */
@@ -83,17 +83,18 @@ export function sasedniKvartali(
   if (!az) return [];
   const poIme = new Map(kvartali.map((k) => [k.ime, k.id]));
   const rezultat: string[] = [];
-  for (const ime of RACHNI[grad]?.[az.ime] ?? []) {
-    const id = poIme.get(ime);
-    if (id && id !== kvartalId && !rezultat.includes(id)) rezultat.push(id);
-  }
+  // Картата е първа: ако има координати, най-близките по разстояние.
   if (az.lat != null && az.lng != null) {
     const blizki = kvartali
       .filter((k) => k.id !== kvartalId && k.lat != null && k.lng != null)
       .map((k) => ({ id: k.id, d: km(az, k) }))
       .filter((k) => k.d <= MAX_KM)
       .sort((a, b) => a.d - b.d);
-    for (const k of blizki) if (!rezultat.includes(k.id)) rezultat.push(k.id);
+    for (const k of blizki) rezultat.push(k.id);
+  }
+  for (const ime of RACHNI[grad]?.[az.ime] ?? []) {
+    const id = poIme.get(ime);
+    if (id && id !== kvartalId && !rezultat.includes(id)) rezultat.push(id);
   }
   return rezultat;
 }
