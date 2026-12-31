@@ -8,6 +8,7 @@ import type {
   ListingDealType,
   PropertyType,
 } from "@/lib/types/database";
+import { Tur } from "@/components/tur";
 
 type SearchParams = {
   type?: string;
@@ -198,6 +199,7 @@ export default async function ListingsPage({
         <div className="flex flex-wrap gap-2">
           <Link
             href="/karta"
+            data-tur="karta-buton"
             className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-900 hover:bg-slate-50"
           >
             Виж на картата
@@ -211,7 +213,8 @@ export default async function ListingsPage({
         </div>
       </div>
 
-      <div className="mb-8">
+      <Tur id="obyavi" />
+      <div className="mb-8" data-tur="filtri">
         <ListingFilters
           selectedSettlement={selectedSettlement}
           neighborhoods={neighborhoods ?? []}
@@ -231,7 +234,7 @@ export default async function ListingsPage({
           Няма намерени обяви.
         </p>
       ) : (
-        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div data-tur="parva-obyava-grid" className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {listings.map((listing) => (
             <ListingCard key={listing.id} listing={listing} />
           ))}

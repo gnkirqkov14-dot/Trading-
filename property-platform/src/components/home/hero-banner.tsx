@@ -74,7 +74,7 @@ export function HeroBanner({
             <span aria-hidden>→</span>
           </Link>
 
-          <div className="mt-8 max-w-xl">
+          <div className="mt-8 max-w-xl" data-tur="tarsachka">
             <HeroSearch popular={popular} variant="solid" />
           </div>
         </div>

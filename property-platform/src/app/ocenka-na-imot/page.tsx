@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { OcenkaForma } from "@/components/ocenka-forma";
+import { Tur } from "@/components/tur";
 import { PROPERTY_TYPE_LABELS } from "@/lib/listing-labels";
 import { getGradoveZaOcenka, getOcenkaRedove } from "@/lib/ocenka-danni";
 import { statusNaPosetitelya } from "@/lib/status-abonat";
@@ -135,6 +136,7 @@ export default async function OcenkaPage({
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10">
+      <Tur id="kolko-struva" />
       <p className="text-sm font-bold uppercase tracking-wide text-accent-700">
         Безплатно · без регистрация
       </p>

@@ -44,6 +44,7 @@ export function OcenkaForma({
 
   return (
     <form
+      data-tur="ocenka-forma"
       method="get"
       action="/ocenka-na-imot#rezultat"
       className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:grid-cols-2 sm:p-6"
