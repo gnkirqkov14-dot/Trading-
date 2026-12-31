@@ -7,6 +7,7 @@ import { MyListings, type MyListing } from "@/components/my-listings";
 import { PixelEvent } from "@/components/pixel-event";
 import { SaobshteniyaOtAdmina } from "@/components/saobshteniya-ot-admina";
 import { notifyAdminOfSignup } from "@/lib/notify-signup";
+import { Tur } from "@/components/tur";
 
 export const metadata: Metadata = { title: "Моят профил" };
 
@@ -44,6 +45,7 @@ export default async function DashboardPage({
     <div className="mx-auto max-w-3xl px-4 py-12">
       {registered === "1" && <PixelEvent name="CompleteRegistration" />}
       <SaobshteniyaOtAdmina userId={user.id} />
+      <Tur id="profil" />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">
@@ -56,6 +58,7 @@ export default async function DashboardPage({
           <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-500">
             <Link
               href="/dashboard/profile"
+              data-tur="profil-nastroyki"
               className="underline hover:text-slate-900"
             >
               Настройки на профила
@@ -70,6 +73,7 @@ export default async function DashboardPage({
         </div>
         <Link
           href="/dashboard/listings/new"
+          data-tur="profil-obyava"
           className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700"
         >
           Публикувай обява
@@ -77,7 +81,9 @@ export default async function DashboardPage({
       </div>
 
       <h2 className="mb-4 mt-10 text-lg font-semibold">Моите обяви</h2>
-      <MyListings listings={(listings ?? []) as MyListing[]} />
+      <div data-tur="profil-obyavi">
+        <MyListings listings={(listings ?? []) as MyListing[]} />
+      </div>
     </div>
   );
 }

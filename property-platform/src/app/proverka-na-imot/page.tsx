@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ProverkaNaImot } from "@/components/proverka-na-imot";
 import { SEO_CITIES } from "@/lib/seo-cities";
 import type { Vid } from "@/lib/proverka-na-imot";
+import { Tur } from "@/components/tur";
 
 export const metadata: Metadata = {
   title: "Проверка на имот: документи преди покупка или наем",
@@ -36,7 +37,8 @@ export default async function ProverkaNaImotPage({
         до теб.
       </p>
 
-      <div className="mt-8">
+      <Tur id="proverka" />
+      <div className="mt-8" data-tur="proverka">
         <ProverkaNaImot
           nachalenVid={nachalenVid}
           nachalenGrad={nachalenGrad}

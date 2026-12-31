@@ -291,6 +291,47 @@ ${red("Бележка", m.belezhka)}
   return true;
 }
 
+/**
+ * Някой писа по търсене „Търся имот“ за първи път (собственик предлага
+ * имот на купувача или купувачът отговаря). Самото съобщение не влиза в
+ * писмото — човекът го чете в сайта, където е и разговорът.
+ */
+export async function sendNovoPoTarsene(p: {
+  email: string;
+  name: string | null;
+  zaglavie: string;
+  link: string;
+  otKupuvacha: boolean;
+}) {
+  if (!process.env.RESEND_API_KEY) return;
+  const ime = p.name?.trim();
+  const tekst = p.otKupuvacha
+    ? "Купувачът ти отговори по търсенето"
+    : "Собственик ти предлага имот по търсенето ти";
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: OT_IMOT_POINT,
+      to: p.email,
+      reply_to: SUPPORT_EMAIL,
+      subject: p.otKupuvacha
+        ? "Купувачът ти отговори в IMOT POINT"
+        : "Някой ти предлага имот в IMOT POINT",
+      html: `<p>${ime ? `Здравей, ${escapeHtml(ime)}` : "Здравей"},</p>
+<p>${tekst} „<strong>${escapeHtml(p.zaglavie)}</strong>“.</p>
+<p><a href="${SITE_URL}${p.link}">Прочети съобщението и отговори</a></p>
+<p>Екипът на IMOT POINT</p>`,
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Resend error ${res.status}: ${await res.text()}`);
+  }
+}
+
 const evro = (n: number) => `${n.toLocaleString("bg-BG")} €`;
 
 /**
