@@ -137,22 +137,35 @@ export type OsmElement = {
   tags?: Record<string, string>;
 };
 
+async function overpassEdin(url: string, q: string, signal: AbortSignal): Promise<OsmElement[]> {
+  const r = await fetch(url, {
+    method: "POST",
+    body: "data=" + encodeURIComponent(q),
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    signal,
+  });
+  if (!r.ok) throw new Error(`Overpass ${r.status}`);
+  const j = (await r.json()) as { elements?: OsmElement[] };
+  if (!Array.isArray(j.elements)) throw new Error("Overpass: празен отговор");
+  return j.elements;
+}
+
+// Питаме всички сървъри наведнъж и взимаме първия отговор; ако никой не
+// отговори, пробваме още веднъж след кратка пауза.
 export async function overpass(q: string, signal?: AbortSignal): Promise<OsmElement[]> {
   let posledna: unknown;
-  for (const url of OVERPASS) {
+  for (let opit = 0; opit < 2; opit++) {
+    if (opit > 0) await new Promise((r) => setTimeout(r, 2000));
+    if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
+    const k = new AbortController();
+    const s = AbortSignal.any([k.signal, AbortSignal.timeout(20000), ...(signal ? [signal] : [])]);
     try {
-      const r = await fetch(url, {
-        method: "POST",
-        body: "data=" + encodeURIComponent(q),
-        headers: { "content-type": "application/x-www-form-urlencoded" },
-        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(25000)]) : AbortSignal.timeout(25000),
-      });
-      if (!r.ok) throw new Error(`Overpass ${r.status}`);
-      const j = (await r.json()) as { elements?: OsmElement[] };
-      return j.elements ?? [];
+      const rez = await Promise.any(OVERPASS.map((u) => overpassEdin(u, q, s)));
+      k.abort();
+      return rez;
     } catch (e) {
       if (signal?.aborted) throw e;
-      posledna = e;
+      posledna = e instanceof AggregateError ? e.errors[0] : e;
     }
   }
   throw posledna instanceof Error ? posledna : new Error("OpenStreetMap не отговаря");

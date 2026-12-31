@@ -173,6 +173,7 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
   const [zum, setZum] = useState(7);
   const [zarezhda, setZarezhda] = useState<string | null>(null);
   const [parcel, setParcel] = useState<Parcel | null>(null);
+  const [tokOpit, setTokOpit] = useState(0);
   const [tokRez, setTokRez] = useState<{ id: string; r: TokBlizo | "greshka" } | null>(null);
   const tok: TokBlizo | "zarezhda" | "greshka" | null = !parcel
     ? null
@@ -692,7 +693,7 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
       })
       .catch(() => { if (!k.signal.aborted) setTokRez({ id, r: "greshka" }); });
     return () => k.abort();
-  }, [parcel]);
+  }, [parcel, tokOpit]);
 
   // ---- търсене ------------------------------------------------------------------
 
@@ -889,8 +890,19 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
               </div>
               <div className="mt-3 rounded-xl bg-white p-3 text-sm">
                 <p className="font-semibold text-brand-900">Ток наблизо</p>
-                {tok === "zarezhda" && <p className="text-slate-500">Търся в OpenStreetMap…</p>}
-                {tok === "greshka" && <p className="text-slate-500">OpenStreetMap не отговори. Опитай пак след малко.</p>}
+                {tok === "zarezhda" && <p className="text-slate-500">Търся в OpenStreetMap… (понякога отнема до половин минута)</p>}
+                {tok === "greshka" && (
+                  <p className="text-slate-500">
+                    OpenStreetMap не отговори.{" "}
+                    <button
+                      type="button"
+                      onClick={() => { setTokRez(null); setTokOpit((n) => n + 1); }}
+                      className="font-semibold text-brand-700 underline"
+                    >
+                      Опитай пак
+                    </button>
+                  </p>
+                )}
                 {tok && typeof tok === "object" && (
                   <ul className="mt-1 space-y-1.5">
                     <Red tsvyat="bg-slate-400" ime="Най-близка къща" stoinost={tok.kashta} />
