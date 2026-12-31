@@ -3,6 +3,7 @@ import { PLASHTANIYA_SPRENI } from "@/lib/abonament-cena";
 import { createClient } from "@/lib/supabase/server";
 import { SEO_CITIES, seoCityIds } from "@/lib/seo-cities";
 import { TEMI } from "@/lib/polezno";
+import { MIN_OBYAVI_ZA_INDEKS, getCeniGrad } from "@/lib/ceni-kvm";
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ?? "https://imotpoint.com";
@@ -94,6 +95,28 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
+  // Страниците с цени: само тези с достатъчно обяви (другите са noindex).
+  const ceniRoutes: MetadataRoute.Sitemap = [];
+  for (const city of SEO_CITIES) {
+    const ceni = await getCeniGrad(city.name).catch(() => null);
+    if (!ceni) continue;
+    const dosta = (g: typeof ceni | (typeof ceni.kvartali)[number]) =>
+      (g.po_vid["sale:apartment"]?.broy ?? 0) >= MIN_OBYAVI_ZA_INDEKS;
+    if (!dosta(ceni)) continue;
+    ceniRoutes.push({
+      url: `${siteUrl}/ceni/${city.slug}`,
+      changeFrequency: "weekly",
+      priority: 0.8,
+    });
+    for (const k of ceni.kvartali.filter(dosta)) {
+      ceniRoutes.push({
+        url: `${siteUrl}/ceni/${city.slug}/${k.slug}`,
+        changeFrequency: "weekly",
+        priority: 0.7,
+      });
+    }
+  }
+
   const listingRoutes: MetadataRoute.Sitemap = listings.map((listing) => ({
     url: `${siteUrl}/listings/${listing.id}`,
     lastModified: listing.updated_at,
@@ -101,5 +124,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  return [...staticRoutes, ...cityRoutes, ...listingRoutes];
+  return [...staticRoutes, ...cityRoutes, ...ceniRoutes, ...listingRoutes];
 }

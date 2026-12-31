@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -25,6 +25,7 @@ import type {
 import type { ListingDraft } from "@/lib/listing-draft";
 import { preparePhoto } from "@/lib/prepare-photo";
 import { SocialniMrezhiIzbor } from "@/components/socialni-mrezhi-izbor";
+import { KadastralenNomer, type Tochka } from "@/components/kadastralen-nomer";
 
 type Neighborhood = { id: string; city_id: string; name: string };
 
@@ -80,6 +81,8 @@ export function NewListingForm({
   const [title, setTitle] = useState(draft?.title ?? "");
   const [description, setDescription] = useState(draft?.description ?? "");
   const [address, setAddress] = useState(draft?.address ?? "");
+  const [tochka, setTochkaState] = useState<Tochka | null>(null);
+  const setTochka = useCallback((t: Tochka | null) => setTochkaState(t), []);
   const [videoUrl, setVideoUrl] = useState("");
   const [imeSobstvenik, setImeSobstvenik] = useState("");
   const [telefonSobstvenik, setTelefonSobstvenik] = useState("");
@@ -205,6 +208,7 @@ export function NewListingForm({
         title,
         description: description || null,
         address,
+        tochka,
         photoUrls,
         videoUrl: videoUrl.trim() || null,
         ...(otSobstvenik
@@ -333,6 +337,7 @@ export function NewListingForm({
             required
           />
         </div>
+        <KadastralenNomer onTochka={setTochka} inputClass={inputClass} labelClass={labelClass} />
       </section>
 
       <section className="grid grid-cols-2 gap-4 sm:grid-cols-4">

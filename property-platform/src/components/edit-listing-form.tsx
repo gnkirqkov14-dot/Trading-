@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { preparePhoto } from "@/lib/prepare-photo";
 import { updateListing } from "@/lib/actions/listings";
 import { SocialniMrezhiIzbor } from "@/components/socialni-mrezhi-izbor";
+import { KadastralenNomer, type Tochka } from "@/components/kadastralen-nomer";
 import {
   DEAL_TYPE_LABELS,
   HEATING_OPTIONS,
@@ -94,6 +95,7 @@ export function EditListingForm({
   const [title, setTitle] = useState(initial.title);
   const [description, setDescription] = useState(initial.description ?? "");
   const [address, setAddress] = useState(initial.address);
+  const [tochka, setTochka] = useState<Tochka | null>(null);
   const [videoUrl, setVideoUrl] = useState(initial.videoUrl ?? "");
 
   const [keptPhotoUrls, setKeptPhotoUrls] = useState<string[]>(
@@ -213,6 +215,7 @@ export function EditListingForm({
         title,
         description: description || null,
         address,
+        tochka,
         videoUrl: videoUrl.trim() || null,
         keepPhotoUrls: keptPhotoUrls,
         newPhotoUrls,
@@ -308,6 +311,7 @@ export function EditListingForm({
             required
           />
         </div>
+        <KadastralenNomer onTochka={setTochka} inputClass={inputClass} labelClass={labelClass} />
       </section>
 
       <section className="grid grid-cols-2 gap-4 sm:grid-cols-4">
