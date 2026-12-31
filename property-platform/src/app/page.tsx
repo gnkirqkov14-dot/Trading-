@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ListingCard, type ListingCardData } from "@/components/listing-card";
 import { type PopularCity } from "@/components/home/hero-search";
 import { HeroBanner } from "@/components/home/hero-banner";
+import { Tur } from "@/components/tur";
 import { GoalTiles } from "@/components/home/goal-tiles";
 import {
   CostComparison,
@@ -77,6 +78,7 @@ export default async function Home() {
       {/* Една снимка, обещанието на сайта и бутон към обявите — на
           всички екрани еднакво. Виж `components/home/hero-banner.tsx`. */}
       <HeroBanner popular={popular} broiObqvi={broiObqvi ?? 0} />
+      <Tur id="pochetna" zabavyane={2500} />
 
       {/* Трите причини, заради които човек изобщо е тук. */}
       <GoalTiles />

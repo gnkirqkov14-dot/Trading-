@@ -44,6 +44,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: siteUrl, changeFrequency: "daily", priority: 1 },
     { url: `${siteUrl}/listings`, changeFrequency: "hourly", priority: 0.9 },
     { url: `${siteUrl}/about`, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${siteUrl}/kak-raboti`, changeFrequency: "monthly", priority: 0.5 },
     {
       url: `${siteUrl}/proverka-na-imot`,
       changeFrequency: "monthly",

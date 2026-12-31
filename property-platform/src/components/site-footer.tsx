@@ -21,6 +21,9 @@ export function SiteFooter() {
           <Link href="/proverka-na-imot" className="hover:text-slate-900">
             Проверка на имот
           </Link>
+          <Link href="/kak-raboti" className="hover:text-slate-900">
+            Как работи сайтът
+          </Link>
           <Link href="/about" className="hover:text-slate-900">
             За нас
           </Link>
