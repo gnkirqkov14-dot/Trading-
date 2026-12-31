@@ -145,7 +145,8 @@ export default async function OcenkaPage({
         type: sdelka,
         propertyType: vid,
         city: grad.id,
-        ...(kvartal && rezultat && !rezultat.nivo.startsWith("grad")
+        // Списъкът филтрира по един квартал: само когато сравнимите са от него.
+        ...(kvartal && rezultat?.nivo.startsWith("kvartal")
           ? { neighborhood: kvartal.id }
           : {}),
         ...(rezultat?.nivo.endsWith("plosht")
@@ -279,7 +280,10 @@ export default async function OcenkaPage({
                     href={podobni}
                     className="mt-3 inline-block text-sm font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900"
                   >
-                    Виж още обяви {kvartal && !rezultat.nivo.startsWith("grad") ? `в кв. ${kvartal.ime}` : `в ${grad.ime}`}
+                    Виж още подобни обяви{" "}
+                    {kvartal && rezultat.nivo.startsWith("kvartal")
+                      ? `в кв. ${kvartal.ime}`
+                      : `в ${grad.ime}`}
                   </Link>
                 </div>
               )}
