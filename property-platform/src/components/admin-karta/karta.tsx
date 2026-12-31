@@ -915,6 +915,22 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
                   се потвърждава само от електроразпределителното дружество.
                 </p>
               </div>
+              <div className="mt-3 rounded-xl bg-white p-3 text-sm">
+                <p className="font-semibold text-brand-900">Вид земя, категория и собственост</p>
+                <p className="mt-1 text-slate-500">
+                  Виждат се в официалната карта на кадастъра (КАИС). Бутонът копира номера и я отваря: постави го в
+                  „Ключови думи“, натисни „Търсене“ и после знака (i) до имота.
+                </p>
+                <a
+                  href="https://kais.cadastre.bg/bg/Map"
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => navigator.clipboard?.writeText(parcel.id)}
+                  className="mt-2 inline-block rounded-full bg-accent-600 px-4 py-1.5 font-semibold text-white"
+                >
+                  Провери в кадастъра
+                </a>
+              </div>
               <div className="mt-3 flex flex-wrap gap-2 text-sm">
                 <button
                   type="button"
