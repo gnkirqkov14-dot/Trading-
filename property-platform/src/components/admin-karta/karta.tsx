@@ -443,15 +443,19 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
     d.setStyle((f) => {
       const ime = f.getProperty("name") as string;
       const n = broiPoOblast.get(ime) ?? 0;
+      // При силно приближение областите не поемат цъкането, за да може да
+      // се избере парцел под тях.
+      const blizo = zum >= 12;
       if (nivo.vid === "bg") {
         return {
           fillColor: ZELENO,
-          fillOpacity: n ? 0.12 + 0.5 * Math.sqrt(n / max) : 0.04,
+          fillOpacity: blizo ? 0 : n ? 0.12 + 0.5 * Math.sqrt(n / max) : 0.04,
           strokeColor: TAMNO,
           strokeWeight: 1,
-          strokeOpacity: 0.7,
-          clickable: true,
+          strokeOpacity: blizo ? 0.4 : 0.7,
+          clickable: !blizo,
           cursor: "pointer",
+          zIndex: 0,
         };
       }
       const izbrana = ime === nivo.o;
@@ -462,9 +466,10 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
         strokeWeight: izbrana ? 3 : 0.6,
         strokeOpacity: izbrana ? 1 : 0.4,
         clickable: false,
+        zIndex: 0,
       };
     });
-  }, [broiPoOblast, nivo, gotova]);
+  }, [broiPoOblast, nivo, gotova, zum]);
 
   // Мехурчетата
   useEffect(() => {
@@ -537,7 +542,8 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
         strokeOpacity: az ? 1 : 0.85,
         fillColor: az ? ZELENO : "#ffffff",
         fillOpacity: az ? 0.3 : 0.02,
-        zIndex: az ? 10 : 1,
+        zIndex: az ? 20 : 10,
+        clickable: true,
         cursor: "pointer",
       };
     });
