@@ -252,3 +252,53 @@ export async function tokVPravoagalnik(
   }
   return { type: "FeatureCollection", features };
 }
+
+// ---------------------------------------------------------------------------
+// Отворени данни на АГКК (КАИС): вид собственост, вид територия, НТП, категория
+// ---------------------------------------------------------------------------
+
+// Файловете са в /kadastar/<ЕКАТТЕ>.json, по един за землище, и се теглят
+// само за землището на избрания парцел, затова не натоварват сайта.
+type KadastarFail = {
+  v: string; // дата на данните от АГКК
+  s: { u: string[]; c: string[]; p: string[]; t: string[] }; // речници
+  d: Record<string, [number, number, number, number, number]>; // ид без ЕКАТТЕ -> [НТП, категория, собственост, територия, площ]
+};
+
+export type KadastarDanni = {
+  ntp: string;
+  kategoriya: string;
+  sobstvenost: string;
+  teritoriya: string;
+  plosht: number;
+  data: string;
+};
+
+const kadastarKesh = new Map<string, Promise<KadastarFail | null>>();
+
+export async function kadastarZaParcel(id: string): Promise<KadastarDanni | "nyama-zemlishte" | "nyama-imot"> {
+  const [ek, ...ostatak] = id.split(".");
+  let p = kadastarKesh.get(ek);
+  if (!p) {
+    p = fetch(`/kadastar/${ek}.json`)
+      .then((r) => (r.ok ? (r.json() as Promise<KadastarFail>) : null))
+      .catch(() => null);
+    kadastarKesh.set(ek, p);
+  }
+  const f = await p;
+  if (!f) {
+    kadastarKesh.delete(ek);
+    return "nyama-zemlishte";
+  }
+  const z = f.d[ostatak.join(".")];
+  if (!z) return "nyama-imot";
+  const ime = (arr: string[], i: number) => (arr[i] && arr[i] !== "Няма стойност" && arr[i] !== "Няма данни" ? arr[i] : "");
+  return {
+    ntp: ime(f.s.u, z[0]),
+    kategoriya: ime(f.s.c, z[1]),
+    sobstvenost: ime(f.s.p, z[2]),
+    teritoriya: ime(f.s.t, z[3]),
+    plosht: z[4],
+    data: f.v,
+  };
+}

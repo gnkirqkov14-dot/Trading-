@@ -13,6 +13,8 @@ import {
   parcelPoId,
   parceliVPravoagalnik,
   tokOkoloParcela,
+  kadastarZaParcel,
+  type KadastarDanni,
   tokVPravoagalnik,
   type TokBlizo,
 } from "./geo";
@@ -174,6 +176,8 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
   const [zarezhda, setZarezhda] = useState<string | null>(null);
   const [parcel, setParcel] = useState<Parcel | null>(null);
   const [tokOpit, setTokOpit] = useState(0);
+  const [kadRez, setKadRez] = useState<{ id: string; r: KadastarDanni | "nyama-zemlishte" | "nyama-imot" } | null>(null);
+  const kad = !parcel ? null : kadRez?.id === parcel.id ? kadRez.r : "zarezhda";
   const [tokRez, setTokRez] = useState<{ id: string; r: TokBlizo | "greshka" } | null>(null);
   const tok: TokBlizo | "zarezhda" | "greshka" | null = !parcel
     ? null
@@ -668,6 +672,19 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
     });
   }, [gotova]);
 
+  // Данни от кадастъра (отворени данни на АГКК) за избрания парцел
+  useEffect(() => {
+    if (!parcel) return;
+    let zhiv = true;
+    const id = parcel.id;
+    kadastarZaParcel(id).then((r) => {
+      if (zhiv) setKadRez({ id, r });
+    });
+    return () => {
+      zhiv = false;
+    };
+  }, [parcel]);
+
   // Ток около избрания парцел + линия до най-близкия стълб и трафопост
   useEffect(() => {
     const d = tochkaRef.current;
@@ -889,6 +906,39 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
                 </button>
               </div>
               <div className="mt-3 rounded-xl bg-white p-3 text-sm">
+                <p className="font-semibold text-brand-900">Данни от кадастъра</p>
+                {kad === "zarezhda" && <p className="text-slate-500">Зареждам…</p>}
+                {kad && typeof kad === "object" && (
+                  <>
+                    <dl className="mt-1 grid grid-cols-[auto,1fr] gap-x-3 gap-y-1">
+                      {kad.ntp && (<><dt className="text-slate-500">Начин на ползване</dt><dd className="font-semibold text-brand-900">{kad.ntp}</dd></>)}
+                      {kad.teritoriya && (<><dt className="text-slate-500">Вид територия</dt><dd className="text-brand-900">{kad.teritoriya}</dd></>)}
+                      {kad.kategoriya && (<><dt className="text-slate-500">Категория</dt><dd className="text-brand-900">{kad.kategoriya}</dd></>)}
+                      {kad.sobstvenost && (<><dt className="text-slate-500">Собственост</dt><dd className="text-brand-900">{kad.sobstvenost}</dd></>)}
+                      {kad.plosht > 0 && (<><dt className="text-slate-500">Площ по документ</dt><dd className="text-brand-900">{kad.plosht.toLocaleString("bg-BG")} кв. м</dd></>)}
+                    </dl>
+                    <p className="mt-2 text-xs text-slate-500">Отворени данни на АГКК към {kad.data}. Без данни за собственици.</p>
+                  </>
+                )}
+                {(kad === "nyama-zemlishte" || kad === "nyama-imot") && (
+                  <p className="mt-1 text-slate-500">
+                    {kad === "nyama-zemlishte"
+                      ? "За това място още не сме заредили отворените данни."
+                      : "Имотът не е в последните отворени данни."}{" "}
+                    Можеш да го видиш в официалната карта: бутонът копира номера и я отваря.
+                  </p>
+                )}
+                <a
+                  href="https://kais.cadastre.bg/bg/Map"
+                  target="_blank"
+                  rel="noreferrer"
+                  onClick={() => navigator.clipboard?.writeText(parcel.id)}
+                  className="mt-2 inline-block rounded-full border border-accent-600 px-3 py-1.5 font-semibold text-accent-700"
+                >
+                  Отвори в КАИС
+                </a>
+              </div>
+              <div className="mt-3 rounded-xl bg-white p-3 text-sm">
                 <p className="font-semibold text-brand-900">Ток наблизо</p>
                 {tok === "zarezhda" && <p className="text-slate-500">Търся в OpenStreetMap… (понякога отнема до половин минута)</p>}
                 {tok === "greshka" && (
@@ -914,22 +964,6 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
                   По OpenStreetMap, който не е пълен. Близка къща обикновено значи, че токът е наблизо. Присъединяването
                   се потвърждава само от електроразпределителното дружество.
                 </p>
-              </div>
-              <div className="mt-3 rounded-xl bg-white p-3 text-sm">
-                <p className="font-semibold text-brand-900">Вид земя, категория и собственост</p>
-                <p className="mt-1 text-slate-500">
-                  Виждат се в официалната карта на кадастъра (КАИС). Бутонът копира номера и я отваря: постави го в
-                  „Ключови думи“, натисни „Търсене“ и после знака (i) до имота.
-                </p>
-                <a
-                  href="https://kais.cadastre.bg/bg/Map"
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={() => navigator.clipboard?.writeText(parcel.id)}
-                  className="mt-2 inline-block rounded-full bg-accent-600 px-4 py-1.5 font-semibold text-white"
-                >
-                  Провери в кадастъра
-                </a>
               </div>
               <div className="mt-3 flex flex-wrap gap-2 text-sm">
                 <button
