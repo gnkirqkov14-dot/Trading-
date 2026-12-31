@@ -178,6 +178,7 @@ export function ProverkaImot({
 function Spravka({ rez, kluch }: { rez: Rezultat; kluch: string | null }) {
   const kad = typeof rez.kad === "object" ? rez.kad : null;
   const dnes = new Date().toLocaleDateString("bg-BG");
+  const [provereno, setProvereno] = useState(false);
   return (
     <section className="mt-8 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
@@ -189,9 +190,15 @@ function Spravka({ rez, kluch }: { rez: Rezultat; kluch: string | null }) {
             {rez.id}
           </p>
         </div>
-        <span className="rounded-full bg-accent-600 px-3 py-1 text-sm font-semibold text-white">
-          ✓ Проверен имот
-        </span>
+        {provereno ? (
+          <span className="rounded-full bg-accent-600 px-3 py-1 text-sm font-semibold text-white">
+            ✓ Проверен имот
+          </span>
+        ) : (
+          <span className="rounded-full bg-slate-200 px-3 py-1 text-sm font-semibold text-slate-700">
+            Не е проверен
+          </span>
+        )}
       </div>
 
       <div className="grid gap-0 md:grid-cols-2">
@@ -281,7 +288,7 @@ function Spravka({ rez, kluch }: { rez: Rezultat; kluch: string | null }) {
             )}
           </div>
 
-          <Tejesti cadnum={rez.id} />
+          <Tejesti cadnum={rez.id} naProvereno={setProvereno} />
 
           <p className="text-xs text-slate-500">
             Проверено на {dnes}. Кадастър: отворени данни на АГКК
@@ -508,7 +515,21 @@ function Rezume({ tekst }: { tekst: string }) {
   );
 }
 
-function Tejesti({ cadnum }: { cadnum: string }) {
+/** Имотният регистър няма електронна партида за номера: нищо не е проверено и не е платено. */
+const NYAMA_PARTIDA = "няма електронна партида";
+function bezPartida(z: Pick<TejestiZayavka, "status" | "rezultat" | "greshka"> | null) {
+  if (!z) return false;
+  const t = `${z.greshka ?? ""} ${z.status === "gotovo" ? (z.rezultat ?? "") : ""}`.toLowerCase();
+  return (z.status === "otkaz" || z.status === "gotovo") && t.includes(NYAMA_PARTIDA);
+}
+
+function Tejesti({
+  cadnum,
+  naProvereno,
+}: {
+  cadnum: string;
+  naProvereno: (v: boolean) => void;
+}) {
   const [z, setZ] = useState<TejestiZayavka | null | "zarezhda">("zarezhda");
   const [prashta, setPrashta] = useState(false);
   const [greshka, setGreshka] = useState<string | null>(null);
@@ -530,13 +551,20 @@ function Tejesti({ cadnum }: { cadnum: string }) {
   }, [cadnum]);
 
   const ima = z && z !== "zarezhda" ? z : null;
-  const gotova = ima?.status === "gotovo" && ima.rezultat;
+  const nyamaPartida = bezPartida(ima);
+  const gotova = !nyamaPartida && ima?.status === "gotovo" && ima.rezultat;
   const vProces = ima?.status === "v_proces";
   const chaka = ima?.status === "chaka" || vProces;
   const rachno =
     ima?.status === "greshka" && (ima.greshka ?? "").includes(RACHNO);
   const neMina =
-    !rachno && (ima?.status === "greshka" || ima?.status === "otkaz");
+    !rachno &&
+    !nyamaPartida &&
+    (ima?.status === "greshka" || ima?.status === "otkaz");
+
+  useEffect(() => {
+    naProvereno(Boolean(gotova));
+  }, [gotova, naProvereno]);
 
   const zayavi = async () => {
     setPrashta(true);
@@ -572,6 +600,8 @@ function Tejesti({ cadnum }: { cadnum: string }) {
         ? "Чака проверка"
         : rachno
           ? "Преглежда се ръчно"
+          : nyamaPartida
+            ? "Не е проверено"
           : neMina
             ? "Проверката не мина"
             : "Не е проверено";
@@ -605,6 +635,18 @@ function Tejesti({ cadnum }: { cadnum: string }) {
               ? `, проверено на ${new Date(ima.gotovo_at).toLocaleDateString("bg-BG")}`
               : ""}
             . Без пълни имена, ЕГН и личен адрес на собственика.
+          </p>
+        </>
+      ) : nyamaPartida ? (
+        <>
+          <p className="mt-2 text-sm font-semibold text-amber-950">
+            НЕ Е ПРОВЕРЕНО: няма електронна партида в Имотния регистър
+          </p>
+          <p className="mt-1 text-xs text-amber-900">
+            За този номер в регистъра няма електронна партида, затова тежестите
+            не могат да се проверят оттук. Нищо не е платено и проверката не се
+            брои на клиента. Обикновено актите са вписани по името на
+            собственика или по стария номер на имота.
           </p>
         </>
       ) : rachno && ima ? (
