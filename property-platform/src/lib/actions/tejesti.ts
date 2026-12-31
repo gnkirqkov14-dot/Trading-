@@ -6,7 +6,7 @@ import { requireAdmin } from "@/lib/supabase/dal";
 export type TejestiZayavka = {
   id: string;
   cadnum: string;
-  status: "chaka" | "gotovo" | "otkaz";
+  status: "chaka" | "v_proces" | "gotovo" | "otkaz" | "greshka";
   rezultat: string | null;
   created_at: string;
   gotovo_at: string | null;
@@ -17,11 +17,15 @@ const ID_RE = /^\d{5}(\.\d{1,4}){2,4}$/;
 // Таблицата не е в ръчно писаните типове, затова заявките са без типизация.
 async function tablica() {
   const supabase = await createClient();
-  return (supabase as unknown as { from: (t: string) => any }).from("tejesti_zayavki"); // eslint-disable-line @typescript-eslint/no-explicit-any
+  return (supabase as unknown as { from: (t: string) => any }).from(
+    "tejesti_zayavki",
+  ); // eslint-disable-line @typescript-eslint/no-explicit-any
 }
 
 /** Последната заявка за този идентификатор (или null). */
-export async function poslednaZayavka(cadnum: string): Promise<TejestiZayavka | null> {
+export async function poslednaZayavka(
+  cadnum: string,
+): Promise<TejestiZayavka | null> {
   await requireAdmin();
   if (!ID_RE.test(cadnum)) return null;
   const t = await tablica();
@@ -38,7 +42,7 @@ export async function zayaviProverka(cadnum: string): Promise<TejestiZayavka> {
   await requireAdmin();
   if (!ID_RE.test(cadnum)) throw new Error("Невалиден идентификатор.");
   const sega = await poslednaZayavka(cadnum);
-  if (sega?.status === "chaka") return sega;
+  if (sega?.status === "chaka" || sega?.status === "v_proces") return sega;
   const t = await tablica();
   const { data, error } = await t
     .insert({ cadnum })
