@@ -166,7 +166,31 @@ function bezopasno(t: string) {
 
 // ---------------------------------------------------------------------------
 
-export function AdminKarta({ danni, kluch, admin = true }: { danni: KartaDanni; kluch: string | null; admin?: boolean }) {
+/** Колко търсения „Търся имот“ има на едно място (квартал или град). */
+export type TarsyatTochka = {
+  c: string;
+  g: string;
+  k: string | null;
+  kn: string | null;
+  la: number;
+  ln: number;
+  b: number;
+};
+
+// Под този зум „търсят“ се събират по градове, над него се показват по квартали.
+const ZUM_TARSYAT_KVARTALI = 12;
+
+export function AdminKarta({
+  danni,
+  kluch,
+  admin = true,
+  tarsyat = [],
+}: {
+  danni: KartaDanni;
+  kluch: string | null;
+  admin?: boolean;
+  tarsyat?: TarsyatTochka[];
+}) {
   const { gradove, kvartali, obyavi } = danni;
 
   const [nivo, setNivo] = useState<Nivo>({ vid: "bg" });
@@ -177,6 +201,8 @@ export function AdminKarta({ danni, kluch, admin = true }: { danni: KartaDanni; 
   const [satelit, setSatelit] = useState(false);
   const [sloiParceli, setSloiParceli] = useState(true);
   const [sloiTok, setSloiTok] = useState(false);
+  const [sloiTarsyat, setSloiTarsyat] = useState(true);
+  const tarsyatRef = useRef<Mehurche[]>([]);
   const [gotova, setGotova] = useState(false);
   const [greshka, setGreshka] = useState<string | null>(kluch ? null : "nyama-kluch");
   const [zum, setZum] = useState(7);
@@ -576,6 +602,40 @@ export function AdminKarta({ danni, kluch, admin = true }: { danni: KartaDanni; 
     }
     mehurchetaRef.current = novi;
   }, [grupi, nivo, pokazaniObyavi, kvartaliNaMyastoto, kvartal, kvartali, gradove, gotova, natisniGrupa, admin, router]);
+
+  // „Търсят“: колко души търсят имот в квартала или града (от „Търся имот“).
+  const tarsyatGradove = useMemo(() => {
+    const m = new Map<string, TarsyatTochka>();
+    for (const t of tarsyat) {
+      const x = m.get(t.c);
+      if (x) x.b += t.b;
+      else m.set(t.c, { ...t, k: null, kn: null });
+    }
+    return [...m.values()];
+  }, [tarsyat]);
+  const tarsyatObshto = useMemo(() => tarsyatGradove.reduce((s, t) => s + t.b, 0), [tarsyatGradove]);
+
+  useEffect(() => {
+    const map = kartaRef.current;
+    tarsyatRef.current.forEach((m) => m.mahni());
+    tarsyatRef.current = [];
+    if (!map || !gotova || !sloiTarsyat || !tarsyat.length) return;
+    const M = napraviMehurcheKlas();
+    const poKvartali = zum >= ZUM_TARSYAT_KVARTALI;
+    const spisak = poKvartali ? tarsyat : tarsyatGradove;
+    for (const t of spisak) {
+      const ime = poKvartali && t.kn ? t.kn : t.g;
+      const href = `/tarsya-imot?grad=${t.c}${poKvartali && t.k ? `&kvartal=${t.k}` : ""}`;
+      const m = new M(
+        { lat: t.la, lng: t.ln },
+        `<b>търсят ${broi(t.b)}</b><small>${bezopasno(ime)}</small>`,
+        "ak-tarsyat",
+        () => router.push(href),
+      );
+      m.setMap(map);
+      tarsyatRef.current.push(m);
+    }
+  }, [tarsyat, tarsyatGradove, sloiTarsyat, zum, gotova, router]);
 
   // ---- парцели от кадастъра ---------------------------------------------------
 
@@ -1267,6 +1327,15 @@ export function AdminKarta({ danni, kluch, admin = true }: { danni: KartaDanni; 
                 <span className="text-slate-600">Стълбове, трафопостове и проводи при приближение.</span>
               </span>
             </label>
+            {tarsyat.length > 0 && (
+              <label className="flex cursor-pointer items-start gap-2 text-sm" data-tur="karta-tarsyat">
+                <input type="checkbox" checked={sloiTarsyat} onChange={(e) => setSloiTarsyat(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#f59e0b]" />
+                <span>
+                  <b className="text-brand-900">Търсят имот ({broi(tarsyatObshto)}).</b>{" "}
+                  <span className="text-slate-600">Оранжевите етикети казват колко души търсят в града или квартала. Цъкни, за да видиш какво търсят.</span>
+                </span>
+              </label>
+            )}
             {sloiTok && (
               <ul className="ml-6 space-y-1 text-xs text-slate-600">
                 <li className="flex items-center gap-2"><i className="inline-block h-2.5 w-2.5 rounded-full bg-amber-500" /> стълб, ниско напрежение</li>

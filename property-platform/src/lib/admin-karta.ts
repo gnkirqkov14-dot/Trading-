@@ -249,3 +249,17 @@ export async function danniZaPublichnataKarta(): Promise<KartaDanni> {
   const d = await danniZaKartata();
   return { ...d, obyavi: d.obyavi.map((o) => ({ ...o, s: false })) };
 }
+
+/**
+ * Колко търсят имот по квартали и градове (от „Търся имот“), за слоя
+ * „Търсят“ на картата. Само броеве и места, без хора.
+ */
+export async function tarsyatZaKartata(): Promise<
+  { c: string; g: string; k: string | null; kn: string | null; la: number; ln: number; b: number }[]
+> {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("tarseniya_po_kvartali", { p_city: null });
+  return (data ?? [])
+    .filter((r) => r.lat != null && r.lng != null)
+    .map((r) => ({ c: r.city_id, g: r.grad, k: r.kvartal_id, kn: r.kvartal, la: r.lat!, ln: r.lng!, b: Number(r.broy) }));
+}
