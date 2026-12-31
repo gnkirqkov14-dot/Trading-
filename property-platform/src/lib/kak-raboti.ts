@@ -70,7 +70,7 @@ export const FUNKCII: Funkciya[] = [
     kratko:
       "Кажи къде е и колко е голям имотът ти и виж за колко се продават подобни около него.",
     href: "/ocenka-na-imot",
-    gotovo: false,
+    gotovo: true,
     novo: true,
   },
   {

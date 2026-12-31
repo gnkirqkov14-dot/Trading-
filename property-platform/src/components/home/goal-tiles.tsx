@@ -113,6 +113,38 @@ export function GoalTiles() {
           ))}
         </div>
 
+        {/* Безплатната оценка води собственици: стои точно под „Публикувай“. */}
+        <Link
+          href="/ocenka-na-imot"
+          className="mt-2.5 flex items-center gap-3.5 rounded-[1.15rem] border border-accent-500/40 bg-accent-500/10 p-4 transition hover:bg-accent-500/15 sm:mt-4 sm:p-5"
+        >
+          <span className="flex h-[2.6rem] w-[2.6rem] shrink-0 items-center justify-center rounded-[0.85rem] bg-white">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#1a5180"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-5 w-5"
+              aria-hidden
+            >
+              <path d="M12 3v18" />
+              <path d="M16.5 7.5c-.8-1.2-2.5-2-4.5-2-2.5 0-4.5 1.3-4.5 3.2 0 4.3 9 2.3 9 6.6 0 1.9-2 3.2-4.5 3.2-2 0-3.7-.8-4.5-2" />
+            </svg>
+          </span>
+          <span className="min-w-0">
+            <b className="block font-semibold text-slate-900">
+              Колко струва моят имот?
+            </b>
+            <span className="mt-0.5 block text-[0.82rem] text-slate-600">
+              Безплатна оценка за продажба или наем, по реалните обяви в квартала
+            </span>
+          </span>
+          <span aria-hidden className="ml-auto text-lg text-slate-400">
+            ›
+          </span>
+        </Link>
         {/* Един тих ред за новодошлите — началото остава просто. */}
         <p className="mt-4 text-sm text-slate-500">
           Първи път тук?{" "}
