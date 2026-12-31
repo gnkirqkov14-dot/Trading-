@@ -132,7 +132,7 @@ export default async function CeniGradPage({ params }: Props) {
                 <tr>
                   <th className="px-4 py-3 font-medium">Квартал</th>
                   <th className="px-4 py-3 font-medium">Средна цена на кв.м</th>
-                  <th className="px-4 py-3 font-medium">Спрямо {city.name}</th>
+                  <th className="px-4 py-3 font-medium">Спрямо средната цена в {city.name}</th>
                   <th className="px-4 py-3 font-medium">Обяви</th>
                 </tr>
               </thead>
