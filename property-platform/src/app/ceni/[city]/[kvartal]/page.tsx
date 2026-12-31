@@ -20,6 +20,7 @@ import {
   prodazhba,
   razlika,
 } from "../../ui";
+import { Tur } from "@/components/tur";
 
 type Props = { params: Promise<{ city: string; kvartal: string }> };
 
@@ -90,8 +91,10 @@ export default async function CeniKvartalPage({ params }: Props) {
         публикувани директно от собственици и строители.
       </p>
 
+      <Tur id="ceni" />
+
       {s ? (
-        <div className="mt-6 grid gap-4 sm:grid-cols-3">
+        <div data-tur="ceni-sredna" className="mt-6 grid gap-4 sm:grid-cols-3">
           <Karta
             tamna
             etiket="Средна цена на кв.м"
