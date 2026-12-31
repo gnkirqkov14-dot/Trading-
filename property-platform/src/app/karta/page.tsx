@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { danniZaPublichnataKarta } from "@/lib/admin-karta";
+import { danniZaPublichnataKarta, tarsyatZaKartata } from "@/lib/admin-karta";
 import { AdminKarta } from "@/components/admin-karta/karta";
 import { Tur } from "@/components/tur";
 
@@ -41,10 +41,15 @@ export default async function KartaPage() {
     );
   }
 
-  const danni = await danniZaPublichnataKarta();
+  const [danni, tarsyat] = await Promise.all([danniZaPublichnataKarta(), tarsyatZaKartata()]);
   return (
     <>
-      <AdminKarta danni={danni} kluch={process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? null} admin={false} />
+      <AdminKarta
+        danni={danni}
+        kluch={process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? null}
+        admin={false}
+        tarsyat={tarsyat}
+      />
       <Tur id="karta" />
     </>
   );
