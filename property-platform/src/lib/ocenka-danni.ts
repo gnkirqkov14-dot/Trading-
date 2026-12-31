@@ -3,6 +3,7 @@ import { unstable_cache } from "next/cache";
 import { createClient } from "@supabase/supabase-js";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Database } from "@/lib/types/database";
+import type { ListingCardData } from "@/components/listing-card";
 import { godenZaCena } from "@/lib/ceni-smetki";
 import { eVidZaOcenka, priznaciOtOpisanie, type OcenkaRed } from "@/lib/ocenka";
 
@@ -106,8 +107,19 @@ export const getGradoveZaOcenka = unstable_cache(zaredi, ["ocenka-gradove"], {
   tags: ["ceni-kvm"],
 });
 
-type SurovRed = Omit<OcenkaRed, "konstrukciya" | "novoObzavezhdane" | "remont"> & {
+type SurovRed = Omit<OcenkaRed, "konstrukciya" | "novoObzavezhdane" | "remont" | "posleden"> & {
   description?: string | null;
+  lat?: number | null;
+  lng?: number | null;
+};
+
+/** Средните координати на обявите в квартала (за съседните квартали). */
+export type CentarNaKvartal = { lat: number; lng: number };
+
+export type OcenkaDanni = {
+  redove: OcenkaRed[];
+  /** По id на квартал; само за квартали с поне 2 обяви с координати. */
+  centrove: Record<string, CentarNaKvartal>;
 };
 
 /**
@@ -118,15 +130,16 @@ type SurovRed = Omit<OcenkaRed, "konstrukciya" | "novoObzavezhdane" | "remont"> 
  * самият текст не влиза в кеша и не стига до браузъра. Без ключа
  * (локално) работим без тях.
  */
-async function zarediRedove(cityId: string): Promise<OcenkaRed[]> {
+async function zarediRedove(cityId: string): Promise<OcenkaDanni> {
   const admin = createAdminClient();
   const supabase = admin ?? anonKlient();
-  if (!supabase) return [];
+  if (!supabase) return { redove: [], centrove: {} };
   const koloni =
-    "type, property_type, price, area_sqm, rooms, neighborhood_id, floor, has_elevator, is_furnished, construction_stage" +
-    (admin ? ", description" : "");
+    "id, type, property_type, price, area_sqm, rooms, neighborhood_id, floor, has_elevator, is_furnished, construction_stage" +
+    (admin ? ", description, lat, lng" : "");
 
   const redove: OcenkaRed[] = [];
+  const suma = new Map<string, { lat: number; lng: number; n: number }>();
   for (let ot = 0; ; ot += OTKAS) {
     const { data, error } = await supabase
       .from("listings")
@@ -137,20 +150,60 @@ async function zarediRedove(cityId: string): Promise<OcenkaRed[]> {
       .range(ot, ot + OTKAS - 1);
     if (error) throw new Error(error.message);
     for (const r of (data ?? []) as unknown as SurovRed[]) {
+      const { description, lat, lng, ...ostanalo } = r;
+      // Координатите се събират за всички видове, но се пази само
+      // средното на квартала — точното място на обявата не влиза в кеша.
+      if (r.neighborhood_id && lat != null && lng != null) {
+        const c = suma.get(r.neighborhood_id) ?? { lat: 0, lng: 0, n: 0 };
+        c.lat += lat;
+        c.lng += lng;
+        c.n++;
+        suma.set(r.neighborhood_id, c);
+      }
       if (!eVidZaOcenka(r.property_type)) continue;
-      const { description, ...ostanalo } = r;
       redove.push({
         ...ostanalo,
         neighborhoods: null,
-        ...(admin ? priznaciOtOpisanie(description ?? null) : {}),
+        ...(admin ? priznaciOtOpisanie(description ?? null, r.floor) : {}),
       });
     }
     if ((data ?? []).length < OTKAS) break;
   }
-  return redove;
+  const centrove: Record<string, CentarNaKvartal> = {};
+  for (const [id, c] of suma) {
+    if (c.n >= 2) centrove[id] = { lat: c.lat / c.n, lng: c.lng / c.n };
+  }
+  return { redove, centrove };
 }
 
-export const getOcenkaRedove = unstable_cache(zarediRedove, ["ocenka-redove"], {
+export const getOcenkaRedove = unstable_cache(zarediRedove, ["ocenka-redove-v2"], {
+  revalidate: 6 * 60 * 60,
+  tags: ["ceni-kvm"],
+});
+
+const KARTICHKA =
+  "id, type, property_type, price, area_sqm, rooms, status, construction_stage, completion_year, title, cities(name), neighborhoods(name), listing_photos(url, position)";
+
+/**
+ * Картичките на най-подобните обяви под резултата. Само публичните
+ * полета (същите като в списъка с обяви), кеширани 6 часа по набора id.
+ */
+async function zarediKartichki(ids: string[]): Promise<ListingCardData[]> {
+  const supabase = anonKlient();
+  if (!supabase || ids.length === 0) return [];
+  const { data, error } = await supabase
+    .from("listings")
+    .select(KARTICHKA)
+    .in("id", ids)
+    .eq("status", "active");
+  if (error) throw new Error(error.message);
+  const poId = new Map(
+    ((data ?? []) as unknown as ListingCardData[]).map((l) => [l.id, l]),
+  );
+  return ids.map((id) => poId.get(id)).filter(Boolean) as ListingCardData[];
+}
+
+export const getKartichki = unstable_cache(zarediKartichki, ["ocenka-kartichki"], {
   revalidate: 6 * 60 * 60,
   tags: ["ceni-kvm"],
 });

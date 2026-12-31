@@ -3,7 +3,9 @@ import Link from "next/link";
 import { OcenkaForma } from "@/components/ocenka-forma";
 import { Tur } from "@/components/tur";
 import { PROPERTY_TYPE_LABELS } from "@/lib/listing-labels";
-import { getGradoveZaOcenka, getOcenkaRedove } from "@/lib/ocenka-danni";
+import { ListingCard } from "@/components/listing-card";
+import { getGradoveZaOcenka, getKartichki, getOcenkaRedove } from "@/lib/ocenka-danni";
+import { sasedniKvartali } from "@/lib/sasedni-kvartali";
 import { statusNaPosetitelya } from "@/lib/status-abonat";
 import {
   eVidZaOcenka,
@@ -47,6 +49,7 @@ function daNe(stoynost: string | undefined) {
 function procheti(p: Params): Priznaci {
   return {
     etazh: ednoOt<Etazh>(p.etazh, ["parter", "parvi", "sreden", "visok"]),
+    posleden: daNe(p.posleden),
     asansyor: daNe(p.asansyor),
     obzavezhdane: ednoOt<Obzavezhdane>(p.obzavezhdane, ["ne", "staro", "novo"]),
     etap: ednoOt<Etap>(p.etap, ["stroezh", "akt14", "akt16", "stara"]),
@@ -73,12 +76,17 @@ const MNOZHESTVENO: Record<VidZaOcenka, string> = {
   garage: "гаражи",
 };
 
-const NIVO_TEKST: Record<NivoOcenka, (kv: string | null, grad: string) => string> = {
-  "kvartal-plosht": (kv) => `в кв. ${kv} с близка площ`,
-  kvartal: (kv) => `в кв. ${kv}`,
-  "grad-plosht": (_kv, grad) => `в ${grad} с близка площ`,
-  grad: (_kv, grad) => `в ${grad}`,
-};
+/** „в кв. А и Б“ / „в кв. А, Б и В“. */
+function kvartaliTekst(imena: string[]) {
+  if (imena.length <= 1) return `в кв. ${imena[0] ?? ""}`;
+  return `в кв. ${imena.slice(0, -1).join(", ")} и ${imena[imena.length - 1]}`;
+}
+
+function nivoTekst(nivo: NivoOcenka, imena: string[], grad: string) {
+  const plosht = nivo.endsWith("plosht") ? " с близка площ" : "";
+  if (nivo.startsWith("grad")) return `в ${grad}${plosht}`;
+  return `${kvartaliTekst(imena)}${plosht}`;
+}
 
 export default async function OcenkaPage({
   searchParams,
@@ -101,17 +109,32 @@ export default async function OcenkaPage({
 
   let rezultat: OcenkaRezultat | null = null;
   if (pitane && grad) {
-    const redove = await getOcenkaRedove(grad.id).catch(() => null);
-    if (redove) {
-      rezultat = ocenka(redove, {
+    const danni = await getOcenkaRedove(grad.id).catch(() => null);
+    if (danni) {
+      const sasedi = kvartal
+        ? sasedniKvartali(
+            grad.ime,
+            kvartal.id,
+            grad.kvartali.map((k) => ({ ...k, ...danni.centrove[k.id] })),
+          )
+        : [];
+      rezultat = ocenka(danni.redove, {
         sdelka,
         vid,
         plosht,
         kvartalId: kvartal?.id ?? null,
+        sasedi,
         priznaci: procheti(p),
       });
     }
   }
+  const kartichki = rezultat
+    ? await getKartichki(rezultat.sravnimi).catch(() => [])
+    : [];
+  const imeNaKvartal = new Map((grad?.kvartali ?? []).map((k) => [k.id, k.ime]));
+  const imenaKvartali = (rezultat?.kvartali ?? [])
+    .map((id) => imeNaKvartal.get(id))
+    .filter(Boolean) as string[];
 
   const imeVid: string = MNOZHESTVENO[vid];
   const kade = grad ? (kvartal ? `кв. ${kvartal.ime}, ${grad.ime}` : grad.ime) : "";
@@ -122,7 +145,7 @@ export default async function OcenkaPage({
         type: sdelka,
         propertyType: vid,
         city: grad.id,
-        ...(kvartal && rezultat?.nivo.startsWith("kvartal")
+        ...(kvartal && rezultat && !rezultat.nivo.startsWith("grad")
           ? { neighborhood: kvartal.id }
           : {}),
         ...(rezultat?.nivo.endsWith("plosht")
@@ -160,6 +183,7 @@ export default async function OcenkaPage({
               plosht: plosht > 0 ? String(plosht) : "",
               priznaci: {
                 etazh: p.etazh,
+                posleden: p.posleden,
                 asansyor: p.asansyor,
                 obzavezhdane: p.obzavezhdane,
                 etap: p.etap,
@@ -200,14 +224,20 @@ export default async function OcenkaPage({
               <p className="mt-3 text-sm text-slate-600">
                 Сметнато от {rezultat.broy} обяви за {imeVid}{" "}
                 {sdelka === "sale" ? "за продажба" : "под наем"}{" "}
-                {NIVO_TEKST[rezultat.nivo](kvartal?.ime ?? null, grad.ime)}.{" "}
-                <Link
-                  href={podobni}
-                  className="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900"
-                >
-                  Виж обявите
-                </Link>
+                {nivoTekst(rezultat.nivo, imenaKvartali, grad.ime)}.
               </p>
+              {kvartal && rezultat.nivo.startsWith("sasedi") && (
+                <p className="mt-1 text-sm text-slate-500">
+                  В кв. {kvartal.ime} няма достатъчно подобни обяви, затова
+                  гледаме и най-близките квартали.
+                </p>
+              )}
+              {kvartal && rezultat.nivo.startsWith("grad") && (
+                <p className="mt-1 text-sm text-amber-700">
+                  В кв. {kvartal.ime} и съседните няма достатъчно подобни
+                  обяви, затова сравняваме с целия град. Оценката е по-груба.
+                </p>
+              )}
 
               {rezultat.popravki.length > 0 && (
                 <div className="mt-4 text-sm text-slate-600">
@@ -228,6 +258,29 @@ export default async function OcenkaPage({
                       </li>
                     ))}
                   </ul>
+                </div>
+              )}
+
+              {kartichki.length > 0 && (
+                <div className="mt-6">
+                  <p className="font-semibold text-slate-800">
+                    Най-подобните обяви
+                  </p>
+                  <p className="mt-0.5 text-sm text-slate-500">
+                    Първо от същия квартал, после от съседните, с най-близка
+                    площ и описание.
+                  </p>
+                  <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                    {kartichki.map((l) => (
+                      <ListingCard key={l.id} listing={l} />
+                    ))}
+                  </div>
+                  <Link
+                    href={podobni}
+                    className="mt-3 inline-block text-sm font-medium text-brand-700 underline underline-offset-2 hover:text-brand-900"
+                  >
+                    Виж още обяви {kvartal && !rezultat.nivo.startsWith("grad") ? `в кв. ${kvartal.ime}` : `в ${grad.ime}`}
+                  </Link>
                 </div>
               )}
 
@@ -287,14 +340,14 @@ export default async function OcenkaPage({
         <h2 className="text-xl font-semibold text-slate-900">Как смятаме</h2>
         <p>
           Взимаме цената на квадратен метър на активните обяви от същия вид в
-          твоя квартал с близка площ. Ако такива са малко, гледаме целия
-          квартал, после целия град. От тях взимаме средната стойност
+          твоя квартал с близка площ. Ако такива са малко, добавяме първо 1–2
+          съседни квартала, после още два, и чак накрая целия град. От тях взимаме средната стойност
           (медианата, тя не се влияе от една прекалено скъпа или евтина обява)
           и я умножаваме по площта на твоя имот.
         </p>
         <p>
           После поправяме цената за това, по което твоят имот се различава от
-          тях: етаж, асансьор, обзавеждане, нова или стара сграда, тухла или
+          тях: етаж, последен етаж, асансьор, обзавеждане, нова или стара сграда, тухла или
           панел, ремонт. Колко тежи всяко нещо сме измерили на обявите в
           сайта. Пример: при продажба партерът е средно с около 7% по-евтин, а
           сграда с акт 16 е с около 8% по-скъпа.

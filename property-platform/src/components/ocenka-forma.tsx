@@ -202,6 +202,13 @@ const VAPROS_TEKST: Record<
       ["visok", "8-ми и нагоре"],
     ],
   },
+  posleden: {
+    etiket: "Последен етаж",
+    opcii: [
+      ["da", "Да"],
+      ["ne", "Не"],
+    ],
+  },
   asansyor: {
     etiket: "Асансьор",
     opcii: [

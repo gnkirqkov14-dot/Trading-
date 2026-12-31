@@ -11,8 +11,9 @@ import type { ListingDealType, PropertyType } from "@/lib/types/database";
  *
  * Как смятаме:
  * 1. Сравними обяви от същия вид и сделка — първо в квартала с близка площ
- *    (0,7–1,4 пъти), после целия квартал, после града с близка площ, после
- *    целия град. Първата група с достатъчно обяви печели.
+ *    (0,7–1,4 пъти), после целия квартал, после квартала + 2 съседни
+ *    (`sasedni-kvartali.ts`), после + 4 съседни, и чак накрая града.
+ *    Първата група с достатъчно обяви печели.
  * 2. Медианата на цената на кв.м в групата × площта.
  * 3. Поправка за това, по което имотът се различава от сравнимите: етаж,
  *    асансьор, обзавеждане, етап на строителството, тухла/панел, ремонт.
@@ -30,6 +31,7 @@ import type { ListingDealType, PropertyType } from "@/lib/types/database";
 
 /** Леките редове + признаците, по които правим поправката. */
 export type OcenkaRed = CeniRed & {
+  id?: string;
   floor?: number | null;
   has_elevator?: boolean | null;
   is_furnished?: boolean | null;
@@ -38,16 +40,25 @@ export type OcenkaRed = CeniRed & {
   konstrukciya?: Konstrukciya | null;
   novoObzavezhdane?: boolean;
   remont?: boolean;
+  posleden?: boolean;
 };
 
 export type Konstrukciya = "tuhla" | "panel" | "epk";
 
 /**
- * Признаците от описанието: тухла/панел/ЕПК, ново обзавеждане, ремонт.
+ * Признаците от описанието: тухла/панел/ЕПК, ново обзавеждане, ремонт,
+ * последен етаж („последен етаж“ или „етаж 5 от 5“, „5/5 ет.“).
  * Същите изрази, с които са мерени коефициентите в `ocenka.ts`.
  */
-export function priznaciOtOpisanie(opisanie: string | null) {
+export function priznaciOtOpisanie(opisanie: string | null, etazh?: number | null) {
   const t = opisanie ?? "";
+  let posleden = /последен\s+(жилищен\s+)?етаж/i.test(t);
+  if (!posleden && etazh != null && etazh >= 2) {
+    const f = String(etazh);
+    posleden =
+      new RegExp(`етаж\\D{0,12}${f}\\s*(от|/)\\s*${f}(\\D|$)`, "i").test(t) ||
+      new RegExp(`(^|\\D)${f}\\s*/\\s*${f}\\s*ет`, "i").test(t);
+  }
   const konstrukciya: Konstrukciya | null = /епк|едроплощ/i.test(t)
     ? "epk"
     : /панел/i.test(t)
@@ -59,6 +70,7 @@ export function priznaciOtOpisanie(opisanie: string | null) {
     konstrukciya,
     novoObzavezhdane: /ново\s+обзаве|напълно\s+обзаведен|луксозно\s+обзаведен/i.test(t),
     remont: /след\s+ремонт|ремонтиран|основен ремонт/i.test(t),
+    posleden,
   };
 }
 
@@ -79,6 +91,7 @@ export function eVidZaOcenka(vid: string | undefined): vid is VidZaOcenka {
 
 export type Vapros =
   | "etazh"
+  | "posleden"
   | "asansyor"
   | "obzavezhdane"
   | "etap"
@@ -87,7 +100,7 @@ export type Vapros =
 
 /** Кои въпроси задаваме за всеки вид (останалите полета се крият). */
 export const VAPROSI: Record<VidZaOcenka, readonly Vapros[]> = {
-  apartment: ["etazh", "asansyor", "obzavezhdane", "etap", "konstrukciya", "remont"],
+  apartment: ["etazh", "posleden", "asansyor", "obzavezhdane", "etap", "konstrukciya", "remont"],
   house: ["obzavezhdane", "etap", "remont"],
   office: ["etazh", "obzavezhdane", "etap"],
   shop: ["etazh", "etap"],
@@ -110,7 +123,13 @@ const SHIRINA: Record<VidZaOcenka, number> = {
 const MIN_S_PLOSHT = 6;
 const MIN_BEZ_PLOSHT = 5;
 
-export type NivoOcenka = "kvartal-plosht" | "kvartal" | "grad-plosht" | "grad";
+export type NivoOcenka =
+  | "kvartal-plosht"
+  | "kvartal"
+  | "sasedi-plosht"
+  | "sasedi"
+  | "grad-plosht"
+  | "grad";
 
 export type Etazh = "parter" | "parvi" | "sreden" | "visok";
 export type Obzavezhdane = "ne" | "staro" | "novo";
@@ -119,6 +138,8 @@ export type Etap = "stroezh" | "akt14" | "akt16" | "stara";
 /** Какво казва човекът за своя имот. Празно = „не знам“, без поправка. */
 export type Priznaci = {
   etazh?: Etazh;
+  /** Последен етаж (отделно от етажа: може и 3-и от 3). */
+  posleden?: boolean;
   asansyor?: boolean;
   obzavezhdane?: Obzavezhdane;
   etap?: Etap;
@@ -131,6 +152,8 @@ export type OcenkaVhod = {
   vid: VidZaOcenka;
   plosht: number;
   kvartalId: string | null;
+  /** Съседните квартали, от най-близкия (`sasedni-kvartali.ts`). */
+  sasedi?: string[];
   priznaci?: Priznaci;
 };
 
@@ -143,6 +166,10 @@ export type OcenkaRezultat = {
   naKvm: number;
   broy: number;
   nivo: NivoOcenka;
+  /** Кварталите, от които са сравнимите (без града); първият е твоят. */
+  kvartali: string[];
+  /** Id-тата на най-подобните обяви, от най-близката (до 6). */
+  sravnimi: string[];
   /** Поправките за посоченото от човека (≠ 0%), за да ги покажем. */
   popravki: Popravka[];
 };
@@ -156,6 +183,8 @@ const KOEF: Record<ListingDealType, Record<string, number>> = {
     "etazh:parter": -0.07,
     "etazh:parvi": -0.02,
     "etazh:visok": 0.03,
+    // ~50 обяви с „последен етаж“ в описанието: около −3…−5% спрямо квартала.
+    posleden: -0.04,
     "bez-asansyor": -0.03,
     "obzav:ne": -0.1,
     "obzav:novo": 0.1,
@@ -184,6 +213,7 @@ const ETIKET: Record<string, string> = {
   "etazh:parter": "партер",
   "etazh:parvi": "първи етаж",
   "etazh:visok": "висок етаж",
+  posleden: "последен етаж",
   "bez-asansyor": "без асансьор",
   "obzav:ne": "необзаведен",
   "obzav:novo": "ново обзавеждане",
@@ -205,6 +235,7 @@ export function klyuchoveNaRed(r: OcenkaRed): string[] {
     else if (f === 1) k.push("etazh:parvi");
     else if (f >= 8) k.push("etazh:visok");
   }
+  if (r.posleden) k.push("posleden");
   if (r.has_elevator === false && f != null && f >= 4) k.push("bez-asansyor");
   if (r.is_furnished === false) k.push("obzav:ne");
   else if (r.novoObzavezhdane) k.push("obzav:novo");
@@ -219,6 +250,7 @@ export function klyuchoveNaRed(r: OcenkaRed): string[] {
 /** Към кой въпрос принадлежи всеки ключ от KOEF. */
 function vaprosNaKlyuch(k: string): Vapros {
   if (k.startsWith("etazh:")) return "etazh";
+  if (k === "posleden") return "posleden";
   if (k === "bez-asansyor") return "asansyor";
   if (k.startsWith("obzav:")) return "obzavezhdane";
   if (k.startsWith("etap:")) return "etap";
@@ -238,6 +270,10 @@ function vhodKlyuchove(p: Priznaci, vaprosi: readonly Vapros[]) {
   if (pita("etazh") && p.etazh) {
     otgovoreni.add("etazh");
     if (p.etazh !== "sreden") k.add(`etazh:${p.etazh}`);
+  }
+  if (pita("posleden") && p.posleden !== undefined) {
+    otgovoreni.add("posleden");
+    if (p.posleden) k.add("posleden");
   }
   // Асансьорът има значение само над третия етаж.
   if (pita("asansyor") && p.asansyor !== undefined && (p.etazh === "sreden" || p.etazh === "visok")) {
@@ -292,24 +328,34 @@ export function ocenka(
   const grad = redove.filter(
     (r) => r.type === sdelka && r.property_type === vid && godenZaCena(r),
   );
-  const kvartal = kvartalId
-    ? grad.filter((r) => r.neighborhood_id === kvartalId)
-    : [];
   const blizka = (rs: OcenkaRed[]) =>
     rs.filter((r) => {
       const k = r.area_sqm / plosht;
       return k >= 0.7 && k <= 1.4;
     });
+  const vKvartalite = (ids: string[]) =>
+    grad.filter((r) => r.neighborhood_id != null && ids.includes(r.neighborhood_id));
 
-  const grupi: [NivoOcenka, OcenkaRed[], number][] = [
-    ["kvartal-plosht", blizka(kvartal), MIN_S_PLOSHT],
-    ["kvartal", kvartal, MIN_BEZ_PLOSHT],
-    ["grad-plosht", blizka(grad), MIN_S_PLOSHT],
-    ["grad", grad, MIN_BEZ_PLOSHT],
-  ];
+  // Разширяваме постепенно: кварталът, после + 2 съседни, после + 4,
+  // и чак накрая целият град.
+  const sasedi = (vhod.sasedi ?? []).filter((id) => id !== kvartalId);
+  const krugove: string[][] = kvartalId
+    ? [[kvartalId], [kvartalId, ...sasedi.slice(0, 2)], [kvartalId, ...sasedi.slice(0, 4)]]
+    : [];
+  const grupi: [NivoOcenka, OcenkaRed[], number, string[]][] = [];
+  krugove.forEach((ids, i) => {
+    if (i > 0 && ids.length === krugove[i - 1].length) return;
+    const rs = vKvartalite(ids);
+    const ime: [NivoOcenka, NivoOcenka] =
+      i === 0 ? ["kvartal-plosht", "kvartal"] : ["sasedi-plosht", "sasedi"];
+    grupi.push([ime[0], blizka(rs), MIN_S_PLOSHT, ids]);
+    grupi.push([ime[1], rs, MIN_BEZ_PLOSHT, ids]);
+  });
+  grupi.push(["grad-plosht", blizka(grad), MIN_S_PLOSHT, []]);
+  grupi.push(["grad", grad, MIN_BEZ_PLOSHT, []]);
   const nameren = grupi.find(([, rs, min]) => rs.length >= min);
   if (!nameren) return null;
-  const [nivo, rs] = nameren;
+  const [nivo, rs, , kvartali] = nameren;
 
   const naKvmBaza = mediana(rs.map((r) => (r.price as number) / r.area_sqm));
 
@@ -341,7 +387,9 @@ export function ocenka(
   const naKvm = naKvmBaza * Math.exp(log);
 
   // Без квартал или без близки по площ обяви грешката е по-голяма.
-  const shirina = SHIRINA[vid] + (nivo === "kvartal-plosht" ? 0 : 0.05);
+  const shirina =
+    SHIRINA[vid] +
+    (nivo === "kvartal-plosht" ? 0 : nivo.startsWith("grad") ? 0.08 : 0.05);
   const cena = naKvm * plosht;
 
   return {
@@ -351,6 +399,46 @@ export function ocenka(
     naKvm,
     broy: rs.length,
     nivo,
+    kvartali,
+    sravnimi: naiPodobni(rs, vhod, kvartalId, sasedi, otgovoreni, moi),
     popravki: popravki.filter((p) => p.procent !== 0),
   };
+}
+
+/**
+ * Подрежда сравнимите от най-подобната: първо същият квартал, после
+ * съседните по ред, после площ и признаци (само питаните).
+ */
+function naiPodobni(
+  rs: OcenkaRed[],
+  vhod: OcenkaVhod,
+  kvartalId: string | null,
+  sasedi: string[],
+  otgovoreni: Set<Vapros>,
+  moi: Set<string>,
+  broy = 6,
+): string[] {
+  const rangKvartal = (id: string | null | undefined) => {
+    if (id && id === kvartalId) return 0;
+    const i = id ? sasedi.indexOf(id) : -1;
+    if (i >= 0 && i < 2) return 1;
+    if (i >= 0) return 2;
+    return 3;
+  };
+  const tochki = (r: OcenkaRed) => {
+    let t = rangKvartal(r.neighborhood_id) * 2;
+    t += Math.abs(Math.log(r.area_sqm / vhod.plosht)) * 4;
+    const negovi = new Set(klyuchoveNaRed(r));
+    for (const k of Object.keys(KOEF[vhod.sdelka])) {
+      if (!otgovoreni.has(vaprosNaKlyuch(k))) continue;
+      if (moi.has(k) !== negovi.has(k)) t += 0.3;
+    }
+    return t;
+  };
+  return rs
+    .filter((r) => r.id)
+    .map((r) => ({ id: r.id as string, t: tochki(r) }))
+    .sort((a, b) => a.t - b.t)
+    .slice(0, broy)
+    .map((x) => x.id);
 }
