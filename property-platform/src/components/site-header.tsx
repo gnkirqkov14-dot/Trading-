@@ -33,6 +33,8 @@ export async function SiteHeader() {
     // въпрос („кога е готово“ вместо „кога мога да го видя“).
     { href: "/listings?builder=1", label: "От инвеститор" },
     { href: "/karta", label: "Карта", novo: true },
+    // Обратната посока: купувачът казва какво търси, собственикът предлага.
+    { href: "/tarsya-imot", label: "Търся имот" },
   ];
 
   const accountLinks: NavLink[] = user

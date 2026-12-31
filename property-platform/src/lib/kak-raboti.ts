@@ -51,7 +51,7 @@ export const FUNKCII: Funkciya[] = [
     kratko:
       "Напиши какво търсиш и колко можеш да дадеш. Собственици с подходящ имот ти пишат сами.",
     href: "/tarsya-imot",
-    gotovo: false,
+    gotovo: true,
     samoRegistrirani: true,
     novo: true,
   },
