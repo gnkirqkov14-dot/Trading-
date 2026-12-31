@@ -292,6 +292,12 @@ export default async function AdminPage({
             Провери имот (тест)
           </Link>
           <Link
+            href="/dashboard/predlozheniya"
+            className="font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-900"
+          >
+            Предложения за цена
+          </Link>
+          <Link
             href="/admin/statistika"
             className="font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-900"
           >
