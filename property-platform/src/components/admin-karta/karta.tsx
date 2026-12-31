@@ -1020,6 +1020,28 @@ export function AdminKarta({
             <p className="mt-1 text-sm text-slate-600">{podskazka}</p>
           </div>
 
+          {/* Търся имот: купувачът казва какво търси, собствениците му пишат. */}
+          <section data-tur="karta-tarsya" className="rounded-2xl border-2 border-amber-400 bg-amber-50 p-4">
+            <p className="font-semibold text-brand-900">Не намираш точния имот?</p>
+            <p className="mt-1 text-sm text-slate-700">
+              Напиши какво търсиш и къде. Собствениците с такъв имот ще ти пишат през сайта.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <Link
+                href="/tarsya-imot/novo"
+                className="rounded-full bg-brand-900 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-700"
+              >
+                Търся имот
+              </Link>
+              <Link
+                href="/tarsya-imot"
+                className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-brand-900 hover:bg-slate-50"
+              >
+                Кой какво търси{tarsyatObshto > 0 ? ` (${broi(tarsyatObshto)})` : ""}
+              </Link>
+            </div>
+          </section>
+
           {/* Избран парцел */}
           {parcel && (
             <section className="rounded-2xl border-2 border-accent-500 bg-accent-50 p-4">
