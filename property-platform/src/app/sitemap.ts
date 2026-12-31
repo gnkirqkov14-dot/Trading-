@@ -48,6 +48,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.6,
     },
+    {
+      url: `${siteUrl}/ocenka-na-imot`,
+      changeFrequency: "weekly",
+      priority: 0.7,
+    },
     { url: `${siteUrl}/polezno`, changeFrequency: "weekly", priority: 0.7 },
     {
       url: `${siteUrl}/polezno/kalkulator`,
