@@ -85,6 +85,27 @@ export function parcelPoId(id: string) {
   return pitaiKadastara(p, `id=${encodeURIComponent(id)}`);
 }
 
+/** Очертание на сграда по идентификатор (ek.reg.imm.bld) от INSPIRE Building. */
+export async function sgradaPoId(id: string): Promise<GeoJSON.Geometry | null> {
+  const p = new URLSearchParams({
+    where: `id_localid='${id}'`,
+    outFields: "id_localid",
+    returnGeometry: "true",
+    outSR: "4326",
+    f: "geojson",
+  });
+  try {
+    const r = await fetch(`https://inspire.cadastre.bg/arcgis/rest/services/Building/MapServer/0/query?${p}`, {
+      signal: AbortSignal.timeout(12000),
+    });
+    if (!r.ok) return null;
+    const j = (await r.json()) as GeoJSON.FeatureCollection;
+    return j.features?.[0]?.geometry ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Център и граница на полигон (за приближаване и сметки). */
 // Дали точката е вътре в многоъгълника (лъч надясно, четен/нечетен брой пресичания).
 function vPrasten(t: { lat: number; lng: number }, r: number[][]) {

@@ -16,6 +16,7 @@ import {
   centarIGranici,
   kadastarZaParcel,
   parcelPoId,
+  sgradaPoId,
   sgradiVParcel,
   type KadastarDanni,
   type Obekt,
@@ -26,6 +27,7 @@ type Rezultat = {
   id: string;
   parcelId: string;
   geometry: GeoJSON.Geometry | null;
+  sgradaGeo: GeoJSON.Geometry | null;
   ploshtKadastar: number | null;
   kad: KadastarDanni | "nyama-zemlishte" | "nyama-imot";
   sgrada: Sgrada | null;
@@ -54,10 +56,12 @@ export function ProverkaImot({ kluch }: { kluch: string | null }) {
     try {
       const chasti = t.split(".");
       const parcelId = chasti.slice(0, 3).join(".");
-      const [fc, kad, sg] = await Promise.all([
+      const sgradaId = chasti.length >= 4 ? chasti.slice(0, 4).join(".") : null;
+      const [fc, kad, sg, sgradaGeo] = await Promise.all([
         parcelPoId(parcelId).catch(() => null),
         kadastarZaParcel(parcelId),
         sgradiVParcel(parcelId),
+        sgradaId ? sgradaPoId(sgradaId) : Promise.resolve(null),
       ]);
       const f = fc?.features?.[0];
       const sgradi = sg?.sgradi ?? [];
@@ -71,6 +75,7 @@ export function ProverkaImot({ kluch }: { kluch: string | null }) {
         id: t,
         parcelId,
         geometry: (f?.geometry as GeoJSON.Geometry) ?? null,
+        sgradaGeo,
         ploshtKadastar: (f?.properties as { areavalue?: number } | undefined)?.areavalue ?? null,
         kad,
         sgrada,
@@ -146,10 +151,19 @@ function Spravka({ rez, kluch }: { rez: Rezultat; kluch: string | null }) {
       </div>
 
       <div className="grid gap-0 md:grid-cols-2">
-        <MalkaKarta geometry={rez.geometry} kluch={kluch} />
+        <MalkaKarta geometry={rez.geometry} sgradaGeo={rez.sgradaGeo} kluch={kluch} />
         <div className="space-y-4 p-5 text-sm">
           <div>
-            <p className="font-semibold text-brand-900">Данни от кадастъра</p>
+            <p className="font-semibold text-brand-900">
+              {rez.obekt ? "Самостоятелен обект (апартамент)" : "Данни от кадастъра"}
+            </p>
+            {rez.id.split(".").length === 5 && !rez.obekt && (
+              <p className="mt-1 rounded-lg bg-slate-100 px-3 py-2 text-xs text-slate-600">
+                {rez.sgradi.length
+                  ? "Не намерих този апартамент в данните за сградата. Показвам парцела, в който е."
+                  : "Данните за апартаментите в това място още не са заредени. Показвам парцела, в който е."}
+              </p>
+            )}
             {kad ? (
               <dl className="mt-2 grid grid-cols-[auto,1fr] gap-x-4 gap-y-1.5">
                 {rez.obekt ? (
@@ -228,7 +242,15 @@ function Red({ ime, st }: { ime: string; st: string }) {
   );
 }
 
-function MalkaKarta({ geometry, kluch }: { geometry: GeoJSON.Geometry | null; kluch: string | null }) {
+function MalkaKarta({
+  geometry,
+  sgradaGeo,
+  kluch,
+}: {
+  geometry: GeoJSON.Geometry | null;
+  sgradaGeo: GeoJSON.Geometry | null;
+  kluch: string | null;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [problem, setProblem] = useState(!kluch ? "Няма ключ за Google Maps." : null);
 
@@ -238,7 +260,7 @@ function MalkaKarta({ geometry, kluch }: { geometry: GeoJSON.Geometry | null; kl
     zarediGoogle(kluch)
       .then(() => {
         if (mahnato || !ref.current) return;
-        const g = centarIGranici(geometry);
+        const g = centarIGranici(sgradaGeo ?? geometry);
         const map = new google.maps.Map(ref.current, {
           center: g?.centar ?? { lat: 42.7, lng: 25.3 },
           zoom: 18,
@@ -247,15 +269,22 @@ function MalkaKarta({ geometry, kluch }: { geometry: GeoJSON.Geometry | null; kl
           zoomControl: true,
           gestureHandling: "cooperative",
         });
-        map.data.addGeoJson({ type: "Feature", properties: {}, geometry });
-        map.data.setStyle({ fillColor: "#22c55e", fillOpacity: 0.25, strokeColor: "#22c55e", strokeWeight: 3 });
+        map.data.addGeoJson({ type: "Feature", properties: { vid: "parcel" }, geometry });
+        if (sgradaGeo) map.data.addGeoJson({ type: "Feature", properties: { vid: "sgrada" }, geometry: sgradaGeo });
+        map.data.setStyle((f) =>
+          f.getProperty("vid") === "sgrada"
+            ? { fillColor: "#f59e0b", fillOpacity: 0.45, strokeColor: "#f59e0b", strokeWeight: 3, zIndex: 2 }
+            : sgradaGeo
+              ? { fillOpacity: 0, strokeColor: "#ffffff", strokeOpacity: 0.7, strokeWeight: 1.5, zIndex: 1 }
+              : { fillColor: "#22c55e", fillOpacity: 0.25, strokeColor: "#22c55e", strokeWeight: 3 },
+        );
         if (g) map.fitBounds({ west: g.w, south: g.s, east: g.e, north: g.n }, 40);
       })
       .catch(() => setProblem("Картата не се зареди."));
     return () => {
       mahnato = true;
     };
-  }, [geometry, kluch]);
+  }, [geometry, sgradaGeo, kluch]);
 
   if (!geometry || problem) {
     return (
