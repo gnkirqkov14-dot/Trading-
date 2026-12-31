@@ -20,6 +20,7 @@ import {
   prodazhba,
   razlika,
 } from "../../ui";
+import { Podskazka } from "@/components/podskazka";
 
 type Props = { params: Promise<{ city: string; kvartal: string }> };
 
@@ -89,6 +90,8 @@ export default async function CeniKvartalPage({ params }: Props) {
         {mesec(ceni.smetnato)}. Сметнато от обявите в imotpoint.com,
         публикувани директно от собственици и строители.
       </p>
+
+      <Podskazka id="ceni" className="mt-5" />
 
       {s ? (
         <div className="mt-6 grid gap-4 sm:grid-cols-3">

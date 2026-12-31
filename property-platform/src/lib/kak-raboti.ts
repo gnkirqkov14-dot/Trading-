@@ -59,8 +59,8 @@ export const FUNKCII: Funkciya[] = [
     zaglavie: "Цени по квартали",
     kratko:
       "Средната цена на квадратен метър в твоя град и квартал, по истинските обяви в сайта.",
-    href: "/ceni/sofia",
-    gotovo: false,
+    href: "/ceni/plovdiv",
+    gotovo: true,
     novo: true,
   },
   {
@@ -68,7 +68,7 @@ export const FUNKCII: Funkciya[] = [
     zaglavie: "Колко струва моят имот?",
     kratko:
       "Кажи къде е и колко е голям имотът ти и виж за колко се продават подобни около него.",
-    href: "/kolko-struva",
+    href: "/ocenka-na-imot",
     gotovo: false,
     novo: true,
   },
