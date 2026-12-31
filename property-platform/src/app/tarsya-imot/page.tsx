@@ -13,12 +13,12 @@ import {
 import type { ListingDealType, PropertyType } from "@/lib/types/database";
 
 export const metadata: Metadata = {
-  title: "Търся имот — купувачи и наематели, които търсят",
+  title: "Търся имот — кой какво търси",
   description:
     "Хора, които търсят имот в твоя квартал. Ако имаш такъв имот, предложи им го директно, без посредник.",
 };
 
-type SearchParams = { grad?: string; kvartal?: string; vid?: string; imot?: string };
+type SearchParams = { grad?: string; kvartal?: string; vid?: string; imot?: string; stai?: string };
 
 const UUID = /^[0-9a-f-]{36}$/i;
 
@@ -29,28 +29,35 @@ export default async function TarsyaImotPage({
 }) {
   const sp = await searchParams;
   const grad = sp.grad && UUID.test(sp.grad) ? sp.grad : null;
-  const kvartal = sp.kvartal && UUID.test(sp.kvartal) ? sp.kvartal : null;
+  const kvartalParam = sp.kvartal && UUID.test(sp.kvartal) ? sp.kvartal : null;
   const vid: ListingDealType | null =
     sp.vid === "sale" || sp.vid === "rent" ? sp.vid : null;
   const imot = VIDOVE_ZA_TARSENE.includes(sp.imot as PropertyType)
     ? (sp.imot as PropertyType)
     : null;
+  // Колко стаи има имотът на продавача: показваме търсенията, на които
+  // той пасва (искат поне толкова стаи или не са казали).
+  const staiN = Number(sp.stai);
+  const stai = Number.isInteger(staiN) && staiN >= 1 && staiN <= 6 ? staiN : null;
 
   const { user } = await statusNaPosetitelya();
   const supabase = await createClient();
 
-  const [{ data: broyki }, spisak] = await Promise.all([
-    supabase.rpc("tarseniya_po_kvartali", { p_city: null }),
-    user
-      ? supabase.rpc("tarseniya_spisak", {
-          p_city: grad,
-          p_kvartal: kvartal,
-          p_vid_sdelka: vid,
-          p_vid_imot: imot,
-          p_limit: 60,
-        })
-      : Promise.resolve({ data: null }),
-  ]);
+  const { data: broyki } = await supabase.rpc("tarseniya_po_kvartali", { p_city: null });
+  // Квартал от друг град (сменен град във формата) не важи.
+  const kvartal =
+    kvartalParam && (broyki ?? []).some((r) => r.kvartal_id === kvartalParam && r.city_id === grad)
+      ? kvartalParam
+      : null;
+  const spisak = user
+    ? await supabase.rpc("tarseniya_spisak", {
+        p_city: grad,
+        p_kvartal: kvartal,
+        p_vid_sdelka: vid,
+        p_vid_imot: imot,
+        p_limit: 200,
+      })
+    : { data: null };
 
   const redove = broyki ?? [];
   // Градовете с търсения (за падащото меню) и общия брой.
@@ -63,11 +70,21 @@ export default async function TarsyaImotPage({
   const kvartaliNaGrada = redove.filter(
     (r) => r.kvartal_id && (!grad || r.city_id === grad),
   );
-  const tarseniya = (spisak.data ?? []) as TarseneKarta[];
+  const tarseniya = ((spisak.data ?? []) as TarseneKarta[]).filter(
+    (t) => stai === null || t.stai_ot == null || t.stai_ot <= stai,
+  );
+  const filtar = !!(grad || kvartal || vid || imot || stai);
 
   function link(p: Partial<SearchParams>) {
     const q = new URLSearchParams();
-    const all = { grad: grad ?? undefined, kvartal: kvartal ?? undefined, vid: vid ?? undefined, imot: imot ?? undefined, ...p };
+    const all = {
+      grad: grad ?? undefined,
+      kvartal: kvartal ?? undefined,
+      vid: vid ?? undefined,
+      imot: imot ?? undefined,
+      stai: stai ? String(stai) : undefined,
+      ...p,
+    };
     for (const [k, v] of Object.entries(all)) if (v) q.set(k, v);
     const s = q.toString();
     return s ? `/tarsya-imot?${s}` : "/tarsya-imot";
@@ -78,7 +95,7 @@ export default async function TarsyaImotPage({
       <Tur id="tarsya-imot" />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl">
-          <h1 className="text-3xl font-bold text-slate-900">Търся имот</h1>
+          <h1 className="text-3xl font-bold text-slate-900">Търся имот: кой какво търси</h1>
           <p className="mt-2 text-slate-600">
             Хора, които търсят да купят или наемат имот. Ако имаш точно такъв,
             предложи им го директно. Без посредник, без комисионна.
@@ -182,10 +199,34 @@ export default async function TarsyaImotPage({
                 ))}
               </select>
             </label>
+            {grad && kvartaliNaGrada.length > 0 && (
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="font-medium text-slate-600">Квартал</span>
+                <select name="kvartal" defaultValue={kvartal ?? ""} className="rounded-lg border border-slate-300 px-3 py-2">
+                  <option value="">Всички квартали</option>
+                  {kvartaliNaGrada.map((r) => (
+                    <option key={r.kvartal_id} value={r.kvartal_id!}>
+                      {r.kvartal} ({Number(r.broy)})
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            <label className="flex flex-col gap-1 text-sm">
+              <span className="font-medium text-slate-600">Моят имот има</span>
+              <select name="stai" defaultValue={stai ? String(stai) : ""} className="rounded-lg border border-slate-300 px-3 py-2">
+                <option value="">Без значение</option>
+                <option value="1">1 стая</option>
+                <option value="2">2 стаи (двустаен)</option>
+                <option value="3">3 стаи (тристаен)</option>
+                <option value="4">4 стаи (четиристаен)</option>
+                <option value="5">5 и повече стаи</option>
+              </select>
+            </label>
             <button className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-700">
               Покажи
             </button>
-            {(grad || kvartal || vid || imot) && (
+            {filtar && (
               <Link href="/tarsya-imot" className="px-2 py-2 text-sm text-slate-500 hover:underline">
                 Изчисти
               </Link>
@@ -195,8 +236,15 @@ export default async function TarsyaImotPage({
             </Link>
           </form>
 
+          <p className="mt-6 text-lg font-semibold text-slate-900">
+            {tarseniya.length === 0
+              ? filtar
+                ? "Няма търсения по тези филтри."
+                : "Още няма търсения."
+              : `${tarseniya.length} ${tarseniya.length === 1 ? "търсене" : "търсения"}${filtar ? " по тези филтри" : ""}`}
+          </p>
           {tarseniya.length === 0 ? (
-            <p className="mt-8 rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500">
+            <p className="mt-4 rounded-2xl border border-dashed border-slate-300 p-10 text-center text-slate-500">
               Още няма търсения тук. Ако ти търсиш имот, публикувай какво
               търсиш и собствениците ще ти пишат.
             </p>
