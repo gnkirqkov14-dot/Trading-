@@ -195,12 +195,20 @@ export default async function ListingsPage({
             </p>
           )}
         </div>
-        <Link
-          href="/dashboard/listings/new"
-          className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700"
-        >
-          Публикувай обява
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/karta"
+            className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-900 hover:bg-slate-50"
+          >
+            Виж на картата
+          </Link>
+          <Link
+            href="/dashboard/listings/new"
+            className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700"
+          >
+            Публикувай обява
+          </Link>
+        </div>
       </div>
 
       <div className="mb-8">

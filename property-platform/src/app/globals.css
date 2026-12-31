@@ -63,3 +63,66 @@ body {
   border: 3px solid #ffffff;
   box-shadow: 0 1px 6px rgba(15, 23, 42, 0.45);
 }
+
+/* Админската карта на имотите (components/admin-karta). Мехурчетата са
+   HTML върху Google Maps, затова стиловете са тук, а не в Tailwind класове
+   в JSX-а. Цветовете са от логото: brand-900 и accent-500. */
+.ak-bubble {
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 44px;
+  padding: 4px 10px 5px;
+  border-radius: 16px;
+  border: 2px solid #132f49;
+  background: #fff;
+  color: #132f49;
+  font: 700 15px/1.1 var(--font-sans-brand), system-ui, sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.25);
+  cursor: pointer;
+  transition: transform 0.12s, background 0.12s;
+}
+.ak-bubble small {
+  font-size: 11px;
+  font-weight: 500;
+  color: #475569;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ak-bubble:hover,
+.ak-bubble-on {
+  background: #2bb98c;
+  border-color: #1d9a73;
+  color: #fff;
+  transform: translate(-50%, -50%) scale(1.06);
+  z-index: 5;
+}
+.ak-bubble:hover small,
+.ak-bubble-on small {
+  color: #ecfaf4;
+}
+.ak-pin-wrap {
+  transform: translate(-50%, -50%);
+  padding: 6px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.ak-pin {
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #1a5180;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.4);
+}
+.ak-pin-s {
+  background: #2bb98c;
+}
+.ak-bubble-pr {
+  border-style: dashed;
+}

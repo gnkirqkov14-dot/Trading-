@@ -32,6 +32,7 @@ export async function SiteHeader() {
     // Обявите на строителите са собствен сегмент: друг купувач, друг
     // въпрос („кога е готово“ вместо „кога мога да го видя“).
     { href: "/listings?builder=1", label: "От инвеститор" },
+    { href: "/karta", label: "Карта" },
   ];
 
   const accountLinks: NavLink[] = user
