@@ -193,6 +193,12 @@ export default async function CityPage({
           </Link>
         )}
         <Link
+          href={`/ceni/${city.slug}`}
+          className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-900 hover:bg-slate-50"
+        >
+          Цени по квартали в {city.name}
+        </Link>
+        <Link
           href="/dashboard/listings/new"
           className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700"
         >
