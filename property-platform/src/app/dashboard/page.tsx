@@ -63,6 +63,12 @@ export default async function DashboardPage({
             >
               Настройки на профила
             </Link>
+            <Link
+              href="/dashboard/predlozheniya"
+              className="underline hover:text-slate-900"
+            >
+              Предложения за цена
+            </Link>
           </div>
         </div>
         <Link

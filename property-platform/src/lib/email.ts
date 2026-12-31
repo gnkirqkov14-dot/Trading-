@@ -331,3 +331,97 @@ export async function sendNovoPoTarsene(p: {
     throw new Error(`Resend error ${res.status}: ${await res.text()}`);
   }
 }
+
+const evro = (n: number) => `${n.toLocaleString("bg-BG")} €`;
+
+/**
+ * „Предложи цена“: писмо до собственика на обявата. По внесените обяви
+ * (водят се на админа) писмото отива при админа с име и телефон на
+ * купувача, за да предаде офертата на истинския собственик.
+ */
+export async function sendNovoPredlozhenie(p: {
+  doEmail: string | null;
+  doIme: string | null;
+  naAdmin: boolean;
+  zaglavie: string;
+  listingId: string;
+  cena: number;
+  iskanaCena: number | null;
+  zabelezhka: string | null;
+  kupuvachIme: string | null;
+  kupuvachTelefon: string | null;
+}) {
+  if (!process.env.RESEND_API_KEY) return;
+  const to = p.naAdmin ? ADMIN_EMAIL : p.doEmail;
+  if (!to) return;
+  const ime = p.doIme?.trim();
+  const sravnenie =
+    p.iskanaCena && p.iskanaCena > 0
+      ? ` (обявата е за ${evro(p.iskanaCena)})`
+      : "";
+  const belezhka = p.zabelezhka
+    ? `<p>Бележка от купувача: „${escapeHtml(p.zabelezhka)}“</p>`
+    : "";
+  const zaAdmina = p.naAdmin
+    ? `<p>Обявата е внесена. Купувач: <strong>${escapeHtml(p.kupuvachIme || "—")}</strong>, тел. <strong>${escapeHtml(p.kupuvachTelefon || "—")}</strong>. Предай предложението на собственика по телефона.</p>`
+    : "";
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: OT_IMOT_POINT,
+      to,
+      reply_to: SUPPORT_EMAIL,
+      subject: `Ново предложение: ${evro(p.cena)} за „${p.zaglavie.slice(0, 60)}“`,
+      html: `<p>${!p.naAdmin && ime ? `Здравей, ${escapeHtml(ime)}` : "Здравей"},</p>
+<p>Купувач предлага <strong>${evro(p.cena)}</strong>${sravnenie} за обявата „<a href="${SITE_URL}/listings/${p.listingId}">${escapeHtml(p.zaglavie)}</a>“.</p>
+${belezhka}${zaAdmina}
+<p><a href="${SITE_URL}/dashboard/predlozheniya">Виж предложението и отговори</a></p>
+<p>Екипът на IMOT POINT</p>`,
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Resend error ${res.status}: ${await res.text()}`);
+  }
+}
+
+/** Писмо до купувача, когато собственикът приеме или откаже. */
+export async function sendOtgovorNaPredlozhenie(p: {
+  email: string;
+  name: string | null;
+  prieto: boolean;
+  zaglavie: string;
+  listingId: string;
+  cena: number;
+}) {
+  if (!process.env.RESEND_API_KEY) return;
+  const ime = p.name?.trim();
+  const link = `${SITE_URL}/listings/${p.listingId}`;
+  const tekst = p.prieto
+    ? `Собственикът <strong>прие</strong> предложението ти от ${evro(p.cena)} за „${escapeHtml(p.zaglavie)}“. Свържи се с него от <a href="${link}">обявата</a>, за да се уговорите.`
+    : `Собственикът не прие предложението ти от ${evro(p.cena)} за „${escapeHtml(p.zaglavie)}“. Можеш да предложиш друга цена от <a href="${link}">обявата</a>.`;
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: OT_IMOT_POINT,
+      to: p.email,
+      reply_to: SUPPORT_EMAIL,
+      subject: p.prieto
+        ? "Предложението ти е прието в IMOT POINT"
+        : "Отговор на предложението ти в IMOT POINT",
+      html: `<p>${ime ? `Здравей, ${escapeHtml(ime)}` : "Здравей"},</p>
+<p>${tekst}</p>
+<p>Екипът на IMOT POINT</p>`,
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Resend error ${res.status}: ${await res.text()}`);
+  }
+}

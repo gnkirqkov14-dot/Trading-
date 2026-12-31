@@ -10,6 +10,7 @@ export type PropertyType =
   | "garage" | "parking_space" | "warehouse" | "industrial"
   | "room" | "auto_service" | "commercial_complex" | "salon";
 export type ListingStatus = "active" | "inactive" | "expired" | "archived";
+export type PredlozhenieStatus = "novo" | "prieto" | "otkazano" | "ottegleno";
 export type ConstructionStage =
   | "planned"
   | "building"
@@ -27,6 +28,21 @@ type Table<Row, Insert, Update = Partial<Insert>> = {
 export interface Database {
   public: {
     Tables: {
+      /** Виж 20261231164555_predlozheniya_cena.sql. Пише се само през RPC. */
+      predlozheniya_cena: Table<
+        {
+          id: string;
+          listing_id: string;
+          ot_user_id: string;
+          sobstvenik_id: string;
+          cena: number;
+          zabelezhka: string | null;
+          status: PredlozhenieStatus;
+          created_at: string;
+          otgovoreno_na: string | null;
+        },
+        never
+      >;
       tarseniya: Table<
         {
           id: string;
@@ -482,6 +498,44 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      predlozhi_cena: {
+        Args: { p_listing: string; p_cena: number; p_zabelezhka: string | null };
+        Returns: {
+          id: string;
+          sobstvenik: string;
+          na_admin: boolean;
+          nova: boolean;
+        };
+      };
+      otgovori_na_predlozhenie: {
+        Args: { p_id: string; p_deystvie: "prieto" | "otkazano" | "ottegleno" };
+        Returns: { ot: string; listing: string };
+      };
+      priema_predlozheniya: {
+        Args: { p_user: string };
+        Returns: boolean;
+      };
+      zadai_predlozheniya: {
+        Args: { p_vklyucheni: boolean };
+        Returns: boolean;
+      };
+      predlozheniya_za_men: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          listing_id: string;
+          zaglavie: string;
+          iskana_cena: number | null;
+          cena: number;
+          zabelezhka: string | null;
+          status: PredlozhenieStatus;
+          created_at: string;
+          ot_user_id: string;
+          ot_ime: string | null;
+          ot_telefon: string | null;
+          na_admin: boolean;
+        }[];
+      };
       zapazi_tarsene: {
         Args: {
           p_id: string | null;
