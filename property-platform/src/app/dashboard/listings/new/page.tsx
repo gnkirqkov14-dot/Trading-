@@ -3,6 +3,7 @@ import { getAuthedUser, getProfile } from "@/lib/supabase/dal";
 import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_LISTING_LIMIT, SUPPORT_EMAIL } from "@/lib/listing-labels";
 import { NewListingMode } from "@/components/new-listing-mode";
+import { Podskazka } from "@/components/podskazka";
 
 export const metadata: Metadata = { title: "Нова обява" };
 
@@ -31,6 +32,7 @@ export default async function NewListingPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 py-10">
       <h1 className="mb-6 text-2xl font-semibold">Нова обява</h1>
+      {!atLimit && <Podskazka id="nova-obyava" className="mb-6" />}
       {atLimit ? (
         <p className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-amber-800">
           Достигна лимита от {listingLimit} обяви за един акаунт (в момента

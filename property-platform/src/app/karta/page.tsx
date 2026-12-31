@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { danniZaPublichnataKarta } from "@/lib/admin-karta";
 import { AdminKarta } from "@/components/admin-karta/karta";
+import { Podskazka } from "@/components/podskazka";
 
 export const metadata: Metadata = {
   title: "Карта на имотите",
@@ -41,5 +42,11 @@ export default async function KartaPage() {
   }
 
   const danni = await danniZaPublichnataKarta();
-  return <AdminKarta danni={danni} kluch={process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? null} admin={false} />;
+  return (
+    <>
+      <AdminKarta danni={danni} kluch={process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY ?? null} admin={false} />
+      {/* Картата заема целия екран — подсказката плава отдолу. */}
+      <Podskazka id="karta" plavashta />
+    </>
+  );
 }

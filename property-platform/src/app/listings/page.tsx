@@ -8,6 +8,7 @@ import type {
   ListingDealType,
   PropertyType,
 } from "@/lib/types/database";
+import { Podskazka } from "@/components/podskazka";
 
 type SearchParams = {
   type?: string;
@@ -210,6 +211,8 @@ export default async function ListingsPage({
           </Link>
         </div>
       </div>
+
+      <Podskazka id="obyavi" className="mb-6" />
 
       <div className="mb-8">
         <ListingFilters

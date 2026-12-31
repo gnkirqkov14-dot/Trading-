@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ProverkaNaImot } from "@/components/proverka-na-imot";
 import { SEO_CITIES } from "@/lib/seo-cities";
 import type { Vid } from "@/lib/proverka-na-imot";
+import { Podskazka } from "@/components/podskazka";
 
 export const metadata: Metadata = {
   title: "Проверка на имот: документи преди покупка или наем",
@@ -35,6 +36,8 @@ export default async function ProverkaNaImotPage({
         поискаш, къде сам да провериш за тежести и как да намериш юрист близо
         до теб.
       </p>
+
+      <Podskazka id="proverka" className="mt-6 print:hidden" />
 
       <div className="mt-8">
         <ProverkaNaImot

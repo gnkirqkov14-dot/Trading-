@@ -112,6 +112,17 @@ export function GoalTiles() {
             </Link>
           ))}
         </div>
+
+        {/* Един тих ред за новодошлите — началото остава просто. */}
+        <p className="mt-4 text-sm text-slate-500">
+          Първи път тук?{" "}
+          <Link
+            href="/kak-raboti"
+            className="font-semibold text-brand-700 underline underline-offset-2 hover:text-brand-900"
+          >
+            Виж как работи сайтът
+          </Link>
+        </p>
       </div>
     </section>
   );

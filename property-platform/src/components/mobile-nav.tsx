@@ -4,7 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { signOut } from "@/lib/actions/auth";
 
-export type NavLink = { href: string; label: string };
+export type NavLink = {
+  href: string;
+  label: string;
+  /** Малък знак „Ново“ до името в телефонното меню. */
+  novo?: boolean;
+};
 
 /**
  * Менюто на телефон. На широк екран линковете стоят в хедъра и този
@@ -51,6 +56,11 @@ export function MobileNav({
                 className="rounded-xl px-4 py-3 font-semibold text-slate-700 transition hover:bg-slate-50"
               >
                 {link.label}
+                {link.novo && (
+                  <span className="ml-2 rounded-full bg-accent-100 px-2 py-0.5 align-middle text-[0.65rem] font-bold uppercase tracking-wide text-accent-800">
+                    Ново
+                  </span>
+                )}
               </Link>
             ))}
 
