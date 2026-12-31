@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { statusNaPosetitelya } from "@/lib/status-abonat";
 import { TarseneKartaView } from "@/components/tarsene-karta";
+import { Tur } from "@/components/tur";
 import { DEAL_TYPE_LABELS, PROPERTY_TYPE_LABELS } from "@/lib/listing-labels";
 import {
   tarsyatBroy,
@@ -74,6 +75,7 @@ export default async function TarsyaImotPage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
+      <Tur id="tarsya-imot" />
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="max-w-2xl">
           <h1 className="text-3xl font-bold text-slate-900">Търся имот</h1>
@@ -83,6 +85,7 @@ export default async function TarsyaImotPage({
           </p>
         </div>
         <Link
+          data-tur="tarsya-novo"
           href={user ? "/tarsya-imot/novo" : "/register?redirectTo=/tarsya-imot/novo"}
           className="shrink-0 self-start rounded-full bg-slate-900 px-5 py-3 font-bold text-white hover:bg-slate-700 sm:self-auto"
         >
