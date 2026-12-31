@@ -14,6 +14,8 @@ import {
   parceliVPravoagalnik,
   tokOkoloParcela,
   kadastarZaParcel,
+  sgradiVParcel,
+  type Sgrada,
   type KadastarDanni,
   tokVPravoagalnik,
   type TokBlizo,
@@ -79,7 +81,7 @@ function sredna(tochki: { lat: number; lng: number; w: number }[]) {
 
 let googleObeshtanie: Promise<void> | null = null;
 
-function zarediGoogle(kluch: string) {
+export function zarediGoogle(kluch: string) {
   if (googleObeshtanie) return googleObeshtanie;
   googleObeshtanie = new Promise<void>((resolve, reject) => {
     const w = window as unknown as Record<string, unknown>;
@@ -177,6 +179,9 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
   const [parcel, setParcel] = useState<Parcel | null>(null);
   const [tokOpit, setTokOpit] = useState(0);
   const [kadRez, setKadRez] = useState<{ id: string; r: KadastarDanni | "nyama-zemlishte" | "nyama-imot" } | null>(null);
+  const [sgRez, setSgRez] = useState<{ id: string; r: { sgradi: Sgrada[]; data: string } | null } | null>(null);
+  const sg = !parcel ? null : sgRez?.id === parcel.id ? sgRez.r : "zarezhda";
+  const [otvorenaSgrada, setOtvorenaSgrada] = useState<string | null>(null);
   const kad = !parcel ? null : kadRez?.id === parcel.id ? kadRez.r : "zarezhda";
   const [tokRez, setTokRez] = useState<{ id: string; r: TokBlizo | "greshka" } | null>(null);
   const tok: TokBlizo | "zarezhda" | "greshka" | null = !parcel
@@ -680,6 +685,11 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
     kadastarZaParcel(id).then((r) => {
       if (zhiv) setKadRez({ id, r });
     });
+    sgradiVParcel(id).then((r) => {
+      if (!zhiv) return;
+      setSgRez({ id, r });
+      setOtvorenaSgrada(r && r.sgradi.length === 1 ? r.sgradi[0].nomer : null);
+    });
     return () => {
       zhiv = false;
     };
@@ -938,6 +948,61 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
                   Отвори в КАИС
                 </a>
               </div>
+              {sg && typeof sg === "object" && sg.sgradi.length > 0 && (
+                <div className="mt-3 rounded-xl bg-white p-3 text-sm">
+                  <p className="font-semibold text-brand-900">
+                    Сгради в имота ({sg.sgradi.length})
+                  </p>
+                  <ul className="mt-1 space-y-2">
+                    {sg.sgradi.map((b) => (
+                      <li key={b.nomer} className="rounded-lg border border-slate-200">
+                        <button
+                          type="button"
+                          onClick={() => setOtvorenaSgrada(otvorenaSgrada === b.nomer ? null : b.nomer)}
+                          className="flex w-full items-start justify-between gap-2 px-2.5 py-2 text-left"
+                        >
+                          <span>
+                            <span className="block font-semibold tabular-nums text-brand-900">Сграда {b.nomer.split(".").pop()}</span>
+                            <span className="block text-xs text-slate-500">
+                              {[b.vid, b.etazhi ? `${b.etazhi} ет.` : "", b.plosht ? `${b.plosht.toLocaleString("bg-BG")} кв. м застроена` : ""].filter(Boolean).join(" · ")}
+                            </span>
+                          </span>
+                          {b.obekti.length > 0 && (
+                            <span className="shrink-0 rounded-full bg-accent-500/15 px-2 py-0.5 text-xs font-semibold text-accent-700">
+                              {b.obekti.length} обекта {otvorenaSgrada === b.nomer ? "▴" : "▾"}
+                            </span>
+                          )}
+                        </button>
+                        {otvorenaSgrada === b.nomer && b.obekti.length > 0 && (
+                          <div className="max-h-72 overflow-y-auto border-t border-slate-100">
+                            <table className="w-full text-xs">
+                              <thead className="sticky top-0 bg-slate-50 text-left text-slate-500">
+                                <tr>
+                                  <th className="px-2 py-1 font-medium">№</th>
+                                  <th className="px-2 py-1 font-medium">Вид</th>
+                                  <th className="px-2 py-1 font-medium">Ет.</th>
+                                  <th className="px-2 py-1 text-right font-medium">кв. м</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {b.obekti.map((o) => (
+                                  <tr key={o.nomer} className="border-t border-slate-100 align-top" title={[o.nomer, o.vhod ? `вход ${o.vhod}` : "", o.sobstvenost].filter(Boolean).join(" · ")}>
+                                    <td className="px-2 py-1 tabular-nums text-brand-900">{o.nomer.split(".").pop()}</td>
+                                    <td className="px-2 py-1 text-brand-900">{o.vid.replace(/^Самостоятелен обект в сграда за /, "").replace(/^Жилище, апартамент$/, "Апартамент")}</td>
+                                    <td className="px-2 py-1 tabular-nums">{o.etazh}</td>
+                                    <td className="px-2 py-1 text-right tabular-nums">{o.plosht ? o.plosht.toLocaleString("bg-BG") : ""}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 text-xs text-slate-500">Сгради и самостоятелни обекти по отворените данни на АГКК към {sg.data}. Без собственици.</p>
+                </div>
+              )}
               <div className="mt-3 rounded-xl bg-white p-3 text-sm">
                 <p className="font-semibold text-brand-900">Ток наблизо</p>
                 {tok === "zarezhda" && <p className="text-slate-500">Търся в OpenStreetMap… (понякога отнема до половин минута)</p>}

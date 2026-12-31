@@ -286,6 +286,12 @@ export default async function AdminPage({
             Карта
           </Link>
           <Link
+            href="/admin/proverka"
+            className="font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-900"
+          >
+            Провери имот (тест)
+          </Link>
+          <Link
             href="/admin/statistika"
             className="font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-900"
           >

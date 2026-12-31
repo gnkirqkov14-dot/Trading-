@@ -302,3 +302,56 @@ export async function kadastarZaParcel(id: string): Promise<KadastarDanni | "nya
     data: f.v,
   };
 }
+
+// Сгради и самостоятелни обекти (апартаменти, магазини, гаражи) в парцела.
+// Файлове /kadastar/obekti/<ЕКАТТЕ>/<район>.json, по един за кадастрален район.
+type ObektiFail = {
+  v: string;
+  s: { f: string[]; a: string[]; p: string[] };
+  d: Record<string, { b: [number, number, number, number, number][]; u: [number, string, number, number, string, string, string, number][] }>;
+};
+
+export type Obekt = { nomer: string; vid: string; plosht: number; etazh: string; vhod: string; sobstvenost: string };
+export type Sgrada = { nomer: string; vid: string; etazhi: number; broiObekti: number; plosht: number; obekti: Obekt[] };
+
+const obektiKesh = new Map<string, Promise<ObektiFail | null>>();
+
+export async function sgradiVParcel(id: string): Promise<{ sgradi: Sgrada[]; data: string } | null> {
+  const [ek, reg, imm] = id.split(".");
+  if (!ek || !reg || !imm) return null;
+  const k = `${ek}/${reg}`;
+  let p = obektiKesh.get(k);
+  if (!p) {
+    p = fetch(`/kadastar/obekti/${k}.json`)
+      .then((r) => (r.ok ? (r.json() as Promise<ObektiFail>) : null))
+      .catch(() => null);
+    obektiKesh.set(k, p);
+  }
+  const f = await p;
+  if (!f) {
+    obektiKesh.delete(k);
+    return null;
+  }
+  const z = f.d[imm];
+  if (!z) return { sgradi: [], data: f.v };
+  const ime = (arr: string[], i: number) => (arr[i] && arr[i] !== "Няма стойност" && arr[i] !== "Няма данни" ? arr[i] : "");
+  const sgradi: Sgrada[] = z.b.map((b) => ({
+    nomer: `${ek}.${reg}.${imm}.${b[0]}`,
+    vid: ime(f.s.f, b[1]),
+    etazhi: b[2],
+    broiObekti: b[3],
+    plosht: b[4],
+    obekti: [],
+  }));
+  for (const u of z.u) {
+    let s = sgradi.find((x) => x.nomer.endsWith(`.${u[0]}`));
+    if (!s) {
+      s = { nomer: `${ek}.${reg}.${imm}.${u[0]}`, vid: "", etazhi: 0, broiObekti: 0, plosht: 0, obekti: [] };
+      sgradi.push(s);
+    }
+    s.obekti.push({ nomer: `${s.nomer}.${u[1]}`, vid: ime(f.s.a, u[2]), plosht: u[3], etazh: u[4], vhod: u[5], sobstvenost: ime(f.s.p, u[7]) });
+  }
+  for (const s of sgradi) s.obekti.sort((a, b) => (parseInt(a.nomer.split(".").pop()!) || 0) - (parseInt(b.nomer.split(".").pop()!) || 0));
+  sgradi.sort((a, b) => (parseInt(a.nomer.split(".").pop()!) || 0) - (parseInt(b.nomer.split(".").pop()!) || 0));
+  return { sgradi, data: f.v };
+}
