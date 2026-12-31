@@ -71,6 +71,8 @@ export type CreateListingInput = {
   title: string;
   description: string | null;
   address: string;
+  /** Точка от кадастъра (средата на парцела), ако собственикът е дал идентификатор. */
+  tochka?: { lat: number; lng: number } | null;
   photoUrls: string[];
   videoUrl: string | null;
   /** Само за админ: обявата е на собственик, който е дал съгласие. */
@@ -159,6 +161,7 @@ export async function createListing(input: CreateListingInput) {
     title: cleanListingDescription(input.title).replace(/[<>]/g, ""),
     description: cleanListingDescription(input.description) || null,
     address: input.address.trim(),
+    ...tochkaVBalgariya(input.tochka),
     phone,
   });
 
@@ -246,10 +249,19 @@ export type UpdateListingInput = {
   title: string;
   description: string | null;
   address: string;
+  /** Нова точка от кадастъра; без нея старата точка остава. */
+  tochka?: { lat: number; lng: number } | null;
   videoUrl: string | null;
   keepPhotoUrls: string[];
   newPhotoUrls: string[];
 };
+
+/** Точката се приема само ако е в България; иначе обявата е без точка. */
+function tochkaVBalgariya(t: { lat: number; lng: number } | null | undefined) {
+  if (!t || !Number.isFinite(t.lat) || !Number.isFinite(t.lng)) return {};
+  if (t.lat < 41.2 || t.lat > 44.25 || t.lng < 22.3 || t.lng > 28.65) return {};
+  return { lat: t.lat, lng: t.lng };
+}
 
 /** Проверките, еднакви при създаване и при редакция на обява. */
 function proveriOsnovnite(
@@ -358,6 +370,7 @@ export async function updateListing(input: UpdateListingInput) {
       title: cleanListingDescription(input.title).replace(/[<>]/g, ""),
       description: cleanListingDescription(input.description) || null,
       address: input.address.trim(),
+      ...tochkaVBalgariya(input.tochka),
       phone,
     })
     .eq("id", input.id)
