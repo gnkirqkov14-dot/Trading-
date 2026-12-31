@@ -16,6 +16,7 @@ export default async function MoiTarseniyaPage() {
     .from("tarseniya")
     .select("id, vid_sdelka, vid_imot, status, izticha_na, created_at, cities(name)")
     .eq("user_id", user.id)
+    .neq("status", "iztrito")
     .order("created_at", { ascending: false });
 
   const redove = (data ?? []) as unknown as {

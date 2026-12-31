@@ -39,7 +39,7 @@ export interface Database {
           plosht_ot: number | null;
           stai_ot: number | null;
           iziskvaniya: string;
-          status: "aktivno" | "zatvoreno" | "skrito";
+          status: "aktivno" | "zatvoreno" | "skrito" | "iztrito";
           izticha_na: string;
           created_at: string;
           updated_at: string;

@@ -17,7 +17,8 @@
 -- 1) Търсенията ---------------------------------------------------------------
 create table if not exists public.tarseniya (
   id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references auth.users (id) on delete cascade,
+  -- Без външен ключ към auth.users: иначе изтриването на профил би спряло.
+  user_id uuid not null,
   vid_sdelka public.listing_deal_type not null,
   vid_imot public.property_type not null,
   city_id uuid not null references public.cities (id),
@@ -29,7 +30,7 @@ create table if not exists public.tarseniya (
   iziskvaniya text not null default ''
     check (char_length(iziskvaniya) <= 1500),
   status text not null default 'aktivno'
-    check (status in ('aktivno', 'zatvoreno', 'skrito')),
+    check (status in ('aktivno', 'zatvoreno', 'skrito', 'iztrito')),
   izticha_na timestamptz not null default now() + interval '60 days',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -45,23 +46,21 @@ create index if not exists tarseniya_city_idx
 
 alter table public.tarseniya enable row level security;
 
--- Всеки чете, пише и трие само своите. Чуждите се виждат само през
+-- Всеки чете само своите. Чуждите се виждат само през
 -- tarseniya_spisak()/tarsene(), които не връщат кой е купувачът.
-drop policy if exists "Своите търсения" on public.tarseniya;
 create policy "Своите търсения" on public.tarseniya
   for select to authenticated
   using (user_id = (select auth.uid()) or public.is_admin());
 
 -- Добавянето и промените са само през функциите по-долу (проверки, лимит).
-revoke insert, update, delete on public.tarseniya from anon, authenticated;
 grant select on public.tarseniya to authenticated;
 
 -- 2) Разговорите по търсене ---------------------------------------------------
 create table if not exists public.tarsene_saobshteniya (
   id uuid primary key default gen_random_uuid(),
-  tarsene_id uuid not null references public.tarseniya (id) on delete cascade,
-  from_user_id uuid not null references auth.users (id) on delete cascade,
-  to_user_id uuid not null references auth.users (id) on delete cascade,
+  tarsene_id uuid not null references public.tarseniya (id),
+  from_user_id uuid not null,
+  to_user_id uuid not null,
   content text not null check (char_length(content) between 1 and 2000),
   created_at timestamptz not null default now()
 );
@@ -75,13 +74,10 @@ create index if not exists tarsene_saobshteniya_to_idx
 
 alter table public.tarsene_saobshteniya enable row level security;
 
-drop policy if exists "Участниците четат" on public.tarsene_saobshteniya;
 create policy "Участниците четат" on public.tarsene_saobshteniya
   for select to authenticated
   using ((select auth.uid()) in (from_user_id, to_user_id));
 
-revoke insert, update, delete on public.tarsene_saobshteniya
-  from anon, authenticated;
 grant select on public.tarsene_saobshteniya to authenticated;
 
 -- 3) Ключалката ---------------------------------------------------------------
@@ -92,11 +88,9 @@ stable
 security definer
 set search_path = ''
 as $$
-  select p_user is not null
+  select p_user is not null and p_user = auth.uid()
      and (public.is_admin() or public.ima_aktiven_abonament(p_user));
 $$;
-revoke execute on function public.tarsene_otklyuchen(uuid)
-  from public, anon;
 grant execute on function public.tarsene_otklyuchen(uuid) to authenticated;
 
 -- 4) Публикуване и промяна на свое търсене -----------------------------------
@@ -181,7 +175,8 @@ begin
       stai_ot = p_stai,
       iziskvaniya = v_text,
       updated_at = now()
-     where t.id = p_id and t.user_id = uid and t.status <> 'skrito'
+     where t.id = p_id and t.user_id = uid
+       and t.status in ('aktivno', 'zatvoreno')
     returning t.id into v_id;
     if v_id is null then
       raise exception 'Търсенето не е намерено.';
@@ -191,10 +186,6 @@ begin
   return v_id;
 end;
 $$;
-revoke execute on function public.zapazi_tarsene(
-  uuid, public.listing_deal_type, public.property_type, uuid, uuid[],
-  numeric, numeric, smallint, text
-) from public, anon;
 grant execute on function public.zapazi_tarsene(
   uuid, public.listing_deal_type, public.property_type, uuid, uuid[],
   numeric, numeric, smallint, text
@@ -222,14 +213,16 @@ begin
 
   if p_deystvie = 'zatvori' then
     update public.tarseniya set status = 'zatvoreno', updated_at = now()
-     where id = p_id and user_id = uid and status <> 'skrito';
+     where id = p_id and user_id = uid and status in ('aktivno', 'zatvoreno');
   elsif p_deystvie = 'podnovi' then
     update public.tarseniya
        set status = 'aktivno', izticha_na = now() + interval '60 days',
            updated_at = now()
-     where id = p_id and user_id = uid and status <> 'skrito';
+     where id = p_id and user_id = uid and status in ('aktivno', 'zatvoreno');
   elsif p_deystvie = 'iztriy' then
-    delete from public.tarseniya where id = p_id and user_id = uid;
+    -- Не се трие наистина: скрива се и от собственика, разговорите остават.
+    update public.tarseniya set status = 'iztrito', updated_at = now()
+     where id = p_id and user_id = uid and status <> 'skrito';
   else
     raise exception 'Непознато действие.';
   end if;
@@ -237,8 +230,6 @@ begin
   if not found then raise exception 'Търсенето не е намерено.'; end if;
 end;
 $$;
-revoke execute on function public.tarsene_deystvie(uuid, text)
-  from public, anon;
 grant execute on function public.tarsene_deystvie(uuid, text) to authenticated;
 
 -- 5) Четене на чужди търсения (само за влезли) -------------------------------
@@ -285,6 +276,7 @@ as $$
     join public.cities c on c.id = t.city_id
    where auth.uid() is not null
      and t.status = 'aktivno' and t.izticha_na > now()
+     and exists (select 1 from public.profiles p where p.id = t.user_id)
      and (p_city is null or t.city_id = p_city)
      and (p_kvartal is null or p_kvartal = any (t.kvartali)
           or (cardinality(t.kvartali) = 0 and t.city_id = (
@@ -296,9 +288,6 @@ as $$
    limit least(greatest(coalesce(p_limit, 60), 1), 200)
   offset greatest(coalesce(p_offset, 0), 0);
 $$;
-revoke execute on function public.tarseniya_spisak(
-  uuid, uuid, public.listing_deal_type, public.property_type, int, int
-) from public, anon;
 grant execute on function public.tarseniya_spisak(
   uuid, uuid, public.listing_deal_type, public.property_type, int, int
 ) to authenticated;
@@ -323,6 +312,7 @@ begin
   select * into t from public.tarseniya where id = p_id;
   if not found then return null; end if;
 
+  if t.status = 'iztrito' and not public.is_admin() then return null; end if;
   moe := t.user_id = uid;
   if not moe and not public.is_admin()
      and (t.status <> 'aktivno' or t.izticha_na <= now()) then
@@ -364,7 +354,6 @@ begin
   );
 end;
 $$;
-revoke execute on function public.tarsene(uuid) from public, anon;
 grant execute on function public.tarsene(uuid) to authenticated;
 
 -- Брой активни търсения по населено място и квартал — за картата и за
@@ -395,6 +384,7 @@ as $$
              else t.kvartali end
       ) as k(kv) on true
      where t.status = 'aktivno' and t.izticha_na > now()
+       and exists (select 1 from public.profiles p where p.id = t.user_id)
        and (p_city is null or t.city_id = p_city)
   )
   select a.city_id, c.name, a.kv, n.name,
@@ -405,7 +395,6 @@ as $$
    group by a.city_id, c.name, a.kv, n.name, n.lat, c.lat, n.lng, c.lng
    order by count(*) desc, c.name, n.name;
 $$;
-revoke execute on function public.tarseniya_po_kvartali(uuid) from public;
 grant execute on function public.tarseniya_po_kvartali(uuid)
   to anon, authenticated;
 
@@ -441,7 +430,9 @@ begin
   end if;
 
   select * into t from public.tarseniya where id = p_tarsene;
-  if not found then raise exception 'Търсенето не е намерено.'; end if;
+  if not found or t.status = 'iztrito' then
+    raise exception 'Търсенето не е намерено.';
+  end if;
 
   if t.user_id = uid then
     -- Купувачът отговаря.
@@ -500,7 +491,5 @@ begin
   return jsonb_build_object('do', v_do, 'parvo', v_parvo);
 end;
 $$;
-revoke execute on function public.pishi_po_tarsene(uuid, uuid, text)
-  from public, anon;
 grant execute on function public.pishi_po_tarsene(uuid, uuid, text)
   to authenticated;
