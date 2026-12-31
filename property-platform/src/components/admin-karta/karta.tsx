@@ -14,6 +14,7 @@ import {
   parceliVPravoagalnik,
   tokOkoloParcela,
   kadastarZaParcel,
+  konturObekt,
   sgradaPoId,
   sgradiVParcel,
   type Sgrada,
@@ -204,6 +205,7 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
   const tokRef = useRef<google.maps.Data | null>(null);
   const tochkaRef = useRef<google.maps.Data | null>(null);
   const sgradaRef = useRef<google.maps.Data | null>(null);
+  const obektRef = useRef<google.maps.Data | null>(null);
   const mehurchetaRef = useRef<Mehurche[]>([]);
   const nivoRef = useRef(nivo);
   useEffect(() => {
@@ -459,6 +461,8 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
         tochkaRef.current = new google.maps.Data({ map });
         sgradaRef.current = new google.maps.Data({ map });
         sgradaRef.current.setStyle({ fillColor: "#f59e0b", fillOpacity: 0.5, strokeColor: "#f59e0b", strokeWeight: 3, zIndex: 5, clickable: false });
+        obektRef.current = new google.maps.Data({ map });
+        obektRef.current.setStyle({ fillColor: "#ef4444", fillOpacity: 0.6, strokeColor: "#ffffff", strokeWeight: 2.5, zIndex: 6, clickable: false });
 
         map.addListener("zoom_changed", () => setZum(map.getZoom() ?? 7));
         setGotova(true);
@@ -717,6 +721,26 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
       zhiv = false;
     };
   }, [otvorenaSgrada, gotova]);
+
+  // Очертание на избрания апартамент (отворени данни на АГКК)
+  const [izbranObekt, setIzbranObekt] = useState<string | null>(null);
+  const [obektGeo, setObektGeo] = useState<{ id: string; ima: boolean } | null>(null);
+  useEffect(() => {
+    const d = obektRef.current;
+    if (!d) return;
+    d.forEach((f) => d.remove(f));
+    if (!izbranObekt || !otvorenaSgrada || !izbranObekt.startsWith(otvorenaSgrada + ".")) return;
+    let zhiv = true;
+    const id = izbranObekt;
+    konturObekt(id).then((g) => {
+      if (!zhiv) return;
+      setObektGeo({ id, ima: Boolean(g) });
+      if (g) d.addGeoJson({ type: "Feature", properties: {}, geometry: g });
+    });
+    return () => {
+      zhiv = false;
+    };
+  }, [izbranObekt, otvorenaSgrada, gotova]);
 
   // Ток около избрания парцел + линия до най-близкия стълб и трафопост
   useEffect(() => {
@@ -1025,9 +1049,12 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
                                 {b.obekti.map((o) => (
                                   <tr
                                     key={o.nomer}
-                                    onClick={() => navigator.clipboard?.writeText(o.nomer)}
-                                    className="cursor-pointer border-t border-slate-100 align-top hover:bg-accent-500/10"
-                                    title={["Натисни, за да копираш " + o.nomer, o.vhod ? `вход ${o.vhod}` : "", o.sobstvenost].filter(Boolean).join(" · ")}
+                                    onClick={() => {
+                                      setIzbranObekt(izbranObekt === o.nomer ? null : o.nomer);
+                                      navigator.clipboard?.writeText(o.nomer);
+                                    }}
+                                    className={`cursor-pointer border-t border-slate-100 align-top hover:bg-accent-500/10 ${izbranObekt === o.nomer ? "bg-red-50 font-semibold" : ""}`}
+                                    title={["Натисни, за да го очертаеш на картата (копира и номера) " + o.nomer, o.vhod ? `вход ${o.vhod}` : "", o.sobstvenost].filter(Boolean).join(" · ")}
                                   >
                                     <td className="whitespace-nowrap px-2 py-1 tabular-nums text-brand-900">{o.nomer}</td>
                                     <td className="px-2 py-1 text-brand-900">{o.vid.replace(/^Самостоятелен обект в сграда за /, "").replace(/^Жилище, апартамент$/, "Апартамент")}</td>
@@ -1042,7 +1069,12 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
                       </li>
                     ))}
                   </ul>
-                  <p className="mt-2 text-xs text-slate-500">Сгради и самостоятелни обекти по отворените данни на АГКК към {sg.data}. Без собственици.</p>
+                  {izbranObekt && obektGeo?.id === izbranObekt && (
+                    <p className="mt-2 text-xs font-semibold text-red-700">
+                      {obektGeo.ima ? `${izbranObekt} е очертан в червено на картата.` : `За ${izbranObekt} кадастърът няма очертание.`}
+                    </p>
+                  )}
+                  <p className="mt-2 text-xs text-slate-500">Натисни апартамент, за да го очертаеш. Сгради и самостоятелни обекти по отворените данни на АГКК към {sg.data}. Без собственици.</p>
                 </div>
               )}
               <div className="mt-3 rounded-xl bg-white p-3 text-sm">

@@ -106,6 +106,31 @@ export async function sgradaPoId(id: string): Promise<GeoJSON.Geometry | null> {
   }
 }
 
+/** Очертание на самостоятелен обект (апартамент) по пълния му идентификатор, от отворените данни на АГКК. */
+type KonturiFail = { v: string; g: number[][][]; d: Record<string, number> };
+const konturiKesh = new Map<string, Promise<KonturiFail | null>>();
+export async function konturObekt(id: string): Promise<GeoJSON.Polygon | null> {
+  const p = id.split(".");
+  if (p.length !== 5) return null;
+  const k = `${p[0]}/${p[1]}`;
+  let f = konturiKesh.get(k);
+  if (!f) {
+    f = fetch(`/kadastar/konturi/${k}.json`)
+      .then((r) => (r.ok ? (r.json() as Promise<KonturiFail>) : null))
+      .catch(() => null);
+    konturiKesh.set(k, f);
+  }
+  const fail = await f;
+  const gi = fail?.d[p.slice(2).join(".")];
+  if (!fail || gi === undefined) return null;
+  const rings = fail.g[gi].map((r) => {
+    const out: number[][] = [];
+    for (let i = 0; i + 1 < r.length; i += 2) out.push([r[i] / 1e6 + 22, r[i + 1] / 1e6 + 41]);
+    return out;
+  });
+  return { type: "Polygon", coordinates: rings };
+}
+
 /** Център и граница на полигон (за приближаване и сметки). */
 // Дали точката е вътре в многоъгълника (лъч надясно, четен/нечетен брой пресичания).
 function vPrasten(t: { lat: number; lng: number }, r: number[][]) {

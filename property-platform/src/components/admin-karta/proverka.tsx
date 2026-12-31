@@ -11,11 +11,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { zarediGoogle } from "./karta";
+import { poslednaZayavka, zayaviProverka, type TejestiZayavka } from "@/lib/actions/tejesti";
 import {
   ID_RE,
   centarIGranici,
   kadastarZaParcel,
   parcelPoId,
+  konturObekt,
   sgradaPoId,
   sgradiVParcel,
   type KadastarDanni,
@@ -28,6 +30,7 @@ type Rezultat = {
   parcelId: string;
   geometry: GeoJSON.Geometry | null;
   sgradaGeo: GeoJSON.Geometry | null;
+  obektGeo: GeoJSON.Geometry | null;
   ploshtKadastar: number | null;
   kad: KadastarDanni | "nyama-zemlishte" | "nyama-imot";
   sgrada: Sgrada | null;
@@ -57,11 +60,12 @@ export function ProverkaImot({ kluch }: { kluch: string | null }) {
       const chasti = t.split(".");
       const parcelId = chasti.slice(0, 3).join(".");
       const sgradaId = chasti.length >= 4 ? chasti.slice(0, 4).join(".") : null;
-      const [fc, kad, sg, sgradaGeo] = await Promise.all([
+      const [fc, kad, sg, sgradaGeo, obektGeo] = await Promise.all([
         parcelPoId(parcelId).catch(() => null),
         kadastarZaParcel(parcelId),
         sgradiVParcel(parcelId),
         sgradaId ? sgradaPoId(sgradaId) : Promise.resolve(null),
+        chasti.length === 5 ? konturObekt(t) : Promise.resolve(null),
       ]);
       const f = fc?.features?.[0];
       const sgradi = sg?.sgradi ?? [];
@@ -76,6 +80,7 @@ export function ProverkaImot({ kluch }: { kluch: string | null }) {
         parcelId,
         geometry: (f?.geometry as GeoJSON.Geometry) ?? null,
         sgradaGeo,
+        obektGeo,
         ploshtKadastar: (f?.properties as { areavalue?: number } | undefined)?.areavalue ?? null,
         kad,
         sgrada,
@@ -151,7 +156,7 @@ function Spravka({ rez, kluch }: { rez: Rezultat; kluch: string | null }) {
       </div>
 
       <div className="grid gap-0 md:grid-cols-2">
-        <MalkaKarta geometry={rez.geometry} sgradaGeo={rez.sgradaGeo} kluch={kluch} />
+        <MalkaKarta geometry={rez.geometry} sgradaGeo={rez.sgradaGeo} obektGeo={rez.obektGeo} kluch={kluch} />
         <div className="space-y-4 p-5 text-sm">
           <div>
             <p className="font-semibold text-brand-900">
@@ -196,32 +201,7 @@ function Spravka({ rez, kluch }: { rez: Rezultat; kluch: string | null }) {
             )}
           </div>
 
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <p className="font-semibold text-brand-900">Тежести и история</p>
-              <span className="rounded-full bg-amber-200 px-2 py-0.5 text-[11px] font-bold uppercase text-amber-900">
-                Пример
-              </span>
-            </div>
-            <ul className="mt-2 space-y-1.5 text-brand-900">
-              <li>
-                <b>Възбрана:</b> няма
-              </li>
-              <li>
-                <b>Ипотека:</b> 1 бр., в полза на банка, двама длъжници, вписана 2019 г.
-              </li>
-              <li>
-                <b>Придобит:</b> 2015 г., с покупко-продажба
-              </li>
-              <li>
-                <b>Собственици:</b> 2, по 1/2 идеална част
-              </li>
-            </ul>
-            <p className="mt-2 text-xs text-amber-900">
-              Измислени стойности, само за да се види как изглежда. Истинската справка се вади от Имотния регистър и
-              се показва без имена, ЕГН и адреси.
-            </p>
-          </div>
+          <Tejesti cadnum={rez.id} />
 
           <p className="text-xs text-slate-500">
             Проверено на {dnes}. Кадастър: отворени данни на АГКК{kad ? ` към ${kad.data}` : ""}.
@@ -245,10 +225,12 @@ function Red({ ime, st }: { ime: string; st: string }) {
 function MalkaKarta({
   geometry,
   sgradaGeo,
+  obektGeo,
   kluch,
 }: {
   geometry: GeoJSON.Geometry | null;
   sgradaGeo: GeoJSON.Geometry | null;
+  obektGeo: GeoJSON.Geometry | null;
   kluch: string | null;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -260,7 +242,7 @@ function MalkaKarta({
     zarediGoogle(kluch)
       .then(() => {
         if (mahnato || !ref.current) return;
-        const g = centarIGranici(sgradaGeo ?? geometry);
+        const g = centarIGranici(obektGeo ?? sgradaGeo ?? geometry);
         const map = new google.maps.Map(ref.current, {
           center: g?.centar ?? { lat: 42.7, lng: 25.3 },
           zoom: 18,
@@ -271,10 +253,13 @@ function MalkaKarta({
         });
         map.data.addGeoJson({ type: "Feature", properties: { vid: "parcel" }, geometry });
         if (sgradaGeo) map.data.addGeoJson({ type: "Feature", properties: { vid: "sgrada" }, geometry: sgradaGeo });
+        if (obektGeo) map.data.addGeoJson({ type: "Feature", properties: { vid: "obekt" }, geometry: obektGeo });
         map.data.setStyle((f) =>
-          f.getProperty("vid") === "sgrada"
-            ? { fillColor: "#f59e0b", fillOpacity: 0.45, strokeColor: "#f59e0b", strokeWeight: 3, zIndex: 2 }
-            : sgradaGeo
+          f.getProperty("vid") === "obekt"
+            ? { fillColor: "#ef4444", fillOpacity: 0.55, strokeColor: "#ffffff", strokeWeight: 2.5, zIndex: 3 }
+            : f.getProperty("vid") === "sgrada"
+            ? { fillColor: "#f59e0b", fillOpacity: obektGeo ? 0.2 : 0.45, strokeColor: "#f59e0b", strokeWeight: 3, zIndex: 2 }
+            : sgradaGeo || obektGeo
               ? { fillOpacity: 0, strokeColor: "#ffffff", strokeOpacity: 0.7, strokeWeight: 1.5, zIndex: 1 }
               : { fillColor: "#22c55e", fillOpacity: 0.25, strokeColor: "#22c55e", strokeWeight: 3 },
         );
@@ -284,7 +269,7 @@ function MalkaKarta({
     return () => {
       mahnato = true;
     };
-  }, [geometry, sgradaGeo, kluch]);
+  }, [geometry, sgradaGeo, obektGeo, kluch]);
 
   if (!geometry || problem) {
     return (
@@ -322,5 +307,118 @@ function IdeyaZnachka() {
         </p>
       </div>
     </section>
+  );
+}
+
+function Tejesti({ cadnum }: { cadnum: string }) {
+  const [z, setZ] = useState<TejestiZayavka | null | "zarezhda">("zarezhda");
+  const [prashta, setPrashta] = useState(false);
+  const [greshka, setGreshka] = useState<string | null>(null);
+
+  useEffect(() => {
+    let zhiv = true;
+    const proveri = () =>
+      poslednaZayavka(cadnum)
+        .then((r) => zhiv && setZ(r))
+        .catch(() => zhiv && setZ(null));
+    proveri();
+    // Докато чака, поглежда отново на всеки 30 секунди.
+    const t = setInterval(proveri, 30000);
+    return () => {
+      zhiv = false;
+      clearInterval(t);
+    };
+  }, [cadnum]);
+
+  const gotova = z && z !== "zarezhda" && z.status === "gotovo" && z.rezultat;
+  const chaka = z && z !== "zarezhda" && z.status === "chaka";
+
+  return (
+    <div className={`rounded-xl border p-4 ${gotova ? "border-accent-500/40 bg-accent-500/10" : "border-amber-200 bg-amber-50"}`}>
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-semibold text-brand-900">Тежести и история</p>
+        <span
+          className={`rounded-full px-2 py-0.5 text-[11px] font-bold uppercase ${
+            gotova ? "bg-accent-600 text-white" : chaka ? "bg-amber-300 text-amber-950" : "bg-amber-200 text-amber-900"
+          }`}
+        >
+          {gotova ? "Проверено" : chaka ? "Чака проверка" : "Пример"}
+        </span>
+      </div>
+
+      {gotova ? (
+        <>
+          <ul className="mt-2 space-y-1.5 text-brand-900">
+            {(z.rezultat ?? "")
+              .split(/\n+/)
+              .map((red) => red.trim())
+              .filter(Boolean)
+              .map((red, i) => {
+                const k = red.indexOf(":");
+                return (
+                  <li key={i}>
+                    {k > 0 ? (
+                      <>
+                        <b>{red.slice(0, k + 1)}</b>
+                        {red.slice(k + 1)}
+                      </>
+                    ) : (
+                      red
+                    )}
+                  </li>
+                );
+              })}
+          </ul>
+          <p className="mt-2 text-xs text-slate-600">
+            От Имотния регистър
+            {z.gotovo_at ? `, проверено на ${new Date(z.gotovo_at).toLocaleDateString("bg-BG")}` : ""}. Без имена, ЕГН и
+            адреси.
+          </p>
+        </>
+      ) : (
+        <>
+          <ul className="mt-2 space-y-1.5 text-brand-900 opacity-70">
+            <li>
+              <b>Възбрана:</b> няма
+            </li>
+            <li>
+              <b>Ипотека:</b> 1 бр., в полза на банка, двама длъжници, вписана 2019 г.
+            </li>
+            <li>
+              <b>Придобит:</b> 2015 г., с покупко-продажба
+            </li>
+            <li>
+              <b>Собственици:</b> 2, по 1/2 идеална част
+            </li>
+          </ul>
+          <p className="mt-2 text-xs text-amber-900">
+            {chaka
+              ? `Заявката е пусната на ${new Date(z.created_at).toLocaleString("bg-BG")}. Горе е пример, докато дойде истинският резултат. Страницата проверява сама на половин минута.`
+              : "Измислени стойности, само за да се види как изглежда. Натисни бутона, за да заявиш истинска проверка от Имотния регистър (без имена, ЕГН и адреси)."}
+          </p>
+          {!chaka && z !== "zarezhda" && (
+            <button
+              type="button"
+              disabled={prashta}
+              onClick={async () => {
+                setPrashta(true);
+                setGreshka(null);
+                try {
+                  setZ(await zayaviProverka(cadnum));
+                } catch (e) {
+                  setGreshka(e instanceof Error ? e.message : "Не стана. Опитай пак.");
+                } finally {
+                  setPrashta(false);
+                }
+              }}
+              className="mt-3 rounded-xl bg-brand-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-60"
+            >
+              {prashta ? "Заявявам…" : "Заяви проверка за тежести"}
+            </button>
+          )}
+          {greshka && <p className="mt-2 text-xs text-red-700">{greshka}</p>}
+        </>
+      )}
+    </div>
   );
 }
