@@ -6,10 +6,10 @@ test("ръчният списък за Пловдив е първи, само к
   const kv = [
     { id: "zf", ime: "Захарна фабрика" },
     { id: "hs", ime: "Христо Смирненски" },
-    { id: "ma", ime: "Мараша" },
+    { id: "ka", ime: "Кършияка" },
     { id: "tr", ime: "Тракия" },
   ];
-  assert.deepEqual(sasedniKvartali("Пловдив", "zf", kv), ["hs", "ma"]);
+  assert.deepEqual(sasedniKvartali("Пловдив", "zf", kv), ["ka"]);
 });
 
 test("по координати за другите градове, до 3 км", () => {
