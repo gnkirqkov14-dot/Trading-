@@ -62,7 +62,7 @@ async function zarediRedove(
     const { data, error } = await supabase
       .from("listings")
       .select(
-        "type, property_type, price, area_sqm, rooms, neighborhood_id, neighborhoods(id, name)",
+        "type, property_type, price, area_sqm, rooms, neighborhood_id, construction_stage, is_furnished, neighborhoods(id, name)",
       )
       .eq("status", "active")
       .eq("city_id", city.id)

@@ -12,6 +12,7 @@ import {
   Karta,
   Metodika,
   Patechka,
+  PoEtap,
   PoStai,
   evro,
   mesec,
@@ -120,6 +121,8 @@ export default async function CeniGradPage({ params }: Props) {
       )}
 
       <PoStai g={ceni} kade={`в ${city.name}`} />
+
+      <PoEtap g={ceni} kade={`в ${city.name}`} />
 
       {sCeni.length > 0 && s && (
         <section className="mt-10" data-tur="ceni-kvartali">

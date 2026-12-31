@@ -3,6 +3,7 @@ import { jsonLdZaScript } from "@/lib/json-ld";
 import {
   MIN_OBYAVI_ZA_CENA,
   type CeniGrupa,
+  type EtapKlyuch,
   type StaiKlyuch,
   type Statistika,
 } from "@/lib/ceni-kvm";
@@ -130,6 +131,71 @@ export function PoStai({ g, kade }: { g: CeniGrupa; kade: string }) {
           </tbody>
         </table>
       </div>
+    </section>
+  );
+}
+
+const ETAPI: { k: EtapKlyuch; ime: string; pod: string }[] = [
+  { k: "stroezh", ime: "Ново, в строеж", pod: "до акт 14 или 15" },
+  { k: "akt16", ime: "Ново, готово", pod: "с акт 16" },
+  { k: "drugo", ime: "Стари сгради", pod: "или без посочен етап" },
+];
+
+function Kletka({ s }: { s: Statistika | undefined }) {
+  if (!s || s.broy < MIN_OBYAVI_ZA_CENA) {
+    return <td className="px-4 py-3 text-slate-400">—</td>;
+  }
+  return (
+    <td className="px-4 py-3">
+      <span className="font-medium text-slate-900">{naKvm(s.sredna)}</span>
+      <span className="block text-xs text-slate-500">{s.broy} обяви</span>
+    </td>
+  );
+}
+
+export function PoEtap({ g, kade }: { g: CeniGrupa; kade: string }) {
+  const redove = ETAPI.map((e) => ({ ...e, c: g.po_etap?.[e.k] })).filter(
+    (r) => (r.c?.vsichki?.broy ?? 0) >= MIN_OBYAVI_ZA_CENA,
+  );
+  // Една група сама не казва нищо ново спрямо средната цена.
+  if (redove.length < 2) return null;
+  return (
+    <section className="mt-10">
+      <h2 className="text-lg font-semibold text-slate-900">
+        Ново строителство, акт 16 и обзавеждане {kade}
+      </h2>
+      <p className="mt-1 text-sm text-slate-500">
+        Средна цена на кв.м според етапа на сградата и дали апартаментът е обзаведен.
+      </p>
+      <div className="mt-3 overflow-x-auto rounded-2xl border border-slate-200">
+        <table className="w-full min-w-[520px] text-left text-sm">
+          <thead className="bg-slate-50 text-slate-500">
+            <tr>
+              <th className="px-4 py-3 font-medium">Сграда</th>
+              <th className="px-4 py-3 font-medium">Всички</th>
+              <th className="px-4 py-3 font-medium">Необзаведени</th>
+              <th className="px-4 py-3 font-medium">Обзаведени</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {redove.map(({ k, ime, pod, c }) => (
+              <tr key={k}>
+                <td className="px-4 py-3">
+                  <span className="font-medium text-slate-900">{ime}</span>
+                  <span className="block text-xs text-slate-500">{pod}</span>
+                </td>
+                <Kletka s={c?.vsichki} />
+                <Kletka s={c?.ne} />
+                <Kletka s={c?.da} />
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p className="mt-2 text-xs text-slate-500">
+        „—“ значи, че обявите са под {MIN_OBYAVI_ZA_CENA} и средната цена би била случайна.
+        В „Всички“ влизат и обявите, в които не е посочено дали има обзавеждане.
+      </p>
     </section>
   );
 }

@@ -45,3 +45,18 @@ test("групиране по вид и стаи", () => {
   assert.equal(g.po_stai["1"]?.broy, 1);
   assert.equal(g.po_stai["2"]?.sredna, 2000);
 });
+
+test("групиране по етап на сградата и обзавеждане", () => {
+  const g = grupa([
+    { ...red(100000, 50), construction_stage: "building", is_furnished: false },
+    { ...red(120000, 50), construction_stage: "act14", is_furnished: null },
+    { ...red(150000, 50), construction_stage: "act16", is_furnished: true },
+    { ...red(90000, 50), construction_stage: null, is_furnished: true },
+    { ...red(500, 50), construction_stage: "act16", type: "rent" },
+  ]);
+  assert.equal(g.po_etap?.stroezh?.vsichki?.broy, 2);
+  assert.equal(g.po_etap?.stroezh?.ne?.sredna, 2000);
+  assert.equal(g.po_etap?.stroezh?.da, undefined);
+  assert.equal(g.po_etap?.akt16?.da?.sredna, 3000);
+  assert.equal(g.po_etap?.drugo?.vsichki?.broy, 1);
+});

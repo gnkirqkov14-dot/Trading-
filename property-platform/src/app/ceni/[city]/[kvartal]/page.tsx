@@ -12,6 +12,7 @@ import {
   Karta,
   Metodika,
   Patechka,
+  PoEtap,
   PoStai,
   evro,
   mesec,
@@ -142,6 +143,8 @@ export default async function CeniKvartalPage({ params }: Props) {
       )}
 
       <PoStai g={kvartal} kade={`в ${kvartal.name}`} />
+
+      <PoEtap g={kvartal} kade={`в ${kvartal.name}`} />
 
       <section className="mt-12">
         <div className="flex flex-wrap items-end justify-between gap-3">
