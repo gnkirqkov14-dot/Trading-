@@ -183,6 +183,7 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
   const [idGreshka, setIdGreshka] = useState<string | null>(null);
   const [mestaTarsene, setMestaTarsene] = useState("");
   const [panelOtvoren, setPanelOtvoren] = useState(true);
+  const panelRef = useRef<HTMLDivElement>(null);
   const [kvartal, setKvartal] = useState<number | null>(null);
 
   const kartaDiv = useRef<HTMLDivElement>(null);
@@ -373,6 +374,8 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
       if (!cg || !geometry) return;
       setParcel({ id, plosht, geometry, centar: cg.centar });
       setPanelOtvoren(true);
+      // Картата на парцела е най-горе в панела: показваме я.
+      panelRef.current?.scrollTo({ top: 0, behavior: "smooth" });
     });
   }, []);
 
@@ -827,6 +830,7 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
 
       {/* Панелът */}
       <aside
+        ref={panelRef}
         className={`${panelOtvoren ? "max-h-[48dvh]" : "max-h-0"} overflow-y-auto border-t border-slate-200 bg-white transition-[max-height] duration-300 lg:order-1 lg:max-h-none lg:w-[380px] lg:border-r lg:border-t-0`}
       >
         <div className="space-y-5 p-4">
