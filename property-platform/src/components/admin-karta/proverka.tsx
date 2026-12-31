@@ -45,8 +45,14 @@ type Rezultat = {
 
 const PRIMER = "18277.1.233";
 
-export function ProverkaImot({ kluch }: { kluch: string | null }) {
-  const [id, setId] = useState("");
+export function ProverkaImot({
+  kluch,
+  nachalnoId = null,
+}: {
+  kluch: string | null;
+  nachalnoId?: string | null;
+}) {
+  const [id, setId] = useState(nachalnoId ?? "");
   const [zarezhda, setZarezhda] = useState(false);
   const [greshka, setGreshka] = useState<string | null>(null);
   const [rez, setRez] = useState<Rezultat | null>(null);
@@ -109,6 +115,14 @@ export function ProverkaImot({ kluch }: { kluch: string | null }) {
       setZarezhda(false);
     }
   }
+
+  // Отворено от списъка „Чакат ръчен преглед“: проверява номера веднага.
+  useEffect(() => {
+    if (!nachalnoId) return;
+    const t = setTimeout(() => void proveri(undefined, nachalnoId), 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nachalnoId]);
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-8">
@@ -564,7 +578,8 @@ function Tejesti({ cadnum }: { cadnum: string }) {
 
   return (
     <div
-      className={`rounded-xl border p-4 ${gotova ? "border-accent-500/40 bg-accent-500/10" : "border-amber-200 bg-amber-50"}`}
+      id="tejesti"
+      className={`scroll-mt-24 rounded-xl border p-4 ${gotova ? "border-accent-500/40 bg-accent-500/10" : "border-amber-200 bg-amber-50"}`}
     >
       <div className="flex items-center justify-between gap-2">
         <p className="font-semibold text-brand-900">Тежести и история</p>
