@@ -39,6 +39,14 @@ function naKvmTekst(naKvm: number, sdelka: ListingDealType) {
   })} €/кв.м`;
 }
 
+const MNOZHESTVENO: Record<VidZaOcenka, string> = {
+  apartment: "апартаменти",
+  house: "къщи",
+  office: "офиси",
+  shop: "магазини",
+  garage: "гаражи",
+};
+
 const NIVO_TEKST: Record<NivoOcenka, (kv: string | null, grad: string) => string> = {
   "kvartal-plosht": (kv) => `в кв. ${kv} с близка площ`,
   kvartal: (kv) => `в кв. ${kv}`,
@@ -78,7 +86,7 @@ export default async function OcenkaPage({
     }
   }
 
-  const imeVid = PROPERTY_TYPE_LABELS[vid].toLowerCase();
+  const imeVid: string = MNOZHESTVENO[vid];
   const kade = grad ? (kvartal ? `кв. ${kvartal.ime}, ${grad.ime}` : grad.ime) : "";
 
   // Сходните обяви — за да види човек сам с какво сравняваме.
