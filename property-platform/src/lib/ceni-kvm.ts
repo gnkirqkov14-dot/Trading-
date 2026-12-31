@@ -22,7 +22,7 @@ export * from "@/lib/ceni-smetki";
  *
  * Базата е Supabase Micro, затова: (1) теглим само леки колони, на
  * страници по 1000 реда; (2) резултатът е в кеша на Next.js за 6 часа
- * (таг `ceni-kvm`), така че Google и посетителите не удрят базата — на
+ * (таг `ceni-kvm`), така  че Google и посетителите не удрят базата — на
  * град има най-много една заявка на 6 часа. Без бисквитки (anon ключ),
  * иначе кешът не може да се споделя между посетителите.
  *
@@ -81,7 +81,7 @@ async function zarediRedove(
  * страниците с цени, и оценката „Колко струва моят имот?“ — базата се
  * чете веднъж на град за всички.
  */
-export const getCeniRedove = unstable_cache(zarediRedove, ["ceni-kvm-redove"], {
+export const getCeniRedove = unstable_cache(zarediRedove, ["ceni-kvm-redove-v2"], {
   revalidate: CENI_KESH_SEKUNDI,
   tags: [CENI_TAG],
 });
@@ -128,7 +128,7 @@ async function smetniGrad(cityName: string): Promise<CeniGrad | null> {
 }
 
 /** Цените за един град (с кварталите), от кеша — най-много веднъж на 6 часа от базата. */
-export const getCeniGrad = unstable_cache(smetniGrad, ["ceni-kvm-grad"], {
+export const getCeniGrad = unstable_cache(smetniGrad, ["ceni-kvm-grad-v2"], {
   revalidate: CENI_KESH_SEKUNDI,
   tags: [CENI_TAG],
 });
