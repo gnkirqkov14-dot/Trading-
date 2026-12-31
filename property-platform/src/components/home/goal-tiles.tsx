@@ -56,7 +56,7 @@ export function GoalTiles() {
           Какво търсиш?
         </h2>
 
-        <div className="mt-5 grid gap-2.5 sm:mt-8 sm:gap-4 lg:grid-cols-3">
+        <div data-tur="celi" className="mt-5 grid gap-2.5 sm:mt-8 sm:gap-4 lg:grid-cols-3">
           {TILES.map((tile) => (
             <Link
               key={tile.href}
@@ -118,6 +118,7 @@ export function GoalTiles() {
           Първи път тук?{" "}
           <Link
             href="/kak-raboti"
+            data-tur="kak-raboti"
             className="font-semibold text-brand-700 underline underline-offset-2 hover:text-brand-900"
           >
             Виж как работи сайтът

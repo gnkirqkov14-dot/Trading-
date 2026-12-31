@@ -30,6 +30,7 @@ export function MobileNav({
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
+        data-tur="menyu"
         aria-expanded={open}
         aria-label={open ? "Затвори менюто" : "Отвори менюто"}
         className="flex h-11 w-11 flex-col items-center justify-center gap-[5px] rounded-xl border border-slate-200 bg-white transition hover:bg-slate-50"

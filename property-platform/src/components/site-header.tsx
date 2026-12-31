@@ -77,7 +77,7 @@ export async function SiteHeader() {
         </Link>
 
         {/* Компютър / лаптоп: обяви | полезно + абонамент, по средата. */}
-        <nav className="hidden flex-1 items-center justify-center gap-0.5 text-[0.95rem] lg:flex">
+        <nav data-tur="menyu" className="hidden flex-1 items-center justify-center gap-0.5 text-[0.95rem] lg:flex">
           {listingLinks.map((link) => (
             <Link key={link.href} href={link.href} className={navLinkClassName}>
               {link.label}
@@ -110,6 +110,7 @@ export async function SiteHeader() {
           )}
           <Link
             href={publishHref}
+            data-tur="publikuvai"
             className="whitespace-nowrap rounded-full bg-slate-900 px-5 py-2.5 font-bold text-white shadow-[0_10px_24px_-12px_rgba(15,36,56,0.8)] transition hover:bg-slate-700"
           >
             <span className="xl:hidden">Публикувай</span>
@@ -122,6 +123,7 @@ export async function SiteHeader() {
           {!user && (
             <Link
               href="/register"
+              data-tur="publikuvai"
               className="whitespace-nowrap rounded-full bg-slate-900 px-3.5 py-2.5 text-[0.82rem] font-bold text-white"
             >
               Публикувай

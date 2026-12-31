@@ -8,7 +8,7 @@ import {
   type Stapka,
 } from "@/lib/kak-raboti";
 import { SUPPORT_EMAIL } from "@/lib/listing-labels";
-import { PokazhiPodskazkiteButon } from "@/components/podskazka";
+import { TurLink } from "@/components/tur";
 
 export const metadata: Metadata = {
   title: "Как работи сайтът",
@@ -52,6 +52,16 @@ export default function KakRabotiPage() {
       <p className="mt-3 text-lg leading-relaxed text-slate-600">
         IMOT POINT събира собственици и хора, които търсят имот, директно.
         Без брокер и без комисиона. Всичко в сайта е безплатно.
+      </p>
+
+      <TurLink
+        className="mt-5 flex items-center justify-center gap-2 rounded-2xl bg-accent-500 px-5 py-4 text-center font-extrabold text-[#04231a] shadow-[0_14px_30px_-14px_rgba(43,185,140,0.8)] transition hover:bg-accent-400"
+      >
+        Покажи ми сайта с подсказки
+        <span aria-hidden>→</span>
+      </TurLink>
+      <p className="mt-2 text-center text-sm text-slate-500">
+        Екранът се затъмнява и ти показва бутоните един по един.
       </p>
 
       {/* Двата пътя — повечето хора идват за едното от двете. */}
@@ -193,12 +203,12 @@ export default function KakRabotiPage() {
       <section className="mt-10 rounded-2xl bg-slate-50 p-5">
         <p className="font-semibold text-slate-900">Подсказките по страниците</p>
         <p className="mt-1 text-sm text-slate-600">
-          На някои страници излиза кратка подсказка веднъж. Ако си ги
-          затворил и искаш да ги видиш отново:
+          На началната, обявите, картата, цените и в профила подсказките
+          излизат сами, по веднъж. Ако искаш да ги видиш пак:
         </p>
-        <div className="mt-3">
-          <PokazhiPodskazkiteButon />
-        </div>
+        <TurLink className="mt-3 inline-block rounded-full border border-slate-300 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50">
+          Покажи подсказките отначало
+        </TurLink>
       </section>
     </div>
   );

@@ -900,6 +900,7 @@ export function AdminKarta({ danni, kluch, admin = true }: { danni: KartaDanni; 
         <button
           type="button"
           onClick={() => setPanelOtvoren((x) => !x)}
+          data-tur="karta-panel"
           className="absolute bottom-3 right-3 rounded-full bg-brand-900 px-4 py-2 text-sm font-semibold text-white shadow lg:hidden"
         >
           {panelOtvoren ? "Скрий панела" : `Панел · ${broi(broiNaNivo)} ${obyaviDuma(broiNaNivo)}`}
@@ -909,6 +910,7 @@ export function AdminKarta({ danni, kluch, admin = true }: { danni: KartaDanni; 
       {/* Панелът */}
       <aside
         ref={panelRef}
+        data-tur="karta-panel"
         className={`${panelOtvoren ? "max-h-[48dvh]" : "max-h-0"} overflow-y-auto border-t border-slate-200 bg-white transition-[max-height] duration-300 lg:order-1 lg:max-h-none lg:w-[380px] lg:border-r lg:border-t-0`}
       >
         <div className="space-y-5 p-4">
@@ -1277,7 +1279,7 @@ export function AdminKarta({ danni, kluch, admin = true }: { danni: KartaDanni; 
           {/* Търсене */}
           <section className="space-y-3">
             <h2 className="text-sm font-semibold text-brand-900">Търси</h2>
-            <form onSubmit={tarsiId} className="space-y-1">
+            <form onSubmit={tarsiId} className="space-y-1" data-tur="karta-tarsi">
               <div className="flex gap-2">
                 <input
                   value={idTarsene}

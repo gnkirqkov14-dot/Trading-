@@ -20,7 +20,7 @@ import {
   prodazhba,
   razlika,
 } from "../ui";
-import { Podskazka } from "@/components/podskazka";
+import { Tur } from "@/components/tur";
 
 type Props = { params: Promise<{ city: string }> };
 
@@ -84,10 +84,10 @@ export default async function CeniGradPage({ params }: Props) {
         собственици и строители, без агенции.
       </p>
 
-      <Podskazka id="ceni" className="mt-5" />
+      <Tur id="ceni" />
 
       {s ? (
-        <div className="mt-6 grid gap-4 sm:grid-cols-3">
+        <div data-tur="ceni-sredna" className="mt-6 grid gap-4 sm:grid-cols-3">
           <Karta
             tamna
             etiket="Средна цена на кв.м"
@@ -122,7 +122,7 @@ export default async function CeniGradPage({ params }: Props) {
       <PoStai g={ceni} kade={`в ${city.name}`} />
 
       {sCeni.length > 0 && s && (
-        <section className="mt-10">
+        <section className="mt-10" data-tur="ceni-kvartali">
           <h2 className="text-lg font-semibold text-slate-900">
             Цена на кв.м по квартали в {city.name}
           </h2>
