@@ -868,7 +868,7 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
               )}
             </nav>
             <p className="mt-2">
-              <span className="font-display text-4xl text-brand-900">{broi(broiNaNivo)}</span>{" "}
+              <span className="font-display text-4xl lining-nums text-brand-900">{broi(broiNaNivo)}</span>{" "}
               <span className="text-slate-700">{obyaviDuma(broiNaNivo)} {zaglavieMyasto}</span>
             </p>
             <p className="mt-1 text-sm text-slate-600">{podskazka}</p>
@@ -880,7 +880,7 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <p className="text-xs font-semibold uppercase tracking-wide text-accent-700">Парцел от кадастъра</p>
-                  <p className="font-display text-xl text-brand-900">{parcel.id}</p>
+                  <p className="text-xl font-semibold tabular-nums tracking-wide text-brand-900">{parcel.id}</p>
                   {parcel.plosht && <p className="text-sm text-slate-700">{broi(Math.round(parcel.plosht))} м² по кадастъра</p>}
                 </div>
                 <button type="button" onClick={() => setParcel(null)} className="rounded-full px-2 text-lg text-slate-500" aria-label="Затвори">
