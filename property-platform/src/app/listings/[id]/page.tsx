@@ -182,8 +182,13 @@ export default async function ListingDetailPage({
   // писането до него са само за абонати (и за собственика и админа). Виж „Абонамент (Stripe)“ в CLAUDE.md.
   // Обява на админа е внесена или пусната от името на собственик: там
   // няма кой да отговори на съобщение, затова се звъни на телефона.
-  const [{ data: viewer }, sKontakti, { data: naAdmin }, { data: moeRed }] =
-    await Promise.all([
+  const [
+    { data: viewer },
+    sKontakti,
+    { data: naAdmin },
+    { data: moeRed },
+    { data: priemaPredlozheniya },
+  ] = await Promise.all([
       user
         ? supabase.from("profiles").select("phone").eq("id", user.id).single()
         : { data: null },
@@ -201,6 +206,10 @@ export default async function ListingDetailPage({
             .limit(1)
             .maybeSingle()
         : { data: null },
+      // Собственикът може да е изключил предложенията от профила си.
+      isOwner
+        ? { data: false }
+        : supabase.rpc("priema_predlozheniya", { p_user: listing.user_id }),
     ]);
   const moePredlozhenie: MoetoPredlozhenie = moeRed
     ? { id: moeRed.id, cena: Number(moeRed.cena), status: moeRed.status }
@@ -382,7 +391,7 @@ export default async function ListingDetailPage({
         )}
       </p>
 
-      {!isOwner && listing.status === "active" && (
+      {!isOwner && listing.status === "active" && priemaPredlozheniya !== false && (
         <div className="mt-4">
           <PredlozhiCena
             listingId={listing.id}

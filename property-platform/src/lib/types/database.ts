@@ -477,6 +477,14 @@ export interface Database {
         Args: { p_id: string; p_deystvie: "prieto" | "otkazano" | "ottegleno" };
         Returns: { ot: string; listing: string };
       };
+      priema_predlozheniya: {
+        Args: { p_user: string };
+        Returns: boolean;
+      };
+      zadai_predlozheniya: {
+        Args: { p_vklyucheni: boolean };
+        Returns: boolean;
+      };
       predlozheniya_za_men: {
         Args: Record<string, never>;
         Returns: {

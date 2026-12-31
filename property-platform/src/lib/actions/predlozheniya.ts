@@ -126,3 +126,14 @@ export async function otgovoriNaPredlozhenie(
   revalidatePath("/dashboard/predlozheniya");
   revalidatePath(`/listings/${data.listing}`);
 }
+
+/** Настройки на профила: включва/изключва „Предложи цена“ по моите обяви. */
+export async function zadaiPredlozheniya(vklyucheni: boolean) {
+  await getAuthedUser();
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("zadai_predlozheniya", {
+    p_vklyucheni: vklyucheni,
+  });
+  if (error) throw grashka(error.message, "Не стана. Опитай пак.");
+  revalidatePath("/dashboard/profile");
+}

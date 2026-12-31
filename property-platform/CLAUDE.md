@@ -1583,3 +1583,8 @@ npm run lint     # ESLint
 Писма (`lib/email.ts`): до собственика при нова оферта; по внесените обяви
 (водят се на админа) писмото отива на `ADMIN_NOTIFY_EMAIL` с телефона на
 купувача, за да я предаде на истинския собственик; до купувача при отговор.
+Собственикът може да изключи предложенията от `/dashboard/profile`
+(`components/predlozheniya-nastroyka.tsx`, с предупреждение, че така
+намалява шанса за продажба). По подразбиране са включени; изключените са
+в `predlozheniya_izklyucheni` (`20261231172722_predlozheniya_izklyucheni.sql`),
+страницата пита `priema_predlozheniya()`, а `predlozhi_cena` също отказва.
