@@ -14,6 +14,7 @@ import {
   parceliVPravoagalnik,
   tokOkoloParcela,
   kadastarZaParcel,
+  sgradaPoId,
   sgradiVParcel,
   type Sgrada,
   type KadastarDanni,
@@ -202,6 +203,7 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
   const parceliRef = useRef<google.maps.Data | null>(null);
   const tokRef = useRef<google.maps.Data | null>(null);
   const tochkaRef = useRef<google.maps.Data | null>(null);
+  const sgradaRef = useRef<google.maps.Data | null>(null);
   const mehurchetaRef = useRef<Mehurche[]>([]);
   const nivoRef = useRef(nivo);
   useEffect(() => {
@@ -455,6 +457,8 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
 
         tokRef.current = new google.maps.Data({ map });
         tochkaRef.current = new google.maps.Data({ map });
+        sgradaRef.current = new google.maps.Data({ map });
+        sgradaRef.current.setStyle({ fillColor: "#f59e0b", fillOpacity: 0.5, strokeColor: "#f59e0b", strokeWeight: 3, zIndex: 5, clickable: false });
 
         map.addListener("zoom_changed", () => setZum(map.getZoom() ?? 7));
         setGotova(true);
@@ -694,6 +698,25 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
       zhiv = false;
     };
   }, [parcel]);
+
+  // Очертание на отворената сграда (INSPIRE Building)
+  const [sgradaGeo, setSgradaGeo] = useState<{ id: string; ima: boolean } | null>(null);
+  useEffect(() => {
+    const d = sgradaRef.current;
+    if (!d) return;
+    d.forEach((f) => d.remove(f));
+    if (!otvorenaSgrada) return;
+    let zhiv = true;
+    const id = otvorenaSgrada;
+    sgradaPoId(id).then((g) => {
+      if (!zhiv) return;
+      setSgradaGeo({ id, ima: Boolean(g) });
+      if (g) d.addGeoJson({ type: "Feature", properties: {}, geometry: g });
+    });
+    return () => {
+      zhiv = false;
+    };
+  }, [otvorenaSgrada, gotova]);
 
   // Ток около избрания парцел + линия до най-близкия стълб и трафопост
   useEffect(() => {
@@ -973,12 +996,26 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
                             </span>
                           )}
                         </button>
+                        {otvorenaSgrada === b.nomer && (
+                          <div className="flex flex-wrap items-center gap-2 border-t border-slate-100 px-2.5 py-1.5 text-xs">
+                            <span className="text-slate-500">Идентификатор:</span>
+                            <span className="font-semibold tabular-nums text-brand-900">{b.nomer}</span>
+                            <button type="button" onClick={() => navigator.clipboard?.writeText(b.nomer)} className="text-accent-700 underline">
+                              копирай
+                            </button>
+                            {sgradaGeo?.id === b.nomer && (
+                              <span className="text-slate-500">
+                                {sgradaGeo.ima ? "· очертана в оранжево на картата" : "· кадастърът няма очертание за нея"}
+                              </span>
+                            )}
+                          </div>
+                        )}
                         {otvorenaSgrada === b.nomer && b.obekti.length > 0 && (
                           <div className="max-h-72 overflow-y-auto border-t border-slate-100">
                             <table className="w-full text-xs">
                               <thead className="sticky top-0 bg-slate-50 text-left text-slate-500">
                                 <tr>
-                                  <th className="px-2 py-1 font-medium">№</th>
+                                  <th className="px-2 py-1 font-medium">Идентификатор</th>
                                   <th className="px-2 py-1 font-medium">Вид</th>
                                   <th className="px-2 py-1 font-medium">Ет.</th>
                                   <th className="px-2 py-1 text-right font-medium">кв. м</th>
@@ -986,8 +1023,13 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
                               </thead>
                               <tbody>
                                 {b.obekti.map((o) => (
-                                  <tr key={o.nomer} className="border-t border-slate-100 align-top" title={[o.nomer, o.vhod ? `вход ${o.vhod}` : "", o.sobstvenost].filter(Boolean).join(" · ")}>
-                                    <td className="px-2 py-1 tabular-nums text-brand-900">{o.nomer.split(".").pop()}</td>
+                                  <tr
+                                    key={o.nomer}
+                                    onClick={() => navigator.clipboard?.writeText(o.nomer)}
+                                    className="cursor-pointer border-t border-slate-100 align-top hover:bg-accent-500/10"
+                                    title={["Натисни, за да копираш " + o.nomer, o.vhod ? `вход ${o.vhod}` : "", o.sobstvenost].filter(Boolean).join(" · ")}
+                                  >
+                                    <td className="whitespace-nowrap px-2 py-1 tabular-nums text-brand-900">{o.nomer}</td>
                                     <td className="px-2 py-1 text-brand-900">{o.vid.replace(/^Самостоятелен обект в сграда за /, "").replace(/^Жилище, апартамент$/, "Апартамент")}</td>
                                     <td className="px-2 py-1 tabular-nums">{o.etazh}</td>
                                     <td className="px-2 py-1 text-right tabular-nums">{o.plosht ? o.plosht.toLocaleString("bg-BG") : ""}</td>
