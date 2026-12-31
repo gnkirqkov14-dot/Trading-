@@ -8,6 +8,7 @@ import type { PropertyType } from "@/lib/types/database";
 import {
   ID_RE,
   centarIGranici,
+  vParcela,
   metri,
   parcelPoId,
   parceliVPravoagalnik,
@@ -413,8 +414,27 @@ export function AdminKarta({ danni, kluch }: { danni: KartaDanni; kluch: string 
         oblastiRef.current = oblasti;
 
         const parceli = new google.maps.Data({ map });
-        parceli.addListener("click", (e: google.maps.Data.MouseEvent) => izberiParcel(e.feature));
+        let poslednoCykane = 0;
+        parceli.addListener("click", (e: google.maps.Data.MouseEvent) => {
+          poslednoCykane = Date.now();
+          izberiParcel(e.feature);
+        });
         parceliRef.current = parceli;
+        // Резервен път: ако цъкането не стигне до слоя с парцелите (други слоеве
+        // отгоре), търсим сами в кой парцел е точката.
+        map.addListener("click", (e: google.maps.MapMouseEvent) => {
+          if (!e.latLng || Date.now() - poslednoCykane < 400) return;
+          if ((map.getZoom() ?? 0) < 16) return;
+          const tochka = { lat: e.latLng.lat(), lng: e.latLng.lng() };
+          let nameren: google.maps.Data.Feature | null = null;
+          parceli.forEach((f) => {
+            if (nameren) return;
+            let g: GeoJSON.Geometry | null = null;
+            f.toGeoJson((x) => { g = (x as GeoJSON.Feature).geometry; });
+            if (g && vParcela(tochka, g)) nameren = f;
+          });
+          if (nameren) izberiParcel(nameren);
+        });
 
         tokRef.current = new google.maps.Data({ map });
         tochkaRef.current = new google.maps.Data({ map });

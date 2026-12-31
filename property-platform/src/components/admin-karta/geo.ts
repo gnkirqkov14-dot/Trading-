@@ -86,6 +86,21 @@ export function parcelPoId(id: string) {
 }
 
 /** Център и граница на полигон (за приближаване и сметки). */
+// Дали точката е вътре в многоъгълника (лъч надясно, четен/нечетен брой пресичания).
+function vPrasten(t: { lat: number; lng: number }, r: number[][]) {
+  let vatre = false;
+  for (let i = 0, j = r.length - 1; i < r.length; j = i++) {
+    const [xi, yi] = r[i], [xj, yj] = r[j];
+    if ((yi > t.lat) !== (yj > t.lat) && t.lng < ((xj - xi) * (t.lat - yi)) / (yj - yi) + xi) vatre = !vatre;
+  }
+  return vatre;
+}
+
+export function vParcela(t: { lat: number; lng: number }, g: GeoJSON.Geometry) {
+  const poligoni = g.type === "Polygon" ? [g.coordinates] : g.type === "MultiPolygon" ? g.coordinates : [];
+  return poligoni.some((p) => p.length > 0 && vPrasten(t, p[0]) && !p.slice(1).some((dupka) => vPrasten(t, dupka)));
+}
+
 export function centarIGranici(g: GeoJSON.Geometry | null) {
   const tochki: number[][] = [];
   if (g?.type === "Polygon") g.coordinates.forEach((r) => tochki.push(...r));
