@@ -81,6 +81,12 @@ export default function PoleznoPage() {
           Кратки видеа за купуване, продаване, ремонт и наем. Обясняваме
           с прости думи и казваме кой член от закона го пише.
         </p>
+        <a
+          href="#kak-se-polzva-saytat"
+          className="mt-4 inline-flex items-center gap-2 rounded-full bg-accent-50 px-4 py-2.5 text-sm font-semibold text-accent-800 hover:bg-accent-100"
+        >
+          Как се ползва сайтът · 6 видеа <span aria-hidden>↓</span>
+        </a>
       </header>
 
       <VideoBiblioteka
