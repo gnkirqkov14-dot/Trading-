@@ -388,6 +388,56 @@ ${belezhka}${zaAdmina}
   }
 }
 
+/**
+ * Известие до админа за всяко ново предложение за цена: кой на кого, за
+ * коя обява и колко. По внесените обяви писмото и без това отива до
+ * админа (`sendNovoPredlozhenie`), затова там това не се праща.
+ * Спира се с PISMA_ADMIN_PREDLOZHENIE=0 във Vercel.
+ */
+export async function sendAdminNovoPredlozhenie(p: {
+  zaglavie: string;
+  listingId: string;
+  cena: number;
+  iskanaCena: number | null;
+  zabelezhka: string | null;
+  kupuvachIme: string | null;
+  kupuvachTelefon: string | null;
+  sobstvenikIme: string | null;
+  sobstvenikTelefon: string | null;
+}) {
+  if (!process.env.RESEND_API_KEY) return;
+  if (process.env.PISMA_ADMIN_PREDLOZHENIE === "0") return;
+  const iskana =
+    p.iskanaCena && p.iskanaCena > 0 ? evro(p.iskanaCena) : "(без цена)";
+  const red = (ime: string, stoynost: string) =>
+    `<tr><td><strong>${ime}</strong></td><td>${stoynost}</td></tr>`;
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: OT_IMOT_POINT,
+      to: ADMIN_EMAIL,
+      subject: `Предложение: ${p.kupuvachIme?.trim() || "купувач"} → ${p.sobstvenikIme?.trim() || "собственик"}, ${evro(p.cena)}`,
+      html: `<p>Ново предложение за цена в imotpoint.com.</p>
+<table cellpadding="4">
+${red("Купувач", `${escapeHtml(p.kupuvachIme || "—")}, тел. ${escapeHtml(p.kupuvachTelefon || "—")}`)}
+${red("Собственик", `${escapeHtml(p.sobstvenikIme || "—")}, тел. ${escapeHtml(p.sobstvenikTelefon || "—")}`)}
+${red("Обява", `<a href="${SITE_URL}/listings/${p.listingId}">${escapeHtml(p.zaglavie)}</a>`)}
+${red("Предлага", evro(p.cena))}
+${red("Иска", iskana)}
+${p.zabelezhka ? red("Бележка", escapeHtml(p.zabelezhka)) : ""}
+</table>
+<p><a href="${SITE_URL}/admin/novosti">Всички известия и ползването на новите функции</a></p>`,
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Resend error ${res.status}: ${await res.text()}`);
+  }
+}
+
 /** Писмо до купувача, когато собственикът приеме или откаже. */
 export async function sendOtgovorNaPredlozhenie(p: {
   email: string;

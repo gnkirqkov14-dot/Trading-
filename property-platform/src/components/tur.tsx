@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { TUROVE, type TurId, type TurStapka } from "@/lib/kak-raboti";
+import { zapishiSabitie } from "@/lib/sabitie";
 
 /**
  * Обиколка „стъпка по стъпка“: екранът се затъмнява и замъглява, един
@@ -75,6 +76,7 @@ export function Tur({ id, zabavyane = 1200 }: { id: TurId; zabavyane?: number })
       if (nalichni.length) {
         setStapki(nalichni);
         setNomer(0);
+        zapishiSabitie("tur", "pokaza", id);
       }
     }, zabavyane);
     return () => window.clearTimeout(timer);
@@ -208,7 +210,10 @@ export function Tur({ id, zabavyane = 1200 }: { id: TurId; zabavyane?: number })
           ) : (
             <button
               type="button"
-              onClick={krai}
+              onClick={() => {
+                zapishiSabitie("tur", "propusna", id);
+                krai();
+              }}
               className="px-1 py-2 text-sm font-semibold text-slate-500 hover:text-slate-800"
             >
               Пропусни
@@ -226,7 +231,12 @@ export function Tur({ id, zabavyane = 1200 }: { id: TurId; zabavyane?: number })
             )}
             <button
               type="button"
-              onClick={() => (posledna ? krai() : setNomer((n) => n + 1))}
+              onClick={() => {
+                if (posledna) {
+                  zapishiSabitie("tur", "do-kraya", id);
+                  krai();
+                } else setNomer((n) => n + 1);
+              }}
               className="rounded-full bg-brand-600 px-5 py-2 text-sm font-bold text-white hover:bg-brand-700"
             >
               {posledna ? "Разбрах" : "Напред"}

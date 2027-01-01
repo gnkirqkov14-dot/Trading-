@@ -710,6 +710,18 @@ export interface Database {
         Args: { p_ot: string; p_do?: string | null };
         Returns: import("@/lib/types/statistika").PoleznoStat;
       };
+      zapishi_sabitie: {
+        Args: { p_posetitel: string; p_funkciya: string; p_deystvie: string; p_detayl?: string | null };
+        Returns: undefined;
+      };
+      admin_novosti: {
+        Args: { p_ot: string; p_do?: string | null };
+        Returns: import("@/lib/types/novosti").NovostiStat;
+      };
+      admin_izvestiya: {
+        Args: { p_limit?: number };
+        Returns: import("@/lib/types/novosti").Izvestie[];
+      };
       polezno_video: {
         Args: { p_posetitel: string; p_slug: string; p_mesto: string; p_stapka: string };
         Returns: undefined;

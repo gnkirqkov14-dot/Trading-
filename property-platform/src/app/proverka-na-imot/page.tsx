@@ -4,6 +4,7 @@ import { ProverkaNaImot } from "@/components/proverka-na-imot";
 import { SEO_CITIES } from "@/lib/seo-cities";
 import type { Vid } from "@/lib/proverka-na-imot";
 import { Tur } from "@/components/tur";
+import { SledeneZaPolzvane } from "@/components/sledene";
 
 export const metadata: Metadata = {
   title: "Проверка на имот: документи преди покупка или наем",
@@ -39,11 +40,13 @@ export default async function ProverkaNaImotPage({
 
       <Tur id="proverka" />
       <div className="mt-8" data-tur="proverka">
-        <ProverkaNaImot
-          nachalenVid={nachalenVid}
-          nachalenGrad={nachalenGrad}
-          gradove={SEO_CITIES.map((c) => c.name)}
-        />
+        <SledeneZaPolzvane funkciya="proverka">
+          <ProverkaNaImot
+            nachalenVid={nachalenVid}
+            nachalenGrad={nachalenGrad}
+            gradove={SEO_CITIES.map((c) => c.name)}
+          />
+        </SledeneZaPolzvane>
       </div>
 
       <p className="mt-12 rounded-xl bg-slate-50 p-4 text-sm text-slate-500">

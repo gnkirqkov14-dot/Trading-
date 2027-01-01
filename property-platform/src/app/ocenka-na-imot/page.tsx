@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { OcenkaForma } from "@/components/ocenka-forma";
 import { Tur } from "@/components/tur";
+import { SabitiePriPokazvane } from "@/components/sledene";
 import { PROPERTY_TYPE_LABELS } from "@/lib/listing-labels";
 import { ListingCard } from "@/components/listing-card";
 import { getGradoveZaOcenka, getKartichki, getOcenkaRedove } from "@/lib/ocenka-danni";
@@ -206,6 +207,11 @@ export default async function OcenkaPage({
           className="mt-8 scroll-mt-24 rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-6"
           aria-live="polite"
         >
+          <SabitiePriPokazvane
+            funkciya="ocenka"
+            deystvie={rezultat ? "izchisli" : "bez-rezultat"}
+            detayl={`${sdelka === "sale" ? "prodazhba" : "naem"}-${vid}`}
+          />
           {rezultat ? (
             <>
               <p className="text-sm font-medium text-slate-500">

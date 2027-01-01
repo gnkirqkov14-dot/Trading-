@@ -5,7 +5,11 @@ import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getAuthedUser } from "@/lib/supabase/dal";
-import { sendNovoPredlozhenie, sendOtgovorNaPredlozhenie } from "@/lib/email";
+import {
+  sendAdminNovoPredlozhenie,
+  sendNovoPredlozhenie,
+  sendOtgovorNaPredlozhenie,
+} from "@/lib/email";
 
 // Правилата (вход, телефон, активна обява, лимит на ден) са в базата —
 // RPC-тата връщат текст на български, който показваме направо.
@@ -56,7 +60,7 @@ export async function predlozhiCena(input: {
           .maybeSingle(),
         admin
           .from("profiles")
-          .select("email, name")
+          .select("email, name, phone")
           .eq("id", data.sobstvenik)
           .maybeSingle(),
         admin
@@ -78,6 +82,21 @@ export async function predlozhiCena(input: {
       kupuvachIme: kupuvach?.name ?? null,
       kupuvachTelefon: kupuvach?.phone ?? null,
     }).catch((e) => console.error("predlozhenie email", e));
+    // Известие до админа — кой на кого (по внесените писмото по-горе
+    // вече е до него).
+    if (!data.na_admin) {
+      await sendAdminNovoPredlozhenie({
+        zaglavie: obyava.title,
+        listingId: input.listingId,
+        cena: Math.round(cena),
+        iskanaCena: obyava.price,
+        zabelezhka,
+        kupuvachIme: kupuvach?.name ?? null,
+        kupuvachTelefon: kupuvach?.phone ?? null,
+        sobstvenikIme: sobstvenik?.name ?? null,
+        sobstvenikTelefon: sobstvenik?.phone ?? null,
+      }).catch((e) => console.error("predlozhenie admin email", e));
+    }
   });
 
   revalidatePath(`/listings/${input.listingId}`);

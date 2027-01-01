@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { KalkulatorNasledstvo } from "@/components/polezno/kalkulator-nasledstvo";
+import { SledeneZaPolzvane } from "@/components/sledene";
 
 export const metadata: Metadata = {
   title: "Калкулатор за наследство: каква част от имота получава всеки наследник",
@@ -27,7 +28,9 @@ export default function KalkulatorNasledstvoPage() {
         регистрация.
       </p>
       <div className="mt-8">
-        <KalkulatorNasledstvo />
+        <SledeneZaPolzvane funkciya="nasledstvo">
+          <KalkulatorNasledstvo />
+        </SledeneZaPolzvane>
       </div>
       <p className="mt-8 text-sm text-slate-500">
         Правилата са по Закона за наследството, чл. 5–10, и Семейния кодекс,

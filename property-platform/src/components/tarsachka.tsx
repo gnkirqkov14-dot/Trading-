@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { zapishiSabitie } from "@/lib/sabitie";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { PREDLOZHENIYA, podgotvi, tarsi, type Zapis } from "@/lib/tarsachka-tarsene";
@@ -54,6 +55,7 @@ export function Tarsachka({ variant, klavishi = false }: { variant: "desktop" | 
 
   function otvori() {
     setOtvoreno(true);
+    zapishiSabitie("tarsachka", "otvori");
     vzemiIndeks().then(setIndeks);
   }
 
@@ -64,6 +66,7 @@ export function Tarsachka({ variant, klavishi = false }: { variant: "desktop" | 
   }
 
   function idi(z: Zapis) {
+    zapishiSabitie("tarsachka", zayavka.trim() ? "izbra" : "izbra-predlozhenie");
     zatvori();
     router.push(z.href);
   }
