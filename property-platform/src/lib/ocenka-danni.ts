@@ -6,6 +6,7 @@ import type { Database } from "@/lib/types/database";
 import type { ListingCardData } from "@/components/listing-card";
 import { godenZaCena } from "@/lib/ceni-smetki";
 import { eVidZaOcenka, priznaciOtOpisanie, type OcenkaRed } from "@/lib/ocenka";
+import { sumaOtOpisanie } from "@/lib/ocenka-dobavki";
 
 /**
  * Списъкът с градове и квартали за формата „Колко струва моят имот?“.
@@ -120,7 +121,23 @@ export type OcenkaDanni = {
   redove: OcenkaRed[];
   /** По id на квартал; само за квартали с поне 2 обяви с координати. */
   centrove: Record<string, CentarNaKvartal>;
+  /**
+   * Справочни цени за гараж/паркомясто в града (медиани, null = под 5).
+   * Продажба: сумите от описанията на апартаментите; наем: обявите за
+   * гаражи и паркоместа под наем.
+   */
+  dobavki: Record<"sale" | "rent", { garazh: number | null; parkomyasto: number | null }>;
 };
+
+/** Под толкова суми не вярваме на медианата. */
+const MIN_SUMI = 5;
+
+function mediana(a: number[]): number | null {
+  if (a.length < MIN_SUMI) return null;
+  const s = [...a].sort((x, y) => x - y);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
 
 /**
  * Редовете на един град за оценката, с признаците за поправката.
@@ -133,13 +150,16 @@ export type OcenkaDanni = {
 async function zarediRedove(cityId: string): Promise<OcenkaDanni> {
   const admin = createAdminClient();
   const supabase = admin ?? anonKlient();
-  if (!supabase) return { redove: [], centrove: {} };
+  const prazno = { garazh: null, parkomyasto: null };
+  if (!supabase) return { redove: [], centrove: {}, dobavki: { sale: prazno, rent: prazno } };
   const koloni =
     "id, type, property_type, price, area_sqm, rooms, neighborhood_id, floor, has_elevator, is_furnished, construction_stage" +
     (admin ? ", description, lat, lng" : "");
 
   const redove: OcenkaRed[] = [];
   const suma = new Map<string, { lat: number; lng: number; n: number }>();
+  const sumi = { garazh: [] as number[], parkomyasto: [] as number[] };
+  const naem = { garazh: [] as number[], parkomyasto: [] as number[] };
   for (let ot = 0; ; ot += OTKAS) {
     const { data, error } = await supabase
       .from("listings")
@@ -160,6 +180,17 @@ async function zarediRedove(cityId: string): Promise<OcenkaDanni> {
         c.n++;
         suma.set(r.neighborhood_id, c);
       }
+      const cena = r.price ?? 0;
+      if (r.type === "rent" && cena > 0 && cena <= 1000) {
+        if (r.property_type === "garage") naem.garazh.push(cena);
+        if (r.property_type === "parking_space") naem.parkomyasto.push(cena);
+      }
+      if (admin && r.type === "sale" && r.property_type === "apartment") {
+        // Пазим само сумата, не текста.
+        const d = sumaOtOpisanie(description ?? null);
+        if (d.garazh != null) sumi.garazh.push(d.garazh);
+        if (d.parkomyasto != null) sumi.parkomyasto.push(d.parkomyasto);
+      }
       if (!eVidZaOcenka(r.property_type)) continue;
       redove.push({
         ...ostanalo,
@@ -173,10 +204,17 @@ async function zarediRedove(cityId: string): Promise<OcenkaDanni> {
   for (const [id, c] of suma) {
     if (c.n >= 2) centrove[id] = { lat: c.lat / c.n, lng: c.lng / c.n };
   }
-  return { redove, centrove };
+  return {
+    redove,
+    centrove,
+    dobavki: {
+      sale: { garazh: mediana(sumi.garazh), parkomyasto: mediana(sumi.parkomyasto) },
+      rent: { garazh: mediana(naem.garazh), parkomyasto: mediana(naem.parkomyasto) },
+    },
+  };
 }
 
-export const getOcenkaRedove = unstable_cache(zarediRedove, ["ocenka-redove-v2"], {
+export const getOcenkaRedove = unstable_cache(zarediRedove, ["ocenka-redove-v3"], {
   revalidate: 6 * 60 * 60,
   tags: ["ceni-kvm"],
 });
