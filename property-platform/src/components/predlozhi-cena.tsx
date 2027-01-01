@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { zapishiSabitie } from "@/lib/sabitie";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -146,7 +147,10 @@ export function PredlozhiCena({
       {!otvoreno ? (
         <button
           type="button"
-          onClick={() => setOtvoreno(true)}
+          onClick={() => {
+            setOtvoreno(true);
+            zapishiSabitie("predlozhi-cena", "otvori");
+          }}
           className={butonKlas}
         >
           {moe?.status === "novo" ? "Промени предложението" : "Предложи цена"}
