@@ -150,7 +150,7 @@ export default async function TemaPage({
       ))}
 
       {tema.cheklist && (
-        <section className="mt-10">
+        <section id="cheklist" className="mt-10 scroll-mt-24">
           <Cheklist slug={tema.slug} tochki={tema.cheklist} />
         </section>
       )}

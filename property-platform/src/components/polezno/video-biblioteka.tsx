@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Guides from "@/components/imotpoint-guides/Guides";
 import { useVideoBroyach } from "./video-broyach";
 
 /**
@@ -234,11 +235,15 @@ export function VideoBiblioteka({
         </div>
       </section>
 
+      <div className="mx-auto max-w-6xl px-4">
+        <Guides />
+      </div>
+
       {/* Всички видеа, с филтър по тема. */}
       <section id="videa" className="mx-auto max-w-6xl scroll-mt-24 px-4 pt-12">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <h2 className="font-display text-3xl text-slate-900">Всички видеа</h2>
-          <p className="text-sm text-slate-500">{videa.length} видеа, по 2 минути</p>
+          <p className="text-sm text-slate-500">{videa.length} видеа за имоти</p>
         </div>
         <div className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
           {[{ id: "vsichki", ime: "Всички" }, ...filtri].map((f) => (
