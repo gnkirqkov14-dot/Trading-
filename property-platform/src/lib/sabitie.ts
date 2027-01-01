@@ -48,7 +48,7 @@ export function zapishiSabitie(funkciya: Funkciya, deystvie: string, detayl?: st
       p_posetitel: p,
       p_funkciya: funkciya,
       p_deystvie: deystvie,
-      p_detayl: detayl ?? null,
+      p_detayl: detayl?.toLowerCase() ?? null,
     })
     .then(
       () => {},
