@@ -22,6 +22,14 @@ import {
   type VidZaOcenka,
 } from "@/lib/ocenka";
 import type { ListingDealType } from "@/lib/types/database";
+import {
+  DYAL_TERASA,
+  krainaCena,
+  spravochniCeni,
+  VIDOVE_S_DOBAVKI,
+  type Dobavki,
+  type KrainaCena,
+} from "@/lib/ocenka-dobavki";
 
 export const metadata: Metadata = {
   title: "Колко струва моят имот? Безплатна оценка за продажба и наем",
@@ -36,7 +44,19 @@ type Params = {
   grad?: string;
   kvartal?: string;
   plosht?: string;
+  terasa?: string;
+  parkomyasto?: string;
+  garazh?: string;
 } & Partial<Record<Vapros, string>>;
+
+function prochetiDobavki(p: Params): Dobavki {
+  const kvm = Math.round(Number(p.terasa));
+  return {
+    terasaKvm: kvm >= 1 && kvm <= 500 ? kvm : undefined,
+    parkomyasto: p.parkomyasto === "da",
+    garazh: p.garazh === "da",
+  };
+}
 
 /** Само позволените стойности от адреса; всичко друго = „не знам“. */
 function ednoOt<T extends string>(stoynost: string | undefined, pozvoleni: readonly T[]) {
@@ -108,7 +128,10 @@ export default async function OcenkaPage({
   const kvartal = grad?.kvartali.find((k) => k.id === p.kvartal) ?? null;
   const pitane = Boolean(grad && plosht >= 5 && plosht <= 5000);
 
+  const sDobavki = VIDOVE_S_DOBAVKI.includes(vid);
+  const dobavki = sDobavki ? prochetiDobavki(p) : {};
   let rezultat: OcenkaRezultat | null = null;
+  let kraina: KrainaCena | null = null;
   if (pitane && grad) {
     const danni = await getOcenkaRedove(grad.id).catch(() => null);
     if (danni) {
@@ -127,6 +150,14 @@ export default async function OcenkaPage({
         sasedi,
         priznaci: procheti(p),
       });
+      if (rezultat && sDobavki) {
+        kraina = krainaCena(
+          rezultat,
+          sdelka,
+          dobavki,
+          spravochniCeni(sdelka, rezultat.naKvm, danni.dobavki[sdelka]),
+        );
+      }
     }
   }
   const kartichki = rezultat
@@ -191,6 +222,11 @@ export default async function OcenkaPage({
                 etap: p.etap,
                 konstrukciya: p.konstrukciya,
                 remont: p.remont,
+              },
+              dobavki: {
+                terasa: dobavki.terasaKvm ? String(dobavki.terasaKvm) : "",
+                parkomyasto: dobavki.parkomyasto ?? false,
+                garazh: dobavki.garazh ?? false,
               },
             }}
           />
@@ -265,6 +301,57 @@ export default async function OcenkaPage({
                       </li>
                     ))}
                   </ul>
+                </div>
+              )}
+
+              {kraina && (
+                <div className="mt-5 rounded-xl border border-accent-200 bg-white p-4">
+                  <p className="font-semibold text-slate-800">
+                    Крайна цена с добавките
+                  </p>
+                  <table className="mt-2 w-full text-sm">
+                    <tbody className="divide-y divide-slate-100">
+                      <tr>
+                        <td className="py-2 pr-3 text-slate-700">
+                          {PROPERTY_TYPE_LABELS[vid]} {plosht} кв.м
+                        </td>
+                        <td className="py-2 text-right font-medium whitespace-nowrap text-slate-900">
+                          {evro(rezultat.cena)}
+                        </td>
+                      </tr>
+                      {kraina.redove.map((r) => (
+                        <tr key={r.tekst}>
+                          <td className="py-2 pr-3 text-slate-700">
+                            + {r.tekst}
+                            <span className="block text-xs text-slate-500">{r.kak}</span>
+                          </td>
+                          <td className="py-2 text-right font-medium whitespace-nowrap text-slate-900">
+                            {evro(r.cena)}
+                          </td>
+                        </tr>
+                      ))}
+                      <tr className="border-t-2 border-slate-200">
+                        <td className="pt-3 pr-3 font-semibold text-slate-900">
+                          Крайна цена
+                        </td>
+                        <td className="pt-3 text-right text-lg font-semibold whitespace-nowrap text-slate-900">
+                          {evro(kraina.cena)}
+                          {sdelka === "rent" && (
+                            <span className="text-sm font-medium text-slate-500"> / месец</span>
+                          )}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                  <p className="mt-1 text-right text-sm text-slate-600">
+                    Диапазон: {evro(kraina.ot)} – {evro(kraina.do)}
+                  </p>
+                  <p className="mt-3 text-xs text-slate-500">
+                    Ако в обявите наоколо паркомястото или гаражът вече са
+                    включени в цената, крайната цена може да е малко
+                    завишена. Кажи ясно в обявата какво влиза в цената и
+                    какво се плаща отделно.
+                  </p>
                 </div>
               )}
 
@@ -361,6 +448,16 @@ export default async function OcenkaPage({
           панел, ремонт. Колко тежи всяко нещо сме измерили на обявите в
           сайта. Пример: при продажба партерът е средно с около 7% по-евтин, а
           сграда с акт 16 е с около 8% по-скъпа.
+        </p>
+        <p>
+          Веранда или голяма тераса, паркомясто и гараж смятаме отделно и ги
+          добавяме към крайната цена. Терасата влиза с около{" "}
+          {Math.round(DYAL_TERASA.sale * 100)}% от цената на квадратен метър
+          (при наем {Math.round(DYAL_TERASA.rent * 100)}%), както е прието при
+          оценките. Цената на паркомясто и гараж взимаме от сумите, които
+          продавачите в града пишат в обявите си, а при наем — от обявите за
+          гаражи под наем. Където такива са малко, ги смятаме спрямо цената на
+          квадратен метър в района.
         </p>
         <p>
           Данните се обновяват на всеки няколко часа. Всички суми са в евро.

@@ -1,5 +1,6 @@
 "use client";
 
+import { VIDOVE_S_DOBAVKI } from "@/lib/ocenka-dobavki";
 import { useState } from "react";
 import type { GradZaOcenka } from "@/lib/ocenka-danni";
 import { PROPERTY_TYPE_LABELS } from "@/lib/listing-labels";
@@ -29,6 +30,8 @@ export function OcenkaForma({
     plosht: string;
     /** Отговорите на допълнителните въпроси, както са в адреса. */
     priznaci: Partial<Record<Vapros, string>>;
+    /** Веранда/тераса (кв.м), паркомясто, гараж. */
+    dobavki: { terasa: string; parkomyasto: boolean; garazh: boolean };
   };
 }) {
   const [sdelka, setSdelka] = useState<ListingDealType>(nachalo.sdelka);
@@ -176,6 +179,48 @@ export function OcenkaForma({
               </select>
             </label>
           ))}
+        </div>
+      )}
+
+      {VIDOVE_S_DOBAVKI.includes(vid) && (
+        <div className="grid gap-4 border-t border-slate-100 pt-4 sm:col-span-2 sm:grid-cols-3">
+          <p className="text-sm text-slate-500 sm:col-span-3">
+            Добавки с отделна цена (по избор). Ще ги видиш отделно и в
+            крайната цена. Площта горе е без верандата.
+          </p>
+          <label className={etiket}>
+            Веранда или голяма тераса (кв.м)
+            <input
+              name="terasa"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={500}
+              defaultValue={nachalo.dobavki.terasa}
+              placeholder="няма"
+              className={pole}
+            />
+          </label>
+          <label className="flex items-center gap-3 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-800 sm:mt-6">
+            <input
+              name="parkomyasto"
+              type="checkbox"
+              value="da"
+              defaultChecked={nachalo.dobavki.parkomyasto}
+              className="h-5 w-5 accent-brand-600"
+            />
+            Паркомясто
+          </label>
+          <label className="flex items-center gap-3 rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-base text-slate-800 sm:mt-6">
+            <input
+              name="garazh"
+              type="checkbox"
+              value="da"
+              defaultChecked={nachalo.dobavki.garazh}
+              className="h-5 w-5 accent-brand-600"
+            />
+            Гараж
+          </label>
         </div>
       )}
 
