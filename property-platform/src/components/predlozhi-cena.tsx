@@ -80,6 +80,7 @@ export function PredlozhiCena({
     startTransition(async () => {
       try {
         await predlozhiCena({ listingId, cena, zabelezhka });
+        zapishiSabitie("predlozhi-cena", "izprati", listingId);
         setOtvoreno(false);
         setCena("");
         setZabelezhka("");
@@ -149,7 +150,7 @@ export function PredlozhiCena({
           type="button"
           onClick={() => {
             setOtvoreno(true);
-            zapishiSabitie("predlozhi-cena", "otvori");
+            zapishiSabitie("predlozhi-cena", "otvori", listingId);
           }}
           className={butonKlas}
         >

@@ -221,7 +221,7 @@ export default async function AdminNovostiPage({
       ime: "Предложи цена",
       stranica: "obyavi",
       deystviya: [
-        `Отворили формата: ${sab("predlozhi-cena", "otvori").hora} души`,
+        `Отворили формата: ${sab("predlozhi-cena", "otvori").broy} пъти · изпратили: ${sab("predlozhi-cena", "izprati").broy}`,
         `Изпратени: ${pr?.obshto ?? 0} от ${pr?.kupuvachi ?? 0} купувачи за ${pr?.obyavi ?? 0} обяви`,
         `Чакат ${pr?.novi ?? 0} · приети ${pr?.prieti ?? 0} · отказани ${pr?.otkazani ?? 0} · оттеглени ${pr?.ottegleni ?? 0}`,
       ],
