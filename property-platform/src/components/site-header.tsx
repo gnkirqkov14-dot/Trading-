@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AccountMenu } from "@/components/account-menu";
 import { Logo } from "@/components/logo";
 import { MobileNav, type NavLink } from "@/components/mobile-nav";
+import { Tarsachka } from "@/components/tarsachka";
 
 export async function SiteHeader() {
   const { user, isAdmin, abonat } = await statusNaPosetitelya();
@@ -51,7 +52,7 @@ export async function SiteHeader() {
   const publishHref = user ? "/dashboard/listings/new" : "/register";
 
   const navLinkClassName =
-    "whitespace-nowrap rounded-full px-2.5 py-2 font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 xl:px-3.5";
+    "whitespace-nowrap rounded-full px-2 py-2 font-semibold text-slate-600 transition hover:bg-slate-100 hover:text-slate-900 xl:px-3.5";
 
   // Телефонното меню показва всичко в списък — там място има.
   const mobileLinks: NavLink[] = [
@@ -73,19 +74,19 @@ export async function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/80 backdrop-blur-xl">
-      <div className="relative mx-auto flex h-[4.75rem] max-w-6xl items-center justify-between gap-4 px-4">
+      <div className="relative mx-auto flex h-[4.75rem] max-w-6xl items-center justify-between gap-2 px-4 lg:gap-4">
         <Link href="/" className="flex shrink-0 items-center">
           <Logo />
         </Link>
 
         {/* Компютър / лаптоп: обяви | полезно + абонамент, по средата. */}
-        <nav data-tur="menyu" className="hidden flex-1 items-center justify-center gap-0.5 text-[0.95rem] lg:flex">
+        <nav data-tur="menyu" className="hidden flex-1 items-center justify-center gap-0.5 text-[0.9rem] lg:flex xl:text-[0.95rem]">
           {listingLinks.map((link) => (
             <Link key={link.href} href={link.href} className={navLinkClassName}>
               {link.label}
             </Link>
           ))}
-          <span aria-hidden className="mx-2 h-5 w-px bg-slate-200" />
+          <span aria-hidden className="mx-1 h-5 w-px bg-slate-200 xl:mx-2" />
           <Link href="/polezno" className={navLinkClassName}>
             Полезно
           </Link>
@@ -99,7 +100,9 @@ export async function SiteHeader() {
           )}
         </nav>
 
-        <div className="hidden shrink-0 items-center gap-2 text-[0.95rem] lg:flex">
+        <div className="hidden shrink-0 items-center gap-1 text-[0.95rem] lg:flex xl:gap-2">
+          {/* Сайтът стана голям: търсачка за страници, инструменти и теми. */}
+          <Tarsachka variant="desktop" klavishi />
           {user ? (
             <AccountMenu links={accountLinks} initial={initial} />
           ) : (
@@ -121,16 +124,17 @@ export async function SiteHeader() {
         </div>
 
         {/* Телефон и таблет: само призивът + меню. */}
-        <div className="flex items-center gap-2 lg:hidden">
+        <div className="flex items-center gap-1.5 lg:hidden">
           {!user && (
             <Link
               href="/register"
               data-tur="publikuvai"
-              className="whitespace-nowrap rounded-full bg-slate-900 px-3.5 py-2.5 text-[0.82rem] font-bold text-white"
+              className="whitespace-nowrap rounded-full bg-slate-900 px-3 py-2.5 text-[0.82rem] font-bold text-white min-[400px]:px-3.5"
             >
               Публикувай
             </Link>
           )}
+          <Tarsachka variant="mobile" />
           <MobileNav links={mobileLinks} isLoggedIn={Boolean(user)} />
         </div>
       </div>
