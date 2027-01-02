@@ -196,7 +196,8 @@ export default async function ListingsPage({
             </p>
           )}
         </div>
-        <div className="flex flex-wrap gap-2">
+        {/* В приложението картата и „Публикувай“ са в долното меню. */}
+        <div data-app-skrij className="flex flex-wrap gap-2">
           <Link
             href="/karta"
             data-tur="karta-buton"

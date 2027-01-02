@@ -113,6 +113,20 @@ export function AppRezhim() {
     else delete document.documentElement.dataset.app;
   }, [app]);
 
+  // В приложението: футърът на сайта се вижда само в „Профил“ (там са
+  // условията и поверителността), а новата страница влиза с лека анимация.
+  useEffect(() => {
+    if (!app) return;
+    const html = document.documentElement;
+    if (pathname.startsWith("/dashboard")) html.dataset.appProfil = "1";
+    else delete html.dataset.appProfil;
+    const main = document.querySelector("main");
+    if (!main) return;
+    main.classList.remove("app-vhod");
+    void main.offsetWidth; // рестартира анимацията
+    main.classList.add("app-vhod");
+  }, [app, pathname]);
+
   function skriyLenta() {
     pishiLS(SKRITA_LENTA, String(Date.now()));
     setLenta(null);
@@ -127,7 +141,8 @@ export function AppRezhim() {
     skriyLenta();
   }
 
-  if (app) return <DolnoMenyu pathname={pathname} />;
+  // key: на нова страница менюто започва отново показано.
+  if (app) return <DolnoMenyu key={pathname} pathname={pathname} />;
 
   if (!lenta) return null;
 
@@ -198,21 +213,48 @@ function DolnoMenyu({ pathname }: { pathname: string }) {
   // „Профил“ не свети, когато си в „Публикувай“ (и двете са под /dashboard).
   const publikuvai = aktiven(["/dashboard/listings/new"]);
 
+  // Като в новите приложения (iOS 26): менюто плава над долния ръб,
+  // скрива се, докато скролваш надолу, и се връща при скрол нагоре.
+  const [skrito, setSkrito] = useState(false);
+  useEffect(() => {
+    let posledno = window.scrollY;
+    let chaka = false;
+    const naSkrol = () => {
+      if (chaka) return;
+      chaka = true;
+      requestAnimationFrame(() => {
+        const y = window.scrollY;
+        const kray = y + window.innerHeight >= document.documentElement.scrollHeight - 40;
+        if (y < 80 || kray) setSkrito(false);
+        else if (y > posledno + 6) setSkrito(true);
+        else if (y < posledno - 6) setSkrito(false);
+        posledno = y;
+        chaka = false;
+      });
+    };
+    window.addEventListener("scroll", naSkrol, { passive: true });
+    return () => window.removeEventListener("scroll", naSkrol);
+  }, []);
+
   return (
     <nav
       aria-label="Долно меню"
-      className="fixed inset-x-0 bottom-0 z-[60] border-t border-[#DCE3EC] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl lg:hidden"
+      data-app-menyu
+      className={`fixed inset-x-3 z-[60] mx-auto max-w-md transition-[transform,opacity] duration-300 ease-[cubic-bezier(.2,.8,.2,1)] lg:hidden ${skrito ? "pointer-events-none translate-y-[140%] opacity-0" : "translate-y-0 opacity-100"}`}
+      style={{ bottom: "calc(max(env(safe-area-inset-bottom), 1.1rem) + 0.6rem)" }}
     >
-      <div className="mx-auto flex max-w-xl items-end justify-around px-1 pt-1.5">
+      <div className="flex items-center justify-between rounded-[30px] border border-white/70 bg-white/80 px-1.5 py-1.5 shadow-[0_14px_40px_-12px_rgba(15,43,71,0.35)] ring-1 ring-[#0F2B47]/5 backdrop-blur-2xl backdrop-saturate-150">
         {TABOVE.map((t) => {
           const on = t.ikona === "chovek" ? aktiven(t.aktivno) && !publikuvai : aktiven(t.aktivno);
           if (t.ikona === "plus") {
             return (
-              <Link key={t.href} href={t.href} className="flex min-w-16 flex-col items-center pb-1.5">
-                <span className="-mt-5 grid h-14 w-14 place-items-center rounded-full bg-[#2DBA88] text-white shadow-[0_10px_24px_-8px_rgba(45,186,136,0.8)] ring-4 ring-white">
-                  <Ikona ime="plus" />
-                </span>
-                <span className="mt-0.5 text-[0.7rem] font-bold text-[#2DBA88]">{t.label}</span>
+              <Link
+                key={t.href}
+                href={t.href}
+                aria-label={t.label}
+                className="app-natisk grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#2DBA88] text-white shadow-[0_10px_22px_-8px_rgba(45,186,136,0.9)]"
+              >
+                <Ikona ime="plus" />
               </Link>
             );
           }
@@ -221,7 +263,7 @@ function DolnoMenyu({ pathname }: { pathname: string }) {
               key={t.href}
               href={t.href}
               aria-current={on ? "page" : undefined}
-              className={`flex min-h-14 min-w-16 flex-col items-center justify-center gap-0.5 pb-1.5 text-[0.7rem] font-bold ${on ? "text-[#1B5080]" : "text-[#8A97A8]"}`}
+              className={`app-natisk flex h-14 flex-1 flex-col items-center justify-center gap-0.5 rounded-[24px] text-[0.68rem] font-bold transition-colors duration-200 ${on ? "bg-[#1B5080]/10 text-[#1B5080]" : "text-[#8A97A8]"}`}
             >
               <Ikona ime={t.ikona} />
               {t.label}

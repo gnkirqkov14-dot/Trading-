@@ -73,7 +73,7 @@ export async function SiteHeader() {
     "П";
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white/80 backdrop-blur-xl">
+    <header data-app-header className="sticky top-0 z-40 border-b border-slate-200 bg-white/80 backdrop-blur-xl">
       <div className="relative mx-auto flex h-[4.75rem] max-w-6xl items-center justify-between gap-2 px-4 lg:gap-4">
         <Link href="/" className="flex shrink-0 items-center">
           <Logo />
