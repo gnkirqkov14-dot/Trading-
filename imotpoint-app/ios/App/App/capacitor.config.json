@@ -1,0 +1,21 @@
+{
+	"appId": "com.imotpoint.app",
+	"appName": "imotpoint",
+	"webDir": "www",
+	"server": {
+		"url": "https://imotpoint.com/?ot=ios",
+		"allowNavigation": [
+			"imotpoint.com",
+			"*.imotpoint.com",
+			"accounts.google.com",
+			"*.supabase.co",
+			"challenges.cloudflare.com"
+		]
+	},
+	"ios": {
+		"contentInset": "automatic",
+		"backgroundColor": "#F7F9FC",
+		"appendUserAgent": "imotpointApp"
+	},
+	"packageClassList": []
+}

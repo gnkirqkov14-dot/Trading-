@@ -1,0 +1,11 @@
+App/build
+App/Pods
+App/output
+DerivedData
+xcuserdata
+
+# Cordova plugins for Capacitor
+capacitor-cordova-ios-plugins
+
+# Generated Config files (public/ и capacitor.config.json са в git нарочно: Xcode проектът се отваря без Node)
+App/App/config.xml
