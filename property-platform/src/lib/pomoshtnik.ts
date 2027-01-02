@@ -15,6 +15,8 @@
 import type { Zapis } from "@/lib/tarsachka-tarsene";
 import { SUPPORT_EMAIL } from "@/lib/listing-labels";
 
+import type { Kartinka } from "@/lib/pomoshtnik-tarsene";
+
 export type Deystvie = {
   tekst: string;
   href: string;
@@ -37,6 +39,8 @@ export type Tema = {
   oshte?: string[];
   /** На коя страница сме „при тази тема“ (за предложението в началото). */
   strani?: string[];
+  /** Картинка „къде да натиснеш“ (components/pomoshtnik-ekrani.tsx). */
+  kartinka?: Kartinka;
 };
 
 export const TEMI_POMOSHT: Tema[] = [
@@ -52,8 +56,9 @@ export const TEMI_POMOSHT: Tema[] = [
       { tekst: "Публикувай обява", href: "/dashboard/listings/new", glaven: true },
       { tekst: "Покажи ми на екрана", href: "/dashboard/listings/new?tur=1", tur: true },
     ],
-    oshte: ["snimki", "prodadoh", "kolko-struva"],
+    oshte: ["cena-obyava", "opisanie", "snimki", "kolko-struva"],
     strani: ["/dashboard/listings/new"],
+    kartinka: "publikuvai",
   },
   {
     id: "snimki",
@@ -65,6 +70,34 @@ export const TEMI_POMOSHT: Tema[] = [
     ],
     deystviya: [{ tekst: "Публикувай обява", href: "/dashboard/listings/new", glaven: true }],
     oshte: ["publikuvai"],
+    kartinka: "snimki",
+  },
+  {
+    id: "cena-obyava",
+    etiket: "Къде пиша цената",
+    dumi: "цена цената къде пиша сложа слагам напиша евро цена обява промени цената",
+    otgovor: [
+      "Във формата за обява, под адреса, има поле „Цена (€)“. Пиши само числото, в евро.",
+      "Не знаеш колко да поискаш? Виж средните цени в квартала или сметни оценка.",
+    ],
+    deystviya: [
+      { tekst: "Нова обява", href: "/dashboard/listings/new", glaven: true },
+      { tekst: "Колко струва", href: "/ocenka-na-imot" },
+    ],
+    oshte: ["kolko-struva", "ceni", "opisanie"],
+    kartinka: "cena",
+  },
+  {
+    id: "opisanie",
+    etiket: "Как да напиша описание",
+    dumi: "описание описанието напиша пиша текст заглавие какво да пиша",
+    otgovor: [
+      "Полето „Описание“ е в долната част на формата. Напиши: етаж, изложение, в какво състояние е, какво има наблизо (училище, магазини, спирка) и кога може да се огледа.",
+      "Не пиши телефона в описанието, той се показва отделно. Ако ти е трудно, натисни „Помогни ми с въпроси“ над формата и описанието се пише само.",
+    ],
+    deystviya: [{ tekst: "Нова обява", href: "/dashboard/listings/new", glaven: true }],
+    oshte: ["snimki", "cena-obyava"],
+    kartinka: "opisanie",
   },
   {
     id: "tarsi",
@@ -82,6 +115,7 @@ export const TEMI_POMOSHT: Tema[] = [
     ],
     oshte: ["pisha", "tarsya-imot", "karta", "predlozhi-cena"],
     strani: ["/listings", "/imoti"],
+    kartinka: "filtri",
   },
   {
     id: "karta",
@@ -123,6 +157,7 @@ export const TEMI_POMOSHT: Tema[] = [
     ],
     deystviya: [{ tekst: "Към обявите", href: "/listings", glaven: true }],
     oshte: ["ceni", "proverka"],
+    kartinka: "predlozhi-cena",
   },
   {
     id: "tarsya-imot",
@@ -256,6 +291,7 @@ export const TEMI_POMOSHT: Tema[] = [
     ],
     oshte: ["bezplatno", "publikuvai"],
     strani: ["/login", "/register"],
+    kartinka: "vhod",
   },
   {
     id: "promeni",

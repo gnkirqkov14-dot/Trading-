@@ -4,6 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { podgotvi, tarsiSOcenki, type Zapis } from "@/lib/tarsachka-tarsene";
+import { PomoshtnikEkran } from "@/components/pomoshtnik-ekrani";
+import { formatPrice } from "@/lib/listing-labels";
+import type { Kartinka } from "@/lib/pomoshtnik-tarsene";
+import type { PomoshtnikRezultat } from "@/lib/types/pomoshtnik";
 import {
   NACHALNI,
   NE_RAZBRAH,
@@ -39,7 +43,14 @@ type Replika = {
   linkove?: Zapis[];
   /** Дали репликата е от AI (за историята към сървъра). */
   ai?: boolean;
+  kartinka?: Kartinka;
+  /** Намерените обяви, когато човекът търси имот. */
+  tarsene?: PomoshtnikRezultat["tarsene"];
 };
+
+/** „Намери ми двустаен в Кършияка“ — търсене на имот, не въпрос за сайта. */
+const TARSENE =
+  /(намери|намерете|търся|търсим|покажи|има ли|искам|трябва ми|дай ми).{0,40}(стаен|апартамент|къща|вила|парцел|офис|гараж|магазин|имот|жилище|стая|студио|мезонет|склад)|(едно|дву|три|четири|много)стаен/i;
 
 type AiSastoyanie = { ai: boolean; prichina: string | null } | null;
 
@@ -54,11 +65,29 @@ function vzemiIndeks(): Promise<Zapis[]> {
   return keshIndeks;
 }
 
+/** Праща едно отваряне към /api/pomoshtnik/sesiya и нулира брояча. */
+function izpratiSesiya(b: { start: number; gotovi: number; svobodni: number }) {
+  if (!b.start) return;
+  const sekundi = Math.round((Date.now() - b.start) / 1000);
+  b.start = 0;
+  try {
+    if (localStorage.getItem("ip_admin") === "1") return;
+    if (/bot|crawl|spider|preview|lighthouse/i.test(navigator.userAgent)) return;
+    let posetitel = localStorage.getItem("ip_posetitel");
+    if (!posetitel) {
+      posetitel = crypto.randomUUID();
+      localStorage.setItem("ip_posetitel", posetitel);
+    }
+    const tyalo = JSON.stringify({ posetitel, sekundi, gotovi: b.gotovi, svobodni: b.svobodni });
+    navigator.sendBeacon?.("/api/pomoshtnik/sesiya", new Blob([tyalo], { type: "application/json" }));
+  } catch {}
+}
+
 let broyach = 0;
 const novId = () => ++broyach;
 
 function otgovorZaTema(t: Tema): Replika {
-  return { id: novId(), ot: "bot", tekst: t.otgovor, deystviya: t.deystviya, temi: t.oshte };
+  return { id: novId(), ot: "bot", tekst: t.otgovor, deystviya: t.deystviya, temi: t.oshte, kartinka: t.kartinka };
 }
 
 export function Pomoshtnik() {
@@ -70,6 +99,8 @@ export function Pomoshtnik() {
   const [ai, setAi] = useState<AiSastoyanie>(null);
   const [pokana, setPokana] = useState(false);
   const spisak = useRef<HTMLDivElement>(null);
+  // Едно отваряне: кога е отворено и колко теми/въпроса (за /admin/pomoshtnik).
+  const brVaprosi = useRef({ start: 0, gotovi: 0, svobodni: 0 });
   const vhod = useRef<HTMLInputElement>(null);
 
   const podgotveniTemi = useMemo(() => podgotvi(temiKatoZapisi()), []);
@@ -100,6 +131,18 @@ export function Pomoshtnik() {
     return () => cancelAnimationFrame(id);
   }, [repliki, pishe]);
 
+  // При затваряне (или напускане на страницата с отворен прозорец)
+  // записваме колко време е стояло отворено.
+  useEffect(() => {
+    if (!otvoreno) {
+      izpratiSesiya(brVaprosi.current);
+      return;
+    }
+    const naIzlizane = () => izpratiSesiya(brVaprosi.current);
+    window.addEventListener("pagehide", naIzlizane);
+    return () => window.removeEventListener("pagehide", naIzlizane);
+  }, [otvoreno]);
+
   useEffect(() => {
     if (!otvoreno) return;
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setOtvoreno(false);
@@ -118,6 +161,7 @@ export function Pomoshtnik() {
 
   function otvori() {
     zapomniPokana();
+    brVaprosi.current = { start: Date.now(), gotovi: 0, svobodni: 0 };
     setOtvoreno(true);
     if (repliki.length === 0) {
       const tur = temaZaStranica(pathname)?.deystviya.find((d) => d.tur);
@@ -144,6 +188,7 @@ export function Pomoshtnik() {
   function izberiTema(id: string) {
     const t = nameriTema(id);
     if (!t) return;
+    brVaprosi.current.gotovi++;
     setRepliki((r) => [...r, { id: novId(), ot: "az", tekst: [t.etiket] }, otgovorZaTema(t)]);
   }
 
@@ -159,8 +204,11 @@ export function Pomoshtnik() {
     const moya: Replika = { id: novId(), ot: "az", tekst: [vapros] };
     setRepliki((r) => [...r, moya]);
 
+    brVaprosi.current.svobodni++;
     const ocenki = tarsiSOcenki(podgotveniTemi, vapros, 3);
-    const gotov = ocenki.find((o) => o.vsichki && (!ai?.ai || o.sbor >= PRAG_GOTOV_S_AI));
+    // Търсене на имот с включен AI: направо към AI, той вади обявите.
+    const tarsiImot = Boolean(ai?.ai) && TARSENE.test(vapros);
+    const gotov = tarsiImot ? undefined : ocenki.find((o) => o.vsichki && (!ai?.ai || o.sbor >= PRAG_GOTOV_S_AI));
     if (gotov) {
       const t = nameriTema(gotov.zapis.href.slice(1));
       if (t) {
@@ -187,7 +235,7 @@ export function Pomoshtnik() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ istoriya }),
         });
-        const data = (await res.json()) as { tekst?: string; otkaz?: string; butoni?: Deystvie[] };
+        const data = (await res.json()) as Partial<PomoshtnikRezultat> & { otkaz?: string };
         if (data.otkaz === "vhod" || data.otkaz === "izklyuchen") {
           setAi({ ai: false, prichina: data.otkaz });
         }
@@ -199,9 +247,17 @@ export function Pomoshtnik() {
             tekst: (data.tekst || NE_RAZBRAH).split(/\n+/).filter(Boolean),
             ai: res.ok,
             deystviya: res.ok && data.butoni?.length ? data.butoni : undefined,
+            kartinka: res.ok ? (data.kartinka ?? undefined) : undefined,
+            tarsene: res.ok ? (data.tarsene ?? undefined) : undefined,
             // Сам предлага следващи стъпки: близките готови теми.
-            temi: vazmozhni.length ? vazmozhni : res.ok ? undefined : NACHALNI.slice(0, 4),
-            linkove: linkove.length ? linkove : undefined,
+            temi: data.tarsene
+              ? ["predlozhi-cena", "tarsya-imot"]
+              : vazmozhni.length
+                ? vazmozhni
+                : res.ok
+                  ? undefined
+                  : NACHALNI.slice(0, 4),
+            linkove: linkove.length && !data.tarsene ? linkove : undefined,
           },
         ]);
       } catch {
@@ -260,11 +316,11 @@ export function Pomoshtnik() {
             type="button"
             onClick={otvori}
             aria-label="Питай тук: отвори"
-            className="pomoshtnik-puls group relative flex h-14 items-center gap-2 rounded-full bg-[#FFC933] pl-1.5 pr-5 text-[#1F2A37] shadow-[0_14px_30px_-8px_rgba(180,120,0,0.65)] ring-2 ring-white transition hover:bg-[#FFD24F] active:scale-95 sm:h-16 sm:pl-2 sm:pr-6"
+            className="pomoshtnik-puls group relative flex h-14 items-center gap-2 rounded-full bg-[#15966F] pl-1.5 pr-5 text-white shadow-[0_14px_30px_-8px_rgba(12,90,66,0.7)] ring-2 ring-white transition hover:bg-[#118260] active:scale-95 sm:h-16 sm:pl-2 sm:pr-6"
           >
             <span className="relative">
               <Konsultant className="h-11 w-11 sm:h-12 sm:w-12" />
-              <span className="absolute bottom-0.5 right-0.5 h-3 w-3 rounded-full bg-[#2DBA88] ring-2 ring-[#FFC933]" />
+              <span className="absolute bottom-0.5 right-0.5 h-3 w-3 rounded-full bg-[#7CF0C5] ring-2 ring-[#15966F]" />
             </span>
             <span className="text-[1rem] font-extrabold sm:text-[1.05rem]">Питай тук</span>
           </button>
@@ -368,6 +424,12 @@ function Balon({ r, izberiTema, zatvori }: { r: Replika; izberiTema: (id: string
           <p key={i}>{r.ai ? sLinkove(t, zatvori) : t}</p>
         ))}
       </div>
+      {r.tarsene && <NamereniObyavi t={r.tarsene} zatvori={zatvori} />}
+      {r.kartinka && (
+        <div className="pl-1">
+          <PomoshtnikEkran id={r.kartinka} />
+        </div>
+      )}
       {r.deystviya && r.deystviya.length > 0 && (
         <div className="flex flex-wrap gap-2 pl-1">
           {r.deystviya.map((d) => (
@@ -401,6 +463,60 @@ function Balon({ r, izberiTema, zatvori }: { r: Replika; izberiTema: (id: string
           ))}
         </div>
       )}
+    </div>
+  );
+}
+
+function NamereniObyavi({ t, zatvori }: { t: NonNullable<PomoshtnikRezultat["tarsene"]>; zatvori: () => void }) {
+  if (t.obyavi.length === 0) {
+    return (
+      <div className="space-y-2 pl-1">
+        <p className="rounded-xl bg-white px-3 py-2 text-sm text-slate-600 ring-1 ring-slate-200">
+          В момента няма такива обяви{t.myasto ? ` в ${t.myasto}` : ""}. Пусни „Търся имот“ и собствениците ще те намерят.
+        </p>
+        <DeystvieButon d={{ tekst: "Търся имот", href: "/tarsya-imot", glaven: true }} zatvori={zatvori} />
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-2 pl-1">
+      {t.bezKvartal && (
+        <p className="text-xs text-slate-500">
+          В „{t.bezKvartal}“ няма такива в момента. Ето в {t.myasto ?? "целия град"}:
+        </p>
+      )}
+      <ul className="space-y-1.5">
+        {t.obyavi.map((o) => (
+          <li key={o.id}>
+            <Link
+              href={`/listings/${o.id}`}
+              onClick={zatvori}
+              className="flex gap-2.5 rounded-xl bg-white p-1.5 pr-3 ring-1 ring-slate-200 transition hover:ring-[#1B5080] active:scale-[0.99]"
+            >
+              {o.snimka ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={o.snimka} alt="" loading="lazy" className="h-16 w-20 shrink-0 rounded-lg bg-slate-100 object-cover" />
+              ) : (
+                <span className="grid h-16 w-20 shrink-0 place-items-center rounded-lg bg-slate-100 text-[10px] text-slate-400">без снимка</span>
+              )}
+              <span className="min-w-0 flex-1 py-0.5">
+                <span className="block text-[0.95rem] font-extrabold text-slate-900">
+                  {formatPrice(o.cena)}
+                  {o.naem && o.cena ? " / мес." : ""}
+                </span>
+                <span className="block truncate text-[0.8rem] font-semibold text-slate-700">{o.zaglavie}</span>
+                <span className="block truncate text-[0.75rem] text-slate-500">
+                  {[o.myasto, o.kvm ? `${o.kvm} кв.м` : null].filter(Boolean).join(" · ")}
+                </span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <DeystvieButon
+        d={{ tekst: t.broy > t.obyavi.length ? `Виж всички ${t.broy}` : "Отвори в обявите", href: t.adres, glaven: true }}
+        zatvori={zatvori}
+      />
     </div>
   );
 }
