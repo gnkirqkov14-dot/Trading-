@@ -8,6 +8,7 @@ import { PixelEvent } from "@/components/pixel-event";
 import { SaobshteniyaOtAdmina } from "@/components/saobshteniya-ot-admina";
 import { notifyAdminOfSignup } from "@/lib/notify-signup";
 import { Tur } from "@/components/tur";
+import { OstaviOtzivButon } from "@/components/otzivi/otziv-forma";
 
 export const metadata: Metadata = { title: "Моят профил" };
 
@@ -83,6 +84,23 @@ export default async function DashboardPage({
       <h2 className="mb-4 mt-10 text-lg font-semibold">Моите обяви</h2>
       <div data-tur="profil-obyavi">
         <MyListings listings={(listings ?? []) as MyListing[]} />
+      </div>
+
+      {/* Отзив — тук е мястото му и в приложението (там долната част на
+          сайта е скрита на повечето екрани). */}
+      <div className="mt-10 flex flex-col items-start gap-3 rounded-[22px] bg-[#EEF3F8] p-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <p className="font-semibold text-[#0F2B47]">Как ти се струва imotpoint?</p>
+          <p className="text-sm text-[#6B7A8C]">
+            Звезди и едно изречение какво да подобрим.{" "}
+            <Link href="/otzivi" className="underline hover:text-[#0F2B47]">
+              Виж отзивите
+            </Link>
+          </p>
+        </div>
+        <OstaviOtzivButon className="rounded-full bg-[#2DBA88] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#25a578]">
+          ★ Остави отзив
+        </OstaviOtzivButon>
       </div>
     </div>
   );

@@ -2,12 +2,32 @@ import Link from "next/link";
 import { PLASHTANIYA_SPRENI } from "@/lib/abonament-cena";
 import { BiskvitkiVrazka } from "@/components/biskvitki-lenta";
 import { Logo } from "@/components/logo";
+import { OstaviOtzivButon } from "@/components/otzivi/otziv-forma";
 import { SUPPORT_EMAIL } from "@/lib/listing-labels";
 import { SEO_CITIES } from "@/lib/seo-cities";
 
 export function SiteFooter() {
   return (
     <footer className="border-t border-slate-200 bg-white">
+      {/* „Остави отзив“ — на всяка страница, и в приложението. */}
+      <div className="border-b border-slate-100 bg-[#F7F9FB]">
+        <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 py-5 text-center sm:flex-row sm:justify-between sm:text-left">
+          <div>
+            <p className="font-semibold text-slate-900">Как ти се струва imotpoint?</p>
+            <p className="text-sm text-slate-500">
+              Дай звезди и ни кажи с едно изречение какво да подобрим.
+            </p>
+          </div>
+          <div className="flex items-center gap-4">
+            <Link href="/otzivi" className="text-sm font-medium text-slate-600 underline underline-offset-4 hover:text-slate-900">
+              Отзиви от потребители
+            </Link>
+            <OstaviOtzivButon className="rounded-full bg-[#2DBA88] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#25a578]">
+              ★ Остави отзив
+            </OstaviOtzivButon>
+          </div>
+        </div>
+      </div>
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 py-8 text-sm text-slate-500 sm:flex-row sm:justify-between">
         <Logo />
 
