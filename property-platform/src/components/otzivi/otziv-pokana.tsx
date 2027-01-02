@@ -11,7 +11,7 @@ import { OTZIV_OSTAVEN, OtzivProzorec, Zvezda } from "@/components/otzivi/otziv-
  * - Само за влезли потребители, които още нямат отзив (`imam_otziv()`).
  * - Излиза след 20 секунди на сайта (брои се само времето, когато разделът
  *   е отворен, през страниците на едно отваряне — sessionStorage).
- * - Излиза веднъж: щом се покаже, не се показва пак 60 дни, независимо
+ * - Излиза веднъж: щом се покаже, не се показва никога повече на това устройство, независимо
  *   дали е затворено или не. След изпратен отзив — никога.
  * - Не излиза във форми (публикуване, редакция, вход), в админа и на /otzivi.
  *
@@ -21,7 +21,6 @@ import { OTZIV_OSTAVEN, OtzivProzorec, Zvezda } from "@/components/otzivi/otziv-
 const SEKUNDI = 20;
 const BROYACH = "ip_otziv_sek";
 const POKAZANA = "ip_otziv_pokana_na";
-const PAUZA_DNI = 60;
 
 function chetiLS(k: string) {
   try {
@@ -73,8 +72,7 @@ export function OtzivPokana() {
 
     if (!pregled) {
       if (chetiLS(OTZIV_OSTAVEN) === "1") return;
-      const na = Number(chetiLS(POKAZANA) ?? 0);
-      if (Date.now() - na < PAUZA_DNI * 864e5) return;
+      if (chetiLS(POKAZANA)) return; // само веднъж, по желание на собственика
     }
 
     const cel = SEKUNDI;
