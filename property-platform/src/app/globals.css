@@ -209,6 +209,9 @@ body {
   html[data-app] .app-samo {
     display: flex;
   }
+  html[data-app] main > .py-10 {
+    padding-top: 1rem;
+  }
   html[data-app] [data-filtri-oshte][data-otvoreni="0"] {
     display: none;
   }

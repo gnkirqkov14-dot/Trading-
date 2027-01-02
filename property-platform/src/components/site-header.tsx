@@ -6,6 +6,7 @@ import { AccountMenu } from "@/components/account-menu";
 import { Logo } from "@/components/logo";
 import { MobileNav, type NavLink } from "@/components/mobile-nav";
 import { Tarsachka } from "@/components/tarsachka";
+import { AppZaglavie } from "@/components/app-zaglavie";
 
 export async function SiteHeader() {
   const { user, isAdmin, abonat } = await statusNaPosetitelya();
@@ -75,9 +76,10 @@ export async function SiteHeader() {
   return (
     <header data-app-header className="sticky top-0 z-40 border-b border-slate-200 bg-white/80 backdrop-blur-xl">
       <div className="relative mx-auto flex h-[4.75rem] max-w-6xl items-center justify-between gap-2 px-4 lg:gap-4">
-        <Link href="/" className="flex shrink-0 items-center">
+        <Link href="/" data-app-skrij className="flex shrink-0 items-center">
           <Logo />
         </Link>
+        <AppZaglavie />
 
         {/* Компютър / лаптоп: обяви | полезно + абонамент, по средата. */}
         <nav data-tur="menyu" className="hidden flex-1 items-center justify-center gap-0.5 text-[0.9rem] lg:flex xl:text-[0.95rem]">
