@@ -22,7 +22,7 @@ const OPIS: Record<Kartinka, string> = {
 function Tuk({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <span className={`relative inline-flex ${className}`}>
-      <span className="pomoshtnik-tuk absolute -inset-1.5 rounded-xl ring-[3px] ring-[#15966F]" aria-hidden />
+      <span className="pomoshtnik-tuk absolute -inset-1 rounded-xl ring-[3px] ring-[#15966F]" aria-hidden />
       {children}
     </span>
   );
@@ -56,7 +56,7 @@ function Sadarzhanie({ id }: { id: Kartinka }) {
     case "publikuvai":
       return (
         <>
-          <div className="flex items-center justify-between border-b border-slate-100 px-2.5 py-2">
+          <div className="flex items-center justify-between border-b border-slate-100 px-3 py-2.5">
             <span className="text-[11px] font-extrabold text-[#1a5180]">imotpoint</span>
             <Tuk>
               <span className="rounded-lg bg-[#2bb98c] px-2 py-1 text-[10px] font-bold text-white">+ Публикувай обява</span>
