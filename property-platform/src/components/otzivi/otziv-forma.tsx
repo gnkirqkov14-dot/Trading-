@@ -23,16 +23,21 @@ function vApp() {
  * платформата за целта ти?“ — с целта (продажба/наем/наддаване/търсене).
  * Не питаме дали е продал през нас.
  */
+/** localStorage: този браузър вече е изпратил отзив (поканата не излиза). */
+export const OTZIV_OSTAVEN = "ip_otziv_ostaven";
+
 export function OtzivProzorec({
   otvoren,
   zatvori,
   svalyane,
+  nachalniZvezdi = 0,
 }: {
   otvoren: boolean;
   zatvori: () => void;
   svalyane?: { listingId: string; cel: OtzivCel; zaglavie?: string };
+  nachalniZvezdi?: number;
 }) {
-  const [zvezdi, setZvezdi] = useState(0);
+  const [zvezdi, setZvezdi] = useState(nachalniZvezdi);
   const [nad, setNad] = useState(0);
   const [tekst, setTekst] = useState("");
   const [cel, setCel] = useState<OtzivCel | null>(svalyane?.cel ?? null);
@@ -68,6 +73,9 @@ export function OtzivProzorec({
           listingId: svalyane?.listingId ?? null,
         });
         setGotovo(true);
+        try {
+          localStorage.setItem(OTZIV_OSTAVEN, "1");
+        } catch {}
       } catch (err) {
         setGreshka(err instanceof Error ? err.message : "Грешка. Опитай пак.");
       }
@@ -102,7 +110,7 @@ export function OtzivProzorec({
             <button
               type="button"
               onClick={zatvori}
-              className="mt-5 w-full rounded-full bg-[#2DBA88] py-3.5 text-base font-bold text-white"
+              className="mt-5 w-full rounded-full bg-[#FFC83D] py-3.5 text-base font-extrabold text-[#0F2B47]"
             >
               Затвори
             </button>
@@ -208,7 +216,7 @@ export function OtzivProzorec({
                 onChange={(e) => setTekst(e.target.value.slice(0, MAKS_TEKST))}
                 rows={2}
                 placeholder="Едно изречение стига"
-                className="mt-1.5 w-full resize-none rounded-2xl border border-slate-200 bg-[#F7F9FB] px-4 py-3 text-base text-[#0F2B47] outline-none focus:border-[#2DBA88] focus:bg-white"
+                className="mt-1.5 w-full resize-none rounded-2xl border border-slate-200 bg-[#F7F9FB] px-4 py-3 text-base text-[#0F2B47] outline-none focus:border-[#FFC83D] focus:bg-white"
               />
             </label>
 
@@ -218,7 +226,7 @@ export function OtzivProzorec({
               type="button"
               onClick={prati}
               disabled={pending}
-              className="mt-4 w-full rounded-full bg-[#2DBA88] py-3.5 text-base font-bold text-white transition active:scale-[0.98] disabled:opacity-60"
+              className="mt-4 w-full rounded-full bg-[#FFC83D] py-3.5 text-base font-extrabold text-[#0F2B47] transition hover:bg-[#FFB800] active:scale-[0.98] disabled:opacity-60"
             >
               {pending ? "Изпращане…" : "Изпрати отзива"}
             </button>
@@ -238,13 +246,27 @@ export function OtzivProzorec({
   );
 }
 
-export function Zvezda({ plna, razmer = "h-4 w-4" }: { plna: boolean; razmer?: string }) {
+export function Zvezda({
+  plna,
+  razmer = "h-4 w-4",
+  prazna = "#E2E8F0",
+  praznaLiniya = "#CBD5E1",
+  pylna = "#F5B400",
+  pylnaLiniya = "#E3A600",
+}: {
+  plna: boolean;
+  razmer?: string;
+  prazna?: string;
+  praznaLiniya?: string;
+  pylna?: string;
+  pylnaLiniya?: string;
+}) {
   return (
     <svg viewBox="0 0 24 24" className={razmer} aria-hidden>
       <path
         d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4-4.7-4.4 6.4-.8z"
-        fill={plna ? "#F5B400" : "#E2E8F0"}
-        stroke={plna ? "#E3A600" : "#CBD5E1"}
+        fill={plna ? pylna : prazna}
+        stroke={plna ? pylnaLiniya : praznaLiniya}
         strokeWidth="1"
         strokeLinejoin="round"
       />

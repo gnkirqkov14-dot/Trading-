@@ -65,7 +65,7 @@ export function OtziviSekciya({
                 Всички отзиви →
               </Link>
             )}
-            <OstaviOtzivButon className="rounded-full bg-[#2DBA88] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#25a578]" />
+            <OstaviOtzivButon className="rounded-full bg-[#FFC83D] font-extrabold text-[#0F2B47] shadow-[0_6px_18px_-6px_rgba(230,160,0,0.7)] transition hover:bg-[#FFB800] active:scale-[0.97] px-5 py-2.5 text-sm" />
           </div>
         </div>
 

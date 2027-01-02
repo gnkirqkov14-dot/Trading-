@@ -535,6 +535,10 @@ export interface Database {
         };
         Returns: string;
       };
+      imam_otziv: {
+        Args: Record<string, never>;
+        Returns: boolean;
+      };
       admin_skriy_otziv: {
         Args: { p_id: string; p_skrit: boolean };
         Returns: undefined;
