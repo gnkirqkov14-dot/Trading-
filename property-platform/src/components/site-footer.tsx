@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PLASHTANIYA_SPRENI } from "@/lib/abonament-cena";
 import { BiskvitkiVrazka } from "@/components/biskvitki-lenta";
 import { Logo } from "@/components/logo";
-import { OstaviOtzivButon } from "@/components/otzivi/otziv-forma";
+import { OstaviOtzivButon, OtzivLentaTekst } from "@/components/otzivi/otziv-forma";
 import { SUPPORT_EMAIL } from "@/lib/listing-labels";
 import { SEO_CITIES } from "@/lib/seo-cities";
 
@@ -13,17 +13,7 @@ export function SiteFooter() {
           видима по желание на собственика. */}
       <div className="bg-[#FFD84D]">
         <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 py-7 text-center sm:flex-row sm:justify-between sm:text-left">
-          <div>
-            <p className="text-2xl tracking-[0.15em] text-[#0F2B47]" aria-hidden>
-              ★★★★★
-            </p>
-            <p className="mt-1 font-display text-xl font-semibold text-[#0F2B47]">
-              Как ти се струва imotpoint?
-            </p>
-            <p className="text-sm text-[#0F2B47]/80">
-              Дай звезди и ни кажи с едно изречение какво да подобрим.
-            </p>
-          </div>
+          <OtzivLentaTekst />
           <div className="flex flex-col items-center gap-2 sm:items-end">
             <OstaviOtzivButon className="rounded-full bg-[#0F2B47] px-7 py-3.5 text-base font-extrabold text-[#FFD84D] shadow-lg transition hover:bg-[#1a3d5f] active:scale-[0.97]">
               ★ Остави отзив
