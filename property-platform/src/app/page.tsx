@@ -6,6 +6,8 @@ import { type PopularCity } from "@/components/home/hero-search";
 import { HeroBanner } from "@/components/home/hero-banner";
 import { Tur } from "@/components/tur";
 import { GoalTiles } from "@/components/home/goal-tiles";
+import { OtziviSekciya } from "@/components/otzivi/otzivi-sekciya";
+import { getPublichniOtzivi } from "@/lib/otzivi-server";
 import {
   CostComparison,
   HomeCta,
@@ -24,8 +26,14 @@ const POPULAR_CITY_NAMES = ["София", "Пловдив", "Варна", "Бу�
 // докато три празни кутийки изглеждат зле.
 const MIN_LISTINGS_FOR_FEED = 3;
 
-export default async function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
   const supabase = await createClient();
+  const otzivi = await getPublichniOtzivi(6, params["primerni-otzivi"] === "1");
   const [
     { data: popularRows },
     { data: recentListings },
@@ -137,6 +145,9 @@ export default async function Home() {
       <HowItWorks />
       <Wave fill="#faf7f1" flip />
       <CostComparison />
+
+      {/* Доволните отзиви. Секцията я няма, докато няма истински. */}
+      <OtziviSekciya danni={otzivi} primerni={otzivi.primerni} />
 
       <HomeCta />
     </div>

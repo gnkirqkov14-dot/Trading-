@@ -13,6 +13,7 @@ import {
   STATUS_LABELS,
   formatPrice,
 } from "@/lib/listing-labels";
+import { OtzivProzorec } from "@/components/otzivi/otziv-forma";
 import type {
   ListingDealType,
   ListingStatus,
@@ -44,25 +45,77 @@ function daysSince(dateString: string) {
   return Math.floor(ms / (1000 * 60 * 60 * 24));
 }
 
+type Svalena = { id: string; title: string; type: ListingDealType };
+
+// Питаме веднъж на обява (на това устройство), за да не досаждаме, ако
+// човекът я активира и свали пак.
+const PITAN_KLYUCH = "ip_otziv_svalena_";
+
+function pitanZa(id: string) {
+  try {
+    return localStorage.getItem(PITAN_KLYUCH + id) === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function MyListings({ listings }: { listings: MyListing[] }) {
+  // При сваляне/изтриване на обява: „Беше ли ти полезна платформата?“.
+  // Държи се тук, не в реда — изтритата обява изчезва от списъка заедно
+  // с реда си, а въпросът трябва да остане.
+  const [svalena, setSvalena] = useState<Svalena | null>(null);
+
+  function naSvalyane(l: Svalena) {
+    if (pitanZa(l.id)) return;
+    try {
+      localStorage.setItem(PITAN_KLYUCH + l.id, "1");
+    } catch {}
+    setSvalena(l);
+  }
+
+  const prozorec = svalena && (
+    <OtzivProzorec
+      otvoren
+      zatvori={() => setSvalena(null)}
+      svalyane={{
+        listingId: svalena.id,
+        cel: svalena.type === "rent" ? "naem" : "prodazhba",
+        zaglavie: svalena.title,
+      }}
+    />
+  );
+
   if (listings.length === 0) {
     return (
-      <p className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-500">
-        Нямаш публикувани обяви още.
-      </p>
+      <>
+        <p className="rounded-2xl border border-dashed border-slate-300 p-8 text-center text-slate-500">
+          Нямаш публикувани обяви още.
+        </p>
+        {prozorec}
+      </>
     );
   }
 
   return (
-    <ul className="flex flex-col divide-y divide-slate-200 rounded-2xl border border-slate-200">
-      {listings.map((listing) => (
-        <MyListingRow key={listing.id} listing={listing} />
-      ))}
-    </ul>
+    <>
+      <ul className="flex flex-col divide-y divide-slate-200 rounded-2xl border border-slate-200">
+        {listings.map((listing) => (
+          <MyListingRow key={listing.id} listing={listing} naSvalyane={naSvalyane} />
+        ))}
+      </ul>
+      {prozorec}
+    </>
   );
 }
 
-function MyListingRow({ listing }: { listing: MyListing }) {
+function MyListingRow({
+  listing,
+  naSvalyane,
+}: {
+  listing: MyListing;
+  naSvalyane: (l: Svalena) => void;
+}) {
+  const svalena = { id: listing.id, title: listing.title, type: listing.type };
   const [isPending, startTransition] = useTransition();
   const [status, setStatus] = useState(listing.status);
   const [reminderCount, setReminderCount] = useState(listing.reminder_count);
@@ -84,6 +137,7 @@ function MyListingRow({ listing }: { listing: MyListing }) {
         setStatus(next);
         setReminderCount(0);
         setLastConfirmedAt(new Date().toISOString());
+        if (next === "inactive") naSvalyane(svalena);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Грешка.");
       }
@@ -98,6 +152,7 @@ function MyListingRow({ listing }: { listing: MyListing }) {
         setStatus("inactive");
         setReminderCount(0);
         setLastConfirmedAt(new Date().toISOString());
+        naSvalyane(svalena);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Грешка.");
       }
@@ -131,6 +186,7 @@ function MyListingRow({ listing }: { listing: MyListing }) {
     startTransition(async () => {
       try {
         await deleteListing(listing.id);
+        naSvalyane(svalena);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Грешка.");
       }

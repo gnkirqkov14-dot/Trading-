@@ -524,6 +524,21 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      ostavi_otziv: {
+        Args: {
+          p_zvezdi: number;
+          p_tekst: string | null;
+          p_iztochnik: string;
+          p_cel: string | null;
+          p_polezna: string | null;
+          p_listing: string | null;
+        };
+        Returns: string;
+      };
+      admin_skriy_otziv: {
+        Args: { p_id: string; p_skrit: boolean };
+        Returns: undefined;
+      };
       predlozhi_cena: {
         Args: { p_listing: string; p_cena: number; p_zabelezhka: string | null };
         Returns: {
