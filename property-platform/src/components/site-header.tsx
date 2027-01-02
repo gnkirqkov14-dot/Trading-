@@ -129,6 +129,7 @@ export async function SiteHeader() {
             <Link
               href="/register"
               data-tur="publikuvai"
+              data-app-skrij
               className="whitespace-nowrap rounded-full bg-slate-900 px-3 py-2.5 text-[0.82rem] font-bold text-white min-[400px]:px-3.5"
             >
               Публикувай
