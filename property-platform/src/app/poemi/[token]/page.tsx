@@ -64,6 +64,18 @@ export default async function PoemiPage({
     data: { user },
   } = await supabase.auth.getUser();
   const tuk = `/poemi/${token}`;
+  const { data: profil } = user
+    ? await admin!.from("profiles").select("is_admin").eq("id", user.id).maybeSingle()
+    : { data: null };
+  if (profil?.is_admin) {
+    return kutiya(
+      "Това е линкът на собственика",
+      <p>
+        Влязъл си с админ профил, затова тук не можеш да поемеш обявите.
+        Собственикът ще ги поеме от своя профил. Линкът работи и чака него.
+      </p>,
+    );
+  }
 
   return kutiya(
     (obyavi?.length ?? 0) > 1 ? "Поемете обявите си" : "Поемете обявата си",
