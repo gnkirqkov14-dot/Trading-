@@ -1071,7 +1071,7 @@ Leaflet мери контейнера си при инициализация; в
 `obyava_publichno(p_id)` (връща и `vnesena`). Обявите, внесени от imot.bg
 (`source_url` не е null), са `noindex, follow` и не са в sitemap-а
 (`obyavi_za_sitemap()`), защото са копие на оригинала. Миграция
-`20261221170000_seo_publichno_opisanie.sql`.
+`20270102120000_seo_publichno_opisanie.sql`.
 
 ### Обява без абонамент — повърхностно
 
