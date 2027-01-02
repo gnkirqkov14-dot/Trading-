@@ -32,7 +32,7 @@ export const MAKS_TEKST = 300;
 export type PublichenOtziv = {
   ime: string;
   zvezdi: number;
-  tekst: string;
+  tekst: string | null;
   cel: OtzivCel | null;
   data: string;
 };
@@ -51,8 +51,8 @@ export const PRAZNI_OTZIVI: PublichniOtzivi = { sredno: null, broy: 0, otzivi: [
  * параметъра и винаги носят надпис „Примерни“.
  */
 export const PRIMERNI_OTZIVI: PublichniOtzivi = {
-  sredno: 4.7,
-  broy: 3,
+  sredno: 4.8,
+  broy: 4,
   otzivi: [
     {
       ime: "Мария К.",
@@ -67,6 +67,13 @@ export const PRIMERNI_OTZIVI: PublichniOtzivi = {
       tekst: "Лесно качих обявата от телефона, а картата с цените ми помогна да не сбъркам.",
       cel: "naem",
       data: "2027-01-01T10:00:00Z",
+    },
+    {
+      ime: "Иван С.",
+      zvezdi: 5,
+      tekst: null,
+      cel: null,
+      data: "2026-12-31T10:00:00Z",
     },
     {
       ime: "Елена Д.",

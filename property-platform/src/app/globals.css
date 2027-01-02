@@ -208,3 +208,14 @@ body {
     animation: none;
   }
 }
+/* Балончето „Остави отзив“ (components/otzivi/otziv-pokana.tsx). */
+@keyframes otziv-vlez {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
