@@ -363,7 +363,7 @@ export async function sendNovoPredlozhenie(p: {
     ? `<p>Бележка от купувача: „${escapeHtml(p.zabelezhka)}“</p>`
     : "";
   const zaAdmina = p.naAdmin
-    ? `<p>Обявата е внесена. Купувач: <strong>${escapeHtml(p.kupuvachIme || "—")}</strong>, тел. <strong>${escapeHtml(p.kupuvachTelefon || "—")}</strong>. Предай предложението на собственика по телефона.</p>`
+    ? `<p>Обявата е внесена. Купувач: <strong>${escapeHtml(p.kupuvachIme || "—")}</strong>, тел. <strong>${escapeHtml(p.kupuvachTelefon || "—")}</strong>. Предай предложението на собственика или му изпрати <a href="${SITE_URL}/admin/pokana?listing=${p.listingId}">покана да поеме обявата</a>.</p>`
     : "";
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -469,6 +469,68 @@ export async function sendOtgovorNaPredlozhenie(p: {
       html: `<p>${ime ? `Здравей, ${escapeHtml(ime)}` : "Здравей"},</p>
 <p>${tekst}</p>
 <p>Екипът на IMOT POINT</p>`,
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Resend error ${res.status}: ${await res.text()}`);
+  }
+}
+
+/**
+ * Лична покана до собственика на внесена обява да я поеме. Праща я само
+ * админът от /admin/pokana, с еднократен линк към /poemi/<token>.
+ */
+export type PokanaDanni = {
+  obyavi: { id: string; title: string }[];
+  link: string;
+  predlozhenie: number | null;
+};
+
+export function pokanaTema(p: PokanaDanni) {
+  return p.predlozhenie
+    ? `Предложение ${evro(p.predlozhenie)} за вашия имот в IMOT POINT`
+    : "Интерес към вашия имот в IMOT POINT";
+}
+
+export function pokanaHtml(p: PokanaDanni) {
+  const spisak = p.obyavi
+    .map(
+      (o) =>
+        `<li><a href="${SITE_URL}/listings/${o.id}">${escapeHtml(o.title)}</a></li>`,
+    )
+    .join("");
+  const mnogo = p.obyavi.length > 1;
+  const interes = p.predlozhenie
+    ? `<p>Вече има интерес: купувач е изпратил <strong>предложение за цена ${evro(p.predlozhenie)}</strong>.</p>`
+    : `<p>Вече има интерес към ${mnogo ? "имотите ви" : "имота ви"}.</p>`;
+  return `<p>Здравейте,</p>
+<p>Пишем ви от imotpoint.com, платформа за имоти директно от собственици и инвеститори.</p>
+<p>${mnogo ? "Ваши обяви са публикувани" : "Ваша обява е публикувана"} при нас:</p>
+<ul>${spisak}</ul>
+${interes}
+<p>Ако желаете да видите предложенията, да отговаряте на купувачите и да следите запитванията и гледанията, регистрирайте се напълно безплатно от този личен линк. ${mnogo ? "Обявите стават" : "Обявата става"} ваша с един клик:</p>
+<p><a href="${p.link}" style="display:inline-block;background:#0f766e;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600">Поемете ${mnogo ? "обявите си" : "обявата си"}</a></p>
+<p style="color:#64748b;font-size:13px">Линкът е само за вас, работи веднъж и е валиден 14 дни.</p>
+<p>Ако не желаете ${mnogo ? "обявите да бъдат" : "обявата да бъде"} при нас, просто отговорете на този имейл и ще ${mnogo ? "ги" : "я"} премахнем.</p>
+<p>Поздрави,<br>Веселин Киряков<br>IMOT POINT · imotpoint.com</p>`;
+}
+
+export async function sendPokanaPoemane(to: string, p: PokanaDanni) {
+  if (!process.env.RESEND_API_KEY) {
+    throw new Error("Няма настроен Resend: писмото не е изпратено.");
+  }
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: OT_IMOT_POINT,
+      to,
+      reply_to: SUPPORT_EMAIL,
+      subject: pokanaTema(p),
+      html: pokanaHtml(p),
     }),
   });
   if (!res.ok) {

@@ -28,6 +28,30 @@ type Table<Row, Insert, Update = Partial<Insert>> = {
 export interface Database {
   public: {
     Tables: {
+      /** Виж 20270102130826_pokani_poemane.sql. Само service role. */
+      pokani_poemane: Table<
+        {
+          token: string;
+          listing_ids: string[];
+          email: string | null;
+          telefon: string | null;
+          izpratena_ot: string;
+          created_at: string;
+          izticha_na: string;
+          izpolzvana_na: string | null;
+          izpolzvana_ot: string | null;
+        },
+        {
+          token: string;
+          listing_ids: string[];
+          email?: string | null;
+          telefon?: string | null;
+          izpratena_ot: string;
+          izticha_na?: string;
+          izpolzvana_na?: string | null;
+          izpolzvana_ot?: string | null;
+        }
+      >;
       /** Виж 20261231164555_predlozheniya_cena.sql. Пише се само през RPC. */
       predlozheniya_cena: Table<
         {
@@ -41,7 +65,9 @@ export interface Database {
           created_at: string;
           otgovoreno_na: string | null;
         },
-        never
+        never,
+        // Само service role при поемане на внесена обява (actions/pokani.ts).
+        { sobstvenik_id?: string }
       >;
       tarseniya: Table<
         {
