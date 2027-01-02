@@ -1738,6 +1738,7 @@ export const TEMI: Tema[] = [
       "Продаваш общ имот без съгласието на всички.",
     ],
     vrazki: [
+      { href: "/polezno/kalkulator-nasledstvo", tekst: "Калкулатор: кой колко наследява" },
       { href: "/polezno/prodazhba-na-dyal", tekst: "Продаваш своя дял" },
       { href: "/polezno/danak-pri-prodazhba", tekst: "Данък при продажба" },
     ],

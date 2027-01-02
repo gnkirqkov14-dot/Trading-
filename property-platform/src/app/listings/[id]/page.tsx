@@ -27,6 +27,10 @@ import { PixelEvent } from "@/components/pixel-event";
 import { ListingGallery } from "@/components/listing-gallery";
 import { ListingMap } from "@/components/listing-map";
 import {
+  PredlozhiCena,
+  type MoetoPredlozhenie,
+} from "@/components/predlozhi-cena";
+import {
   DEAL_TYPE_LABELS,
   PROPERTY_TYPE_LABELS,
   STATUS_LABELS,
@@ -178,13 +182,38 @@ export default async function ListingDetailPage({
   // писането до него са само за абонати (и за собственика и админа). Виж „Абонамент (Stripe)“ в CLAUDE.md.
   // Обява на админа е внесена или пусната от името на собственик: там
   // няма кой да отговори на съобщение, затова се звъни на телефона.
-  const [{ data: viewer }, sKontakti, { data: naAdmin }] = await Promise.all([
-    user
-      ? supabase.from("profiles").select("phone").eq("id", user.id).single()
-      : { data: null },
-    user ? vizhdaKontakti(supabase, user.id, listing.user_id) : false,
-    supabase.rpc("obyava_e_na_admin", { p_listing: listing.id }),
-  ]);
+  const [
+    { data: viewer },
+    sKontakti,
+    { data: naAdmin },
+    { data: moeRed },
+    { data: priemaPredlozheniya },
+  ] = await Promise.all([
+      user
+        ? supabase.from("profiles").select("phone").eq("id", user.id).single()
+        : { data: null },
+      user ? vizhdaKontakti(supabase, user.id, listing.user_id) : false,
+      supabase.rpc("obyava_e_na_admin", { p_listing: listing.id }),
+      // „Предложи цена“: последното предложение на този човек по обявата.
+      user && !isOwner
+        ? supabase
+            .from("predlozheniya_cena")
+            .select("id, cena, status")
+            .eq("listing_id", listing.id)
+            .eq("ot_user_id", user.id)
+            .neq("status", "ottegleno")
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle()
+        : { data: null },
+      // Собственикът може да е изключил предложенията от профила си.
+      isOwner
+        ? { data: false }
+        : supabase.rpc("priema_predlozheniya", { p_user: listing.user_id }),
+    ]);
+  const moePredlozhenie: MoetoPredlozhenie = moeRed
+    ? { id: moeRed.id, cena: Number(moeRed.cena), status: moeRed.status }
+    : null;
   // Името на собственика не се праща към браузъра без абонамент.
   const { data: imeNaSobstvenika } =
     user && sKontakti
@@ -361,6 +390,19 @@ export default async function ListingDetailPage({
           </span>
         )}
       </p>
+
+      {!isOwner && listing.status === "active" && priemaPredlozheniya !== false && (
+        <div className="mt-4">
+          <PredlozhiCena
+            listingId={listing.id}
+            iskanaCena={listing.price}
+            naem={listing.type === "rent"}
+            vlyazal={Boolean(user)}
+            imaTelefon={Boolean(viewer?.phone)}
+            moe={moePredlozhenie}
+          />
+        </div>
+      )}
 
       <ListingGallery photos={visiblePhotos} title={listing.title} />
 

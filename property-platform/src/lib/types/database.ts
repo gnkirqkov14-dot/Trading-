@@ -10,6 +10,7 @@ export type PropertyType =
   | "garage" | "parking_space" | "warehouse" | "industrial"
   | "room" | "auto_service" | "commercial_complex" | "salon";
 export type ListingStatus = "active" | "inactive" | "expired" | "archived";
+export type PredlozhenieStatus = "novo" | "prieto" | "otkazano" | "ottegleno";
 export type ConstructionStage =
   | "planned"
   | "building"
@@ -27,6 +28,81 @@ type Table<Row, Insert, Update = Partial<Insert>> = {
 export interface Database {
   public: {
     Tables: {
+      /** Виж 20270102130826_pokani_poemane.sql. Само service role. */
+      pokani_poemane: Table<
+        {
+          token: string;
+          listing_ids: string[];
+          email: string | null;
+          telefon: string | null;
+          izpratena_ot: string;
+          created_at: string;
+          izticha_na: string;
+          izpolzvana_na: string | null;
+          izpolzvana_ot: string | null;
+        },
+        {
+          token: string;
+          listing_ids: string[];
+          email?: string | null;
+          telefon?: string | null;
+          izpratena_ot: string;
+          izticha_na?: string;
+          izpolzvana_na?: string | null;
+          izpolzvana_ot?: string | null;
+        }
+      >;
+      /** Виж 20261231164555_predlozheniya_cena.sql. Пише се само през RPC. */
+      predlozheniya_cena: Table<
+        {
+          id: string;
+          listing_id: string;
+          ot_user_id: string;
+          sobstvenik_id: string;
+          cena: number;
+          zabelezhka: string | null;
+          status: PredlozhenieStatus;
+          created_at: string;
+          otgovoreno_na: string | null;
+        },
+        never,
+        // Само service role при поемане на внесена обява (actions/pokani.ts).
+        { sobstvenik_id?: string }
+      >;
+      tarseniya: Table<
+        {
+          id: string;
+          user_id: string;
+          vid_sdelka: ListingDealType;
+          vid_imot: PropertyType;
+          city_id: string;
+          kvartali: string[];
+          budzhet_do: number | null;
+          plosht_ot: number | null;
+          stai_ot: number | null;
+          iziskvaniya: string;
+          status: "aktivno" | "zatvoreno" | "skrito" | "iztrito";
+          izticha_na: string;
+          created_at: string;
+          updated_at: string;
+        },
+        // Записът е само през zapazi_tarsene()/tarsene_deystvie().
+        never,
+        never
+      >;
+      tarsene_saobshteniya: Table<
+        {
+          id: string;
+          tarsene_id: string;
+          from_user_id: string;
+          to_user_id: string;
+          content: string;
+          created_at: string;
+        },
+        // Писането е само през pishi_po_tarsene().
+        never,
+        never
+      >;
       obyava_saglasie: Table<
         {
           listing_id: string;
@@ -448,6 +524,108 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      predlozhi_cena: {
+        Args: { p_listing: string; p_cena: number; p_zabelezhka: string | null };
+        Returns: {
+          id: string;
+          sobstvenik: string;
+          na_admin: boolean;
+          nova: boolean;
+        };
+      };
+      otgovori_na_predlozhenie: {
+        Args: { p_id: string; p_deystvie: "prieto" | "otkazano" | "ottegleno" };
+        Returns: { ot: string; listing: string };
+      };
+      priema_predlozheniya: {
+        Args: { p_user: string };
+        Returns: boolean;
+      };
+      zadai_predlozheniya: {
+        Args: { p_vklyucheni: boolean };
+        Returns: boolean;
+      };
+      predlozheniya_za_men: {
+        Args: Record<string, never>;
+        Returns: {
+          id: string;
+          listing_id: string;
+          zaglavie: string;
+          iskana_cena: number | null;
+          cena: number;
+          zabelezhka: string | null;
+          status: PredlozhenieStatus;
+          created_at: string;
+          ot_user_id: string;
+          ot_ime: string | null;
+          ot_telefon: string | null;
+          na_admin: boolean;
+        }[];
+      };
+      zapazi_tarsene: {
+        Args: {
+          p_id: string | null;
+          p_vid_sdelka: ListingDealType;
+          p_vid_imot: PropertyType;
+          p_city: string;
+          p_kvartali: string[];
+          p_budzhet: number | null;
+          p_plosht: number | null;
+          p_stai: number | null;
+          p_iziskvaniya: string;
+        };
+        Returns: string;
+      };
+      tarsene_deystvie: {
+        Args: { p_id: string; p_deystvie: "zatvori" | "podnovi" | "iztriy" | "skriy" };
+        Returns: undefined;
+      };
+      tarseniya_spisak: {
+        Args: {
+          p_city?: string | null;
+          p_kvartal?: string | null;
+          p_vid_sdelka?: ListingDealType | null;
+          p_vid_imot?: PropertyType | null;
+          p_limit?: number;
+          p_offset?: number;
+        };
+        Returns: {
+          id: string;
+          vid_sdelka: ListingDealType;
+          vid_imot: PropertyType;
+          city_id: string;
+          grad: string;
+          oblast: string;
+          e_selo: boolean;
+          kvartali: { id: string; name: string }[];
+          budzhet_do: number | null;
+          plosht_ot: number | null;
+          stai_ot: number | null;
+          iziskvaniya: string;
+          created_at: string;
+          moe: boolean;
+        }[];
+      };
+      tarsene: {
+        Args: { p_id: string };
+        Returns: unknown;
+      };
+      tarseniya_po_kvartali: {
+        Args: { p_city?: string | null };
+        Returns: {
+          city_id: string;
+          grad: string;
+          kvartal_id: string | null;
+          kvartal: string | null;
+          lat: number | null;
+          lng: number | null;
+          broy: number;
+        }[];
+      };
+      pishi_po_tarsene: {
+        Args: { p_tarsene: string; p_do: string | null; p_text: string };
+        Returns: { do: string; parvo: boolean };
+      };
       complete_bulk_listing: {
         Args: { p_id: string; p_urls: string[] };
         Returns: undefined;
@@ -557,6 +735,18 @@ export interface Database {
       admin_polezno: {
         Args: { p_ot: string; p_do?: string | null };
         Returns: import("@/lib/types/statistika").PoleznoStat;
+      };
+      zapishi_sabitie: {
+        Args: { p_posetitel: string; p_funkciya: string; p_deystvie: string; p_detayl?: string | null };
+        Returns: undefined;
+      };
+      admin_novosti: {
+        Args: { p_ot: string; p_do?: string | null };
+        Returns: import("@/lib/types/novosti").NovostiStat;
+      };
+      admin_izvestiya: {
+        Args: { p_limit?: number };
+        Returns: import("@/lib/types/novosti").Izvestie[];
       };
       polezno_video: {
         Args: { p_posetitel: string; p_slug: string; p_mesto: string; p_stapka: string };

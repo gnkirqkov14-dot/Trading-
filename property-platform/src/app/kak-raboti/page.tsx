@@ -64,6 +64,13 @@ export default function KakRabotiPage() {
         Екранът се затъмнява и ти показва бутоните един по един.
       </p>
 
+      <Link
+        href="/polezno#kak-se-polzva-saytat"
+        className="mt-4 flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-slate-200 px-4 py-3 text-center font-semibold text-brand-700 hover:bg-brand-50"
+      >
+        Виж как се ползва сайтът в 6 кратки видеа <span aria-hidden>→</span>
+      </Link>
+
       {/* Двата пътя — повечето хора идват за едното от двете. */}
       <div className="mt-6 grid gap-2.5 sm:grid-cols-2">
         <a

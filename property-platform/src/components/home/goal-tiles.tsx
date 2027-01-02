@@ -1,11 +1,11 @@
 import Link from "next/link";
 
 /**
- * Трите неща, заради които изобщо някой отваря такъв сайт: да купи, да
+ * Четирите неща, заради които изобщо някой отваря такъв сайт: да купи, да
  * наеме или да пусне обява. Едри цели, точно под търсачката — вместо
  * човек да ги търси из менюто.
  *
- * Третата плочка е тъмна нарочно: публикуването е единственото, което
+ * Последната плочка е тъмна нарочно: публикуването е единственото, което
  * пълни сайта, и е единственото, което не се случва само̀.
  */
 const TILES = [
@@ -28,6 +28,17 @@ const TILES = [
       <>
         <path d="M4 21V9l8-6 8 6v12" />
         <path d="M9 21v-7h6v7" />
+      </>
+    ),
+  },
+  {
+    href: "/tarsya-imot",
+    title: "Търся имот",
+    note: "Кажи какво търсиш, собствениците ти пишат",
+    icon: (
+      <>
+        <circle cx="11" cy="11" r="6.5" />
+        <path d="m20 20-4.2-4.2" />
       </>
     ),
   },
@@ -56,7 +67,7 @@ export function GoalTiles() {
           Какво търсиш?
         </h2>
 
-        <div data-tur="celi" className="mt-5 grid gap-2.5 sm:mt-8 sm:gap-4 lg:grid-cols-3">
+        <div data-tur="celi" className="mt-5 grid gap-2.5 sm:mt-8 sm:gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {TILES.map((tile) => (
             <Link
               key={tile.href}
@@ -113,6 +124,38 @@ export function GoalTiles() {
           ))}
         </div>
 
+        {/* Безплатната оценка води собственици: стои точно под „Публикувай“. */}
+        <Link
+          href="/ocenka-na-imot"
+          className="mt-2.5 flex items-center gap-3.5 rounded-[1.15rem] border border-accent-500/40 bg-accent-500/10 p-4 transition hover:bg-accent-500/15 sm:mt-4 sm:p-5"
+        >
+          <span className="flex h-[2.6rem] w-[2.6rem] shrink-0 items-center justify-center rounded-[0.85rem] bg-white">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#1a5180"
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-5 w-5"
+              aria-hidden
+            >
+              <path d="M12 3v18" />
+              <path d="M16.5 7.5c-.8-1.2-2.5-2-4.5-2-2.5 0-4.5 1.3-4.5 3.2 0 4.3 9 2.3 9 6.6 0 1.9-2 3.2-4.5 3.2-2 0-3.7-.8-4.5-2" />
+            </svg>
+          </span>
+          <span className="min-w-0">
+            <b className="block font-semibold text-slate-900">
+              Колко струва моят имот?
+            </b>
+            <span className="mt-0.5 block text-[0.82rem] text-slate-600">
+              Безплатна оценка за продажба или наем, по реалните обяви в квартала
+            </span>
+          </span>
+          <span aria-hidden className="ml-auto text-lg text-slate-400">
+            ›
+          </span>
+        </Link>
         {/* Един тих ред за новодошлите — началото остава просто. */}
         <p className="mt-4 text-sm text-slate-500">
           Първи път тук?{" "}

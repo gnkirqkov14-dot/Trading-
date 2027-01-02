@@ -124,6 +124,15 @@ export default async function AdminPage({
       .eq("is_admin", false)
       .gte("created_at", nachaloDnes),
   ]);
+  // Известия за /admin/novosti: колко предложения/търсения/съобщения
+  // по търсения има за последните 24 часа.
+  const { data: izvestiya } = await supabase.rpc("admin_izvestiya", { p_limit: 60 });
+  const predi24 = predi24Chasa();
+  const noviIzvestiya = (izvestiya ?? []).filter(
+    (z) => new Date(z.koga).getTime() > predi24,
+  );
+  const noviPredlozheniya = noviIzvestiya.filter((z) => z.vid === "predlozhenie").length;
+
   const broyki = [
     { ime: "Нови днес", stoynost: dnes.count ?? 0, akcent: true },
     { ime: "Последните 7 дни", stoynost: sedmica.count ?? 0 },
@@ -292,10 +301,22 @@ export default async function AdminPage({
             Провери имот (тест)
           </Link>
           <Link
+            href="/dashboard/predlozheniya"
+            className="font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-900"
+          >
+            Предложения за цена
+          </Link>
+          <Link
             href="/admin/statistika"
             className="font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-900"
           >
             Статистика
+          </Link>
+          <Link
+            href="/admin/novosti"
+            className="font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-900"
+          >
+            Новости
           </Link>
           <Link
             href="/admin/contacts"
@@ -305,6 +326,29 @@ export default async function AdminPage({
           </Link>
         </div>
       </div>
+      <Link
+        href="/admin/novosti"
+        className={`mb-4 flex items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${
+          noviIzvestiya.length > 0
+            ? "border-emerald-500 bg-emerald-50 text-emerald-900"
+            : "border-slate-200 bg-white text-slate-600"
+        }`}
+      >
+        <span>
+          🔔{" "}
+          {noviIzvestiya.length > 0 ? (
+            <>
+              <b>{noviIzvestiya.length}</b> нови известия за 24 часа
+              {noviPredlozheniya > 0 && <> ({noviPredlozheniya} предложения за цена)</>}
+            </>
+          ) : (
+            "Няма нови известия за 24 часа"
+          )}
+        </span>
+        <span className="font-semibold underline underline-offset-2">
+          Новости и ползване →
+        </span>
+      </Link>
       <div className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-5">
         {broyki.map((b) => (
           <div
@@ -514,4 +558,9 @@ function polunoshtVSofia(den: string, dni = 0): string {
   return new Date(
     Date.parse(`${denIso}T00:00:00Z`) - otmestvane * 3_600_000,
   ).toISOString();
+}
+
+/** Момент преди 24 часа (извън компонента — за правилото за чисти функции). */
+function predi24Chasa() {
+  return Date.now() - 24 * 3600 * 1000;
 }

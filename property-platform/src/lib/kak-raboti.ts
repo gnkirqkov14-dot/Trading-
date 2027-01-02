@@ -51,7 +51,7 @@ export const FUNKCII: Funkciya[] = [
     kratko:
       "Напиши какво търсиш и колко можеш да дадеш. Собственици с подходящ имот ти пишат сами.",
     href: "/tarsya-imot",
-    gotovo: false,
+    gotovo: true,
     samoRegistrirani: true,
     novo: true,
   },
@@ -70,7 +70,7 @@ export const FUNKCII: Funkciya[] = [
     kratko:
       "Кажи къде е и колко е голям имотът ти и виж за колко се продават подобни около него.",
     href: "/ocenka-na-imot",
-    gotovo: false,
+    gotovo: true,
     novo: true,
   },
   {

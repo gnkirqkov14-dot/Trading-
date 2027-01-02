@@ -290,3 +290,250 @@ ${red("Бележка", m.belezhka)}
   }
   return true;
 }
+
+/**
+ * Някой писа по търсене „Търся имот“ за първи път (собственик предлага
+ * имот на купувача или купувачът отговаря). Самото съобщение не влиза в
+ * писмото — човекът го чете в сайта, където е и разговорът.
+ */
+export async function sendNovoPoTarsene(p: {
+  email: string;
+  name: string | null;
+  zaglavie: string;
+  link: string;
+  otKupuvacha: boolean;
+}) {
+  if (!process.env.RESEND_API_KEY) return;
+  const ime = p.name?.trim();
+  const tekst = p.otKupuvacha
+    ? "Купувачът ти отговори по търсенето"
+    : "Собственик ти предлага имот по търсенето ти";
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: OT_IMOT_POINT,
+      to: p.email,
+      reply_to: SUPPORT_EMAIL,
+      subject: p.otKupuvacha
+        ? "Купувачът ти отговори в IMOT POINT"
+        : "Някой ти предлага имот в IMOT POINT",
+      html: `<p>${ime ? `Здравей, ${escapeHtml(ime)}` : "Здравей"},</p>
+<p>${tekst} „<strong>${escapeHtml(p.zaglavie)}</strong>“.</p>
+<p><a href="${SITE_URL}${p.link}">Прочети съобщението и отговори</a></p>
+<p>Екипът на IMOT POINT</p>`,
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Resend error ${res.status}: ${await res.text()}`);
+  }
+}
+
+const evro = (n: number) => `${n.toLocaleString("bg-BG")} €`;
+
+/**
+ * „Предложи цена“: писмо до собственика на обявата. По внесените обяви
+ * (водят се на админа) писмото отива при админа с име и телефон на
+ * купувача, за да предаде офертата на истинския собственик.
+ */
+export async function sendNovoPredlozhenie(p: {
+  doEmail: string | null;
+  doIme: string | null;
+  naAdmin: boolean;
+  zaglavie: string;
+  listingId: string;
+  cena: number;
+  iskanaCena: number | null;
+  zabelezhka: string | null;
+  kupuvachIme: string | null;
+  kupuvachTelefon: string | null;
+}) {
+  if (!process.env.RESEND_API_KEY) return;
+  const to = p.naAdmin ? ADMIN_EMAIL : p.doEmail;
+  if (!to) return;
+  const ime = p.doIme?.trim();
+  const sravnenie =
+    p.iskanaCena && p.iskanaCena > 0
+      ? ` (обявата е за ${evro(p.iskanaCena)})`
+      : "";
+  const belezhka = p.zabelezhka
+    ? `<p>Бележка от купувача: „${escapeHtml(p.zabelezhka)}“</p>`
+    : "";
+  const zaAdmina = p.naAdmin
+    ? `<p>Обявата е внесена. Купувач: <strong>${escapeHtml(p.kupuvachIme || "—")}</strong>, тел. <strong>${escapeHtml(p.kupuvachTelefon || "—")}</strong>. Предай предложението на собственика или му изпрати <a href="${SITE_URL}/admin/pokana?listing=${p.listingId}">покана да поеме обявата</a>.</p>`
+    : "";
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: OT_IMOT_POINT,
+      to,
+      reply_to: SUPPORT_EMAIL,
+      subject: `Ново предложение: ${evro(p.cena)} за „${p.zaglavie.slice(0, 60)}“`,
+      html: `<p>${!p.naAdmin && ime ? `Здравей, ${escapeHtml(ime)}` : "Здравей"},</p>
+<p>Купувач предлага <strong>${evro(p.cena)}</strong>${sravnenie} за обявата „<a href="${SITE_URL}/listings/${p.listingId}">${escapeHtml(p.zaglavie)}</a>“.</p>
+${belezhka}${zaAdmina}
+<p><a href="${SITE_URL}/dashboard/predlozheniya">Виж предложението и отговори</a></p>
+<p>Екипът на IMOT POINT</p>`,
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Resend error ${res.status}: ${await res.text()}`);
+  }
+}
+
+/**
+ * Известие до админа за всяко ново предложение за цена: кой на кого, за
+ * коя обява и колко. По внесените обяви писмото и без това отива до
+ * админа (`sendNovoPredlozhenie`), затова там това не се праща.
+ * Спира се с PISMA_ADMIN_PREDLOZHENIE=0 във Vercel.
+ */
+export async function sendAdminNovoPredlozhenie(p: {
+  zaglavie: string;
+  listingId: string;
+  cena: number;
+  iskanaCena: number | null;
+  zabelezhka: string | null;
+  kupuvachIme: string | null;
+  kupuvachTelefon: string | null;
+  sobstvenikIme: string | null;
+  sobstvenikTelefon: string | null;
+}) {
+  if (!process.env.RESEND_API_KEY) return;
+  if (process.env.PISMA_ADMIN_PREDLOZHENIE === "0") return;
+  const iskana =
+    p.iskanaCena && p.iskanaCena > 0 ? evro(p.iskanaCena) : "(без цена)";
+  const red = (ime: string, stoynost: string) =>
+    `<tr><td><strong>${ime}</strong></td><td>${stoynost}</td></tr>`;
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: OT_IMOT_POINT,
+      to: ADMIN_EMAIL,
+      subject: `Предложение: ${p.kupuvachIme?.trim() || "купувач"} → ${p.sobstvenikIme?.trim() || "собственик"}, ${evro(p.cena)}`,
+      html: `<p>Ново предложение за цена в imotpoint.com.</p>
+<table cellpadding="4">
+${red("Купувач", `${escapeHtml(p.kupuvachIme || "—")}, тел. ${escapeHtml(p.kupuvachTelefon || "—")}`)}
+${red("Собственик", `${escapeHtml(p.sobstvenikIme || "—")}, тел. ${escapeHtml(p.sobstvenikTelefon || "—")}`)}
+${red("Обява", `<a href="${SITE_URL}/listings/${p.listingId}">${escapeHtml(p.zaglavie)}</a>`)}
+${red("Предлага", evro(p.cena))}
+${red("Иска", iskana)}
+${p.zabelezhka ? red("Бележка", escapeHtml(p.zabelezhka)) : ""}
+</table>
+<p><a href="${SITE_URL}/admin/novosti">Всички известия и ползването на новите функции</a></p>`,
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Resend error ${res.status}: ${await res.text()}`);
+  }
+}
+
+/** Писмо до купувача, когато собственикът приеме или откаже. */
+export async function sendOtgovorNaPredlozhenie(p: {
+  email: string;
+  name: string | null;
+  prieto: boolean;
+  zaglavie: string;
+  listingId: string;
+  cena: number;
+}) {
+  if (!process.env.RESEND_API_KEY) return;
+  const ime = p.name?.trim();
+  const link = `${SITE_URL}/listings/${p.listingId}`;
+  const tekst = p.prieto
+    ? `Собственикът <strong>прие</strong> предложението ти от ${evro(p.cena)} за „${escapeHtml(p.zaglavie)}“. Свържи се с него от <a href="${link}">обявата</a>, за да се уговорите.`
+    : `Собственикът не прие предложението ти от ${evro(p.cena)} за „${escapeHtml(p.zaglavie)}“. Можеш да предложиш друга цена от <a href="${link}">обявата</a>.`;
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: OT_IMOT_POINT,
+      to: p.email,
+      reply_to: SUPPORT_EMAIL,
+      subject: p.prieto
+        ? "Предложението ти е прието в IMOT POINT"
+        : "Отговор на предложението ти в IMOT POINT",
+      html: `<p>${ime ? `Здравей, ${escapeHtml(ime)}` : "Здравей"},</p>
+<p>${tekst}</p>
+<p>Екипът на IMOT POINT</p>`,
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Resend error ${res.status}: ${await res.text()}`);
+  }
+}
+
+/**
+ * Лична покана до собственика на внесена обява да я поеме. Праща я само
+ * админът от /admin/pokana, с еднократен линк към /poemi/<token>.
+ */
+export type PokanaDanni = {
+  obyavi: { id: string; title: string }[];
+  link: string;
+  predlozhenie: number | null;
+};
+
+export function pokanaTema(p: PokanaDanni) {
+  return p.predlozhenie
+    ? `Предложение ${evro(p.predlozhenie)} за вашия имот в IMOT POINT`
+    : "Интерес към вашия имот в IMOT POINT";
+}
+
+export function pokanaHtml(p: PokanaDanni) {
+  const spisak = p.obyavi
+    .map(
+      (o) =>
+        `<li><a href="${SITE_URL}/listings/${o.id}">${escapeHtml(o.title)}</a></li>`,
+    )
+    .join("");
+  const mnogo = p.obyavi.length > 1;
+  const interes = p.predlozhenie
+    ? `<p>Вече има интерес: купувач е изпратил <strong>предложение за цена ${evro(p.predlozhenie)}</strong>.</p>`
+    : `<p>Вече има интерес към ${mnogo ? "имотите ви" : "имота ви"}.</p>`;
+  return `<p>Здравейте,</p>
+<p>IMOT POINT (imotpoint.com) е платформа за имоти без брокери и посредници. Целта ни е да свързваме директно собственици и инвеститори с купувачи, без комисионни. Публикуването при нас е напълно безплатно.</p>
+<p>${mnogo ? "Ваши обяви са публикувани" : "Ваша обява е публикувана"} при нас:</p>
+<ul>${spisak}</ul>
+${interes}
+<p>Ако желаете да видите предложенията, да отговаряте на купувачите и да следите запитванията и гледанията, регистрирайте се напълно безплатно от този личен линк. ${mnogo ? "Обявите стават ваши" : "Обявата става ваша"} с един клик:</p>
+<p><a href="${p.link}" style="display:inline-block;background:#0f766e;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600">Поемете ${mnogo ? "обявите си" : "обявата си"}</a></p>
+<p style="color:#64748b;font-size:13px">Линкът е само за вас, работи веднъж и е валиден 14 дни.</p>
+<p>Ако не желаете ${mnogo ? "обявите да бъдат" : "обявата да бъде"} при нас, просто отговорете на този имейл и ще ${mnogo ? "ги" : "я"} премахнем.</p>
+<p>Поздрави,<br>Екипът на IMOT POINT<br>imotpoint.com</p>`;
+}
+
+export async function sendPokanaPoemane(to: string, p: PokanaDanni) {
+  if (!process.env.RESEND_API_KEY) {
+    throw new Error("Няма настроен Resend: писмото не е изпратено.");
+  }
+  const res = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      from: OT_IMOT_POINT,
+      to,
+      reply_to: SUPPORT_EMAIL,
+      subject: pokanaTema(p),
+      html: pokanaHtml(p),
+    }),
+  });
+  if (!res.ok) {
+    throw new Error(`Resend error ${res.status}: ${await res.text()}`);
+  }
+}

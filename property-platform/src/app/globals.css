@@ -126,3 +126,36 @@ body {
 .ak-bubble-pr {
   border-style: dashed;
 }
+
+/* „Търсят N“ на картата (от „Търся имот“): под мехурчето на мястото. */
+.ak-tarsyat {
+  transform: translate(-50%, 18px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 8px 3px;
+  border-radius: 10px;
+  border: 1.5px solid #d97706;
+  background: #fff7ed;
+  color: #9a3412;
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.25);
+  cursor: pointer;
+}
+.ak-tarsyat small {
+  font-size: 10px;
+  color: #c2410c;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ak-tarsyat:hover {
+  background: #f59e0b;
+  color: #fff;
+  z-index: 6;
+}
+.ak-tarsyat:hover small {
+  color: #fff;
+}
