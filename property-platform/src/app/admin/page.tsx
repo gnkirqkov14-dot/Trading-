@@ -319,6 +319,12 @@ export default async function AdminPage({
             Новости
           </Link>
           <Link
+            href="/admin/pomoshtnik"
+            className="font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-900"
+          >
+            Питай тук
+          </Link>
+          <Link
             href="/admin/otzivi"
             className="font-semibold text-emerald-700 underline underline-offset-2 hover:text-emerald-900"
           >

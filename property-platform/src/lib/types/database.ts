@@ -839,6 +839,34 @@ export interface Database {
         };
         Returns: undefined;
       };
+      pomoshtnik_ai_zapishi2: {
+        Args: {
+          p_vapros: string;
+          p_otgovor: string | null;
+          p_rezultat: string;
+          p_vhod: number;
+          p_izhod: number;
+          p_usd: number;
+          p_ms: number | null;
+          p_chovek: string | null;
+        };
+        Returns: undefined;
+      };
+      pomoshtnik_zapishi_sesiya: {
+        Args: {
+          p_posetitel: string;
+          p_vlyazal: boolean;
+          p_admin: boolean;
+          p_sekundi: number;
+          p_gotovi: number;
+          p_svobodni: number;
+        };
+        Returns: undefined;
+      };
+      admin_pomoshtnik: {
+        Args: { p_ot: string; p_do?: string | null };
+        Returns: import("@/lib/types/pomoshtnik").PomoshtnikStat;
+      };
       assistant_consume_quota: {
         Args: { visitor: string; daily_limit: number };
         /** Оставащи въпроси за деня; -1 = лимитът е изчерпан. */
