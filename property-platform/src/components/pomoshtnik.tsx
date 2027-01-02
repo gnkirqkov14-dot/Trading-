@@ -69,7 +69,7 @@ export function Pomoshtnik() {
   const [pishe, setPishe] = useState(false);
   const [ai, setAi] = useState<AiSastoyanie>(null);
   const [pokana, setPokana] = useState(false);
-  const dolu = useRef<HTMLDivElement>(null);
+  const spisak = useRef<HTMLDivElement>(null);
   const vhod = useRef<HTMLInputElement>(null);
 
   const podgotveniTemi = useMemo(() => podgotvi(temiKatoZapisi()), []);
@@ -91,8 +91,13 @@ export function Pomoshtnik() {
     };
   }, [skrit]);
 
+  // Новата реплика да се вижда: превърташ списъка до долу, след като е
+  // нарисуван (иначе височината още не е сметната).
   useEffect(() => {
-    dolu.current?.scrollIntoView({ block: "end", behavior: "smooth" });
+    const el = spisak.current;
+    if (!el) return;
+    const id = requestAnimationFrame(() => el.scrollTo({ top: el.scrollHeight, behavior: "smooth" }));
+    return () => cancelAnimationFrame(id);
   }, [repliki, pishe]);
 
   useEffect(() => {
@@ -115,15 +120,14 @@ export function Pomoshtnik() {
     zapomniPokana();
     setOtvoreno(true);
     if (repliki.length === 0) {
-      const tuk = temaZaStranica(pathname);
+      const tur = temaZaStranica(pathname)?.deystviya.find((d) => d.tur);
       const nachalo: Replika[] = [{ id: novId(), ot: "bot", tekst: [POZDRAV], temi: NACHALNI }];
-      if (tuk) {
-        const tur = tuk.deystviya.find((d) => d.tur);
+      if (tur) {
         nachalo.push({
           id: novId(),
           ot: "bot",
-          tekst: [`Тук си в „${tuk.etiket}“. Да ти покажа как работи?`],
-          deystviya: tur ? [{ ...tur, glaven: true }] : undefined,
+          tekst: ["Да ти покажа на екрана как работи тази страница?"],
+          deystviya: [{ ...tur, glaven: true }],
         });
       }
       setRepliki(nachalo);
@@ -277,7 +281,7 @@ export function Pomoshtnik() {
           <section
             role="dialog"
             aria-label="Помощник"
-            className="pomoshtnik-poyava ip-pomoshtnik-panel fixed inset-x-2 bottom-2 z-[1110] flex max-h-[82dvh] flex-col overflow-hidden rounded-[26px] bg-[#F4F7FB] shadow-[0_24px_60px_-16px_rgba(15,43,71,0.55)] ring-1 ring-slate-200 sm:inset-x-auto sm:bottom-5 sm:right-5 sm:h-[600px] sm:max-h-[calc(100dvh-2.5rem)] sm:w-[390px]"
+            className="pomoshtnik-poyava ip-pomoshtnik-panel fixed inset-x-2 bottom-2 z-[1110] flex h-[82dvh] flex-col overflow-hidden rounded-[26px] bg-[#F4F7FB] shadow-[0_24px_60px_-16px_rgba(15,43,71,0.55)] ring-1 ring-slate-200 sm:inset-x-auto sm:bottom-5 sm:right-5 sm:h-[600px] sm:max-h-[calc(100dvh-2.5rem)] sm:w-[390px]"
           >
             <header className="flex items-center gap-3 bg-[#1B5080] px-4 py-3 text-white">
               <span className="grid h-10 w-10 place-items-center rounded-full bg-white/15">
@@ -301,7 +305,7 @@ export function Pomoshtnik() {
               </button>
             </header>
 
-            <div className="flex-1 space-y-3 overflow-y-auto px-3 py-4" aria-live="polite">
+            <div ref={spisak} className="flex-1 space-y-3 overflow-y-auto overscroll-contain px-3 py-4" aria-live="polite">
               {repliki.map((r) => (
                 <Balon key={r.id} r={r} izberiTema={izberiTema} zatvori={() => setOtvoreno(false)} />
               ))}
@@ -312,7 +316,6 @@ export function Pomoshtnik() {
                   ))}
                 </div>
               )}
-              <div ref={dolu} />
             </div>
 
             <div className="border-t border-slate-200 bg-white px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2">
