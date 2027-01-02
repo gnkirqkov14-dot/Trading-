@@ -504,7 +504,7 @@ export function pokanaHtml(p: PokanaDanni) {
     ? `<p>Вече има интерес: купувач е изпратил <strong>предложение за цена ${evro(p.predlozhenie)}</strong>.</p>`
     : `<p>Вече има интерес към ${mnogo ? "имотите ви" : "имота ви"}.</p>`;
   return `<p>Здравейте,</p>
-<p>Пишем ви от imotpoint.com, платформа за имоти директно от собственици и инвеститори.</p>
+<p>IMOT POINT (imotpoint.com) е платформа за имоти без брокери и посредници: купувачите се свързват директно със собствениците и инвеститорите, без комисионни.</p>
 <p>${mnogo ? "Ваши обяви са публикувани" : "Ваша обява е публикувана"} при нас:</p>
 <ul>${spisak}</ul>
 ${interes}
@@ -512,7 +512,7 @@ ${interes}
 <p><a href="${p.link}" style="display:inline-block;background:#0f766e;color:#fff;padding:12px 20px;border-radius:8px;text-decoration:none;font-weight:600">Поемете ${mnogo ? "обявите си" : "обявата си"}</a></p>
 <p style="color:#64748b;font-size:13px">Линкът е само за вас, работи веднъж и е валиден 14 дни.</p>
 <p>Ако не желаете ${mnogo ? "обявите да бъдат" : "обявата да бъде"} при нас, просто отговорете на този имейл и ще ${mnogo ? "ги" : "я"} премахнем.</p>
-<p>Поздрави,<br>Веселин Киряков<br>IMOT POINT · imotpoint.com</p>`;
+<p>Поздрави,<br>Екипът на IMOT POINT<br>imotpoint.com</p>`;
 }
 
 export async function sendPokanaPoemane(to: string, p: PokanaDanni) {
