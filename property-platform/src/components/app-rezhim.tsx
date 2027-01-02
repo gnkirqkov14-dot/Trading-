@@ -44,6 +44,9 @@ function pishiLS(k: string, v: string | null) {
 
 function eInstalirano() {
   return (
+    // iPhone приложението (imotpoint-app/ в корена на repo-то) добавя
+    // „imotpointApp“ към user-agent-а си.
+    /imotpointApp/.test(navigator.userAgent) ||
     window.matchMedia("(display-mode: standalone)").matches ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true
   );
