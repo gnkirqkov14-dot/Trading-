@@ -259,14 +259,14 @@ export function Pomoshtnik() {
           <button
             type="button"
             onClick={otvori}
-            aria-label="Питай ме за всичко: отвори"
+            aria-label="Питай тук: отвори"
             className="pomoshtnik-puls group relative flex h-14 items-center gap-2 rounded-full bg-[#FFC933] pl-1.5 pr-5 text-[#1F2A37] shadow-[0_14px_30px_-8px_rgba(180,120,0,0.65)] ring-2 ring-white transition hover:bg-[#FFD24F] active:scale-95 sm:h-16 sm:pl-2 sm:pr-6"
           >
             <span className="relative">
               <Konsultant className="h-11 w-11 sm:h-12 sm:w-12" />
               <span className="absolute bottom-0.5 right-0.5 h-3 w-3 rounded-full bg-[#2DBA88] ring-2 ring-[#FFC933]" />
             </span>
-            <span className="text-[1rem] font-extrabold sm:text-[1.05rem]">Питай ме за всичко</span>
+            <span className="text-[1rem] font-extrabold sm:text-[1.05rem]">Питай тук</span>
           </button>
         </div>
       )}
