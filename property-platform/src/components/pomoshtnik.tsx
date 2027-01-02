@@ -259,14 +259,14 @@ export function Pomoshtnik() {
           <button
             type="button"
             onClick={otvori}
-            aria-label="Помощник: отвори"
-            className="pomoshtnik-puls group relative flex h-14 items-center gap-2 rounded-full bg-[#FFC933] pl-4 pr-5 text-[#1F2A37] shadow-[0_14px_30px_-8px_rgba(180,120,0,0.65)] ring-2 ring-white transition hover:bg-[#FFD24F] active:scale-95 sm:h-16 sm:pl-5 sm:pr-6"
+            aria-label="Консултант: отвори"
+            className="pomoshtnik-puls group relative flex h-14 items-center gap-2 rounded-full bg-[#FFC933] pl-1.5 pr-5 text-[#1F2A37] shadow-[0_14px_30px_-8px_rgba(180,120,0,0.65)] ring-2 ring-white transition hover:bg-[#FFD24F] active:scale-95 sm:h-16 sm:pl-2 sm:pr-6"
           >
             <span className="relative">
-              <IkonaChat />
-              <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-[#2DBA88] ring-2 ring-[#FFC933]" />
+              <Konsultant className="h-11 w-11 sm:h-12 sm:w-12" />
+              <span className="absolute bottom-0.5 right-0.5 h-3 w-3 rounded-full bg-[#2DBA88] ring-2 ring-[#FFC933]" />
             </span>
-            <span className="text-[1rem] font-extrabold sm:text-[1.05rem]">Помощ</span>
+            <span className="text-[1rem] font-extrabold sm:text-[1.05rem]">Консултант</span>
           </button>
         </div>
       )}
@@ -282,15 +282,13 @@ export function Pomoshtnik() {
           />
           <section
             role="dialog"
-            aria-label="Помощник"
+            aria-label="Консултант"
             className="pomoshtnik-poyava ip-pomoshtnik-panel fixed inset-x-2 bottom-2 z-[1110] flex h-[82dvh] flex-col overflow-hidden rounded-[26px] bg-[#F4F7FB] shadow-[0_24px_60px_-16px_rgba(15,43,71,0.55)] ring-1 ring-slate-200 sm:inset-x-auto sm:bottom-5 sm:right-5 sm:h-[600px] sm:max-h-[calc(100dvh-2.5rem)] sm:w-[390px]"
           >
             <header className="flex items-center gap-3 bg-[#1B5080] px-4 py-3 text-white">
-              <span className="grid h-10 w-10 place-items-center rounded-full bg-white/15">
-                <IkonaChat />
-              </span>
+              <Konsultant className="h-11 w-11 shrink-0" />
               <div className="min-w-0 flex-1">
-                <p className="font-bold leading-tight">Помощник</p>
+                <p className="font-bold leading-tight">Консултант</p>
                 <p className="text-xs text-white/75">
                   {ai?.ai ? "Готови отговори и свободни въпроси" : "Готови отговори за сайта"}
                 </p>
@@ -468,11 +466,29 @@ function sLinkove(tekst: string, zatvori: () => void): ReactNode[] {
   return out;
 }
 
-function IkonaChat() {
+/** Човечето-консултант: усмихнато лице със слушалки, в бял кръг. */
+function Konsultant({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-      <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-4.9A8 8 0 1 1 21 12Z" />
-      <path d="M8.5 11h.01M12 11h.01M15.5 11h.01" strokeWidth={2.8} />
+    <svg viewBox="0 0 48 48" className={className} aria-hidden>
+      <circle cx="24" cy="24" r="24" fill="#fff" />
+      <clipPath id="pomoshtnik-krag">
+        <circle cx="24" cy="24" r="24" />
+      </clipPath>
+      <g clipPath="url(#pomoshtnik-krag)">
+        <path d="M8 50c1.5-9 8-13.5 16-13.5S38.5 41 40 50Z" fill="#1B5080" />
+        <path d="M20.5 36.8 24 41l3.5-4.2Z" fill="#fff" />
+        <rect x="20.5" y="29" width="7" height="8" rx="3" fill="#F2BE94" />
+        <circle cx="24" cy="21" r="10" fill="#F6CBA3" />
+        <path d="M14 20.5c0-7 4.6-10.5 10-10.5s10 3.5 10 10c-2.6-.2-6.5-1.6-8.6-4.3C23.6 18.4 18.6 20.4 14 20.5Z" fill="#3A2A20" />
+        <circle cx="20.2" cy="22.3" r="1.3" fill="#1F2A37" />
+        <circle cx="27.8" cy="22.3" r="1.3" fill="#1F2A37" />
+        <path d="M20.6 26.2c1.9 1.8 4.9 1.8 6.8 0" fill="none" stroke="#1F2A37" strokeWidth="1.5" strokeLinecap="round" />
+        <path d="M12.6 22a11.4 11.4 0 0 1 22.8 0" fill="none" stroke="#1F2A37" strokeWidth="1.8" />
+        <rect x="11" y="20" width="4" height="7" rx="2" fill="#1F2A37" />
+        <rect x="33" y="20" width="4" height="7" rx="2" fill="#1F2A37" />
+        <path d="M35 26.5c0 3.5-2.5 5.5-6.5 5.5" fill="none" stroke="#1F2A37" strokeWidth="1.5" strokeLinecap="round" />
+        <circle cx="28" cy="32" r="1.6" fill="#2DBA88" />
+      </g>
     </svg>
   );
 }

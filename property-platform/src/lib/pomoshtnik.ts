@@ -424,7 +424,7 @@ export function temiKatoZapisi(): Zapis[] {
  */
 export const PRAG_GOTOV_S_AI = 7.5;
 
-export const POZDRAV = "Здравей! Аз съм помощникът на imotpoint. С какво да помогна?";
+export const POZDRAV = "Здравей! Аз съм консултантът на imotpoint. С какво да помогна?";
 export const NE_RAZBRAH =
   "Не намерих готов отговор на това. Избери тема отдолу или ни пиши на имейла, отговаряме лично.";
 
