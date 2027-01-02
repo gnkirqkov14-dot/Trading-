@@ -129,6 +129,14 @@ export default async function PredlozheniyaPage() {
                       внесена обява: предай на собственика
                     </span>
                   )}
+                  {admin && p.na_admin && (
+                    <Link
+                      href={`/admin/pokana?listing=${p.listing_id}`}
+                      className="ml-2 text-xs font-medium text-teal-700 underline"
+                    >
+                      Покани собственика
+                    </Link>
+                  )}
                 </p>
                 {p.status === "novo" && (
                   <div className="mt-3">
