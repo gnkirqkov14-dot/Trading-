@@ -1,0 +1,525 @@
+/* „ТикИмот“ (прототип): лента на цял екран като в TikTok. */
+
+html.tk-otvorena,
+html.tk-otvorena body {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+.tk {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  background: #000;
+  color: #fff;
+  font-family: var(--font-sans-brand), system-ui, sans-serif;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tk-lenta {
+  height: 100%;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.tk-lenta::-webkit-scrollbar,
+.tk-snimki::-webkit-scrollbar {
+  display: none;
+}
+
+.tk-ekran {
+  position: relative;
+  height: 100dvh;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  overflow: hidden;
+  background: #0b1a2a;
+}
+
+/* Снимките настрани */
+.tk-snimki {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.tk-slayd {
+  position: relative;
+  flex: 0 0 100%;
+  min-width: 0;
+  height: 100%;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+.tk-fon {
+  object-fit: cover;
+  filter: blur(28px) brightness(0.55);
+  transform: scale(1.15);
+}
+.tk-media {
+  object-fit: contain;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+.tk-pokriva {
+  object-fit: cover;
+}
+.tk-shirok {
+  object-fit: contain;
+  background: #000;
+}
+
+/* Затъмнение отгоре и отдолу, за да се чете текстът върху всяка снимка */
+.tk-ekran::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.45), transparent 18%),
+    linear-gradient(to top, rgba(0, 0, 0, 0.85), rgba(0, 0, 0, 0.35) 38%, transparent 60%);
+}
+
+/* Горна лента */
+.tk-gore {
+  position: absolute;
+  z-index: 5;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: calc(env(safe-area-inset-top) + 8px) 12px 8px;
+  pointer-events: none;
+}
+.tk-gore > * {
+  pointer-events: auto;
+}
+.tk-nazad {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  color: #fff;
+  font-size: 30px;
+  line-height: 1;
+  padding-bottom: 4px;
+}
+.tk-filtri {
+  display: flex;
+  gap: 4px;
+}
+.tk-filtar {
+  padding: 8px 10px;
+  font-size: 16px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.7);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  border-bottom: 2px solid transparent;
+}
+.tk-filtar.tk-aktiven {
+  color: #fff;
+  border-bottom-color: #fff;
+}
+.tk-proto {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #111;
+}
+
+/* Черточки за снимките (като в историите) */
+.tk-chertichki {
+  position: absolute;
+  z-index: 3;
+  top: calc(env(safe-area-inset-top) + 58px);
+  left: 12px;
+  right: 12px;
+  display: flex;
+  gap: 3px;
+  pointer-events: none;
+}
+.tk-chertichki span {
+  flex: 1;
+  height: 3px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.35);
+}
+.tk-chertichki span.tk-aktiven {
+  background: #fff;
+}
+.tk-broi {
+  position: absolute;
+  z-index: 3;
+  top: calc(env(safe-area-inset-top) + 70px);
+  right: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
+/* Дясната колона с иконите */
+.tk-strana {
+  position: absolute;
+  z-index: 4;
+  right: 8px;
+  bottom: calc(env(safe-area-inset-bottom) + 190px);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.tk-ikona {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 56px;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+}
+.tk-i {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(6px);
+  font-size: 28px;
+  line-height: 1;
+  transition: transform 0.15s;
+}
+.tk-ikona:active .tk-i {
+  transform: scale(0.88);
+}
+.tk-sarce-da {
+  color: #ff2d55;
+}
+.tk-belezhka-da {
+  color: #2bb98c;
+}
+.tk-ikona small {
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.tk-golyamo-sarce {
+  position: absolute;
+  z-index: 6;
+  top: 40%;
+  left: 50%;
+  font-size: 110px;
+  color: #ff2d55;
+  transform: translate(-50%, -50%);
+  animation: tk-sarce 0.7s ease-out forwards;
+  pointer-events: none;
+}
+@keyframes tk-sarce {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+  30% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); }
+  100% { opacity: 0; transform: translate(-50%, -70%) scale(1); }
+}
+
+/* Информацията долу */
+.tk-dolu {
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 76px;
+  bottom: 0;
+  padding: 0 14px calc(env(safe-area-inset-bottom) + 16px);
+  pointer-events: none;
+}
+.tk-dolu a,
+.tk-dolu button {
+  pointer-events: auto;
+}
+.tk-etiket {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #1a5180;
+}
+.tk-naem {
+  background: #7c3aed;
+}
+.tk-polezno {
+  background: #2bb98c;
+}
+.tk-cena {
+  margin: 8px 0 0;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+}
+.tk-cena small {
+  font-size: 15px;
+  font-weight: 600;
+}
+.tk-kvm {
+  color: rgba(255, 255, 255, 0.8);
+}
+.tk-urok-zagl {
+  font-size: 26px;
+}
+.tk-mesto {
+  margin: 4px 0 0;
+  font-size: 17px;
+  font-weight: 600;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+.tk-fakti {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tk-fakti li {
+  font-size: 13px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+}
+.tk-zaglavie {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.85);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.tk-butoni {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.tk-cta {
+  flex: 1;
+  display: grid;
+  place-items: center;
+  min-height: 46px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: #2bb98c;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+.tk-cta-2 {
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(8px);
+}
+.tk-cta-svetal {
+  background: #eef2f6;
+  color: #1a2b3c;
+}
+
+/* Клиповете */
+.tk-urok {
+  background: #000;
+}
+.tk-zvuk {
+  position: absolute;
+  z-index: 4;
+  top: calc(env(safe-area-inset-top) + 64px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.5);
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+
+.tk-krai {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  background: linear-gradient(160deg, #1a5180, #0b1a2a);
+}
+.tk-krai::after {
+  display: none;
+}
+.tk-krai-zagl {
+  font-size: 24px;
+  font-weight: 800;
+}
+.tk-krai .tk-cta {
+  flex: none;
+  margin-top: 12px;
+  min-width: 200px;
+}
+
+/* Подсказка при първо отваряне */
+.tk-podskazka {
+  position: absolute;
+  z-index: 10;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: rgba(0, 0, 0, 0.62);
+  color: #fff;
+  font-size: 18px;
+  text-align: center;
+  padding: 24px;
+}
+.tk-ruka {
+  font-size: 44px;
+  margin-top: 18px;
+}
+.tk-ruka-gore {
+  animation: tk-gore 1.4s ease-in-out infinite;
+}
+.tk-ruka-strana {
+  animation: tk-strana 1.4s ease-in-out infinite;
+  transform: rotate(-90deg);
+}
+@keyframes tk-gore {
+  0%, 100% { transform: translateY(14px); opacity: 0.4; }
+  50% { transform: translateY(-14px); opacity: 1; }
+}
+@keyframes tk-strana {
+  0%, 100% { transform: rotate(-90deg) translateY(14px); opacity: 0.4; }
+  50% { transform: rotate(-90deg) translateY(-14px); opacity: 1; }
+}
+.tk-podskazka-ok {
+  margin-top: 28px;
+  padding: 12px 28px;
+  border-radius: 999px;
+  background: #2bb98c;
+  font-weight: 700;
+}
+
+/* Долни листове: бележка и оглед */
+.tk-fon-list {
+  position: absolute;
+  z-index: 20;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(0, 0, 0, 0.5);
+}
+.tk-list {
+  width: 100%;
+  background: #fff;
+  color: #1a2b3c;
+  border-radius: 22px 22px 0 0;
+  padding: 18px 16px calc(env(safe-area-inset-bottom) + 18px);
+  animation: tk-list 0.22s ease-out;
+}
+@keyframes tk-list {
+  from { transform: translateY(100%); }
+}
+.tk-list-zagl {
+  font-size: 19px;
+  font-weight: 800;
+}
+.tk-list-pod {
+  margin-top: 4px;
+  font-size: 14px;
+  color: #5b6b7c;
+}
+.tk-list textarea {
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #d5dde6;
+  border-radius: 14px;
+  font-size: 16px;
+  color: #1a2b3c;
+  resize: none;
+}
+.tk-hapcheta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+.tk-hapche {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid #d5dde6;
+  font-size: 15px;
+  font-weight: 600;
+  color: #1a2b3c;
+}
+.tk-hapche.tk-aktiven {
+  background: #1a5180;
+  border-color: #1a5180;
+  color: #fff;
+}
+.tk-list-belezhka {
+  margin-top: 14px;
+  font-size: 13px;
+  color: #8a97a5;
+}
+
+.tk-toast {
+  position: absolute;
+  z-index: 30;
+  left: 50%;
+  bottom: calc(env(safe-area-inset-bottom) + 200px);
+  transform: translateX(-50%);
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: rgba(20, 20, 20, 0.88);
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (min-width: 700px) {
+  /* На компютър лентата е в рамка с размер на телефон, в средата */
+  .tk-lenta,
+  .tk-gore {
+    max-width: 440px;
+    margin: 0 auto;
+  }
+  .tk-gore {
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tk-ruka-gore,
+  .tk-ruka-strana,
+  .tk-golyamo-sarce,
+  .tk-list {
+    animation: none;
+  }
+}
