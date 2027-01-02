@@ -184,7 +184,8 @@ export default async function ListingsPage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
-      <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
+      {/* В приложението заглавието е в хедъра, а бутоните в долното меню. */}
+      <div data-app-skrij className="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">
             {onlyBuilders ? "От инвеститор" : "Обяви"}

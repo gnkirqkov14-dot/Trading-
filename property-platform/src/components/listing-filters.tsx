@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   CONSTRUCTION_STAGE_LABELS,
@@ -40,6 +41,15 @@ export function ListingFilters({
   const selectedCity = searchParams.get("city") ?? "";
   const onlyBuilders = searchParams.get("builder") === "1";
   const onlyNew = searchParams.get("newBuild") === "1";
+  // В приложението (html[data-app]) подробните филтри са скрити зад бутон
+  // „Филтри“, а отгоре стоят големи „Продажба / Наем“ като в imot.bg.
+  const [otvoreni, setOtvoreni] = useState(false);
+  const izbranType = searchParams.get("type") ?? "";
+  const broyFiltri = [
+    "propertyType", "neighborhood", "stage", "builder", "newBuild", "priceMin",
+    "priceMax", "areaMin", "areaMax", "rooms", "floor",
+    ...AMENITY_FIELDS.map((a) => a.key),
+  ].filter((k) => searchParams.get(k)).length;
 
   function updateParams(updates: Record<string, string>) {
     const params = new URLSearchParams(searchParams.toString());
@@ -68,8 +78,58 @@ export function ListingFilters({
 
   return (
     <div className="flex flex-col gap-4 rounded-2xl border border-slate-200 bg-white p-4">
+      <div className="app-samo flex-col gap-3">
+        <div className="grid grid-cols-3 gap-1 rounded-2xl bg-[#EEF3F8] p-1">
+          {[
+            ["", "Всички"],
+            ["sale", "Продажба"],
+            ["rent", "Наем"],
+          ].map(([v, label]) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={izbranType === v}
+              onClick={() => {
+                const selected = searchParams.get("propertyType");
+                const clear = selected && !propertyTypesForDeal(v).some((x) => x === selected);
+                updateParams(clear ? { type: v, propertyType: "" } : { type: v });
+              }}
+              className={`rounded-xl py-3 text-[0.95rem] font-bold transition ${
+                izbranType === v ? "bg-white text-[#1B5080] shadow-sm" : "text-[#6B7A8C]"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <div className="flex gap-2">
+          <SettlementSearch
+            className="min-w-0 flex-1"
+            selected={selectedSettlement}
+            placeholder="Град или село"
+            onSelect={(settlement) =>
+              updateParams({ city: settlement?.id ?? "", neighborhood: "" })
+            }
+          />
+          <button
+            type="button"
+            onClick={() => setOtvoreni((o) => !o)}
+            aria-expanded={otvoreni}
+            className={`shrink-0 rounded-xl border px-4 text-sm font-bold ${
+              otvoreni || broyFiltri
+                ? "border-[#1B5080] bg-[#1B5080] text-white"
+                : "border-slate-300 bg-white text-[#0F2B47]"
+            }`}
+          >
+            Филтри{broyFiltri ? ` · ${broyFiltri}` : ""}
+          </button>
+        </div>
+      </div>
+
+      <div data-filtri-oshte data-otvoreni={otvoreni ? "1" : "0"} className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-3">
         <select
+          data-app-skrij
           className={inputClass}
           value={searchParams.get("type") ?? ""}
           onChange={(e) => {
@@ -100,6 +160,7 @@ export function ListingFilters({
           ))}
         </select>
 
+        <div data-app-skrij>
         <SettlementSearch
           className="w-64"
           selected={selectedSettlement}
@@ -108,6 +169,7 @@ export function ListingFilters({
             updateParams({ city: settlement?.id ?? "", neighborhood: "" })
           }
         />
+        </div>
 
         <select
           className={inputClass}
@@ -261,6 +323,7 @@ export function ListingFilters({
             {label}
           </label>
         ))}
+      </div>
       </div>
     </div>
   );

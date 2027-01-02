@@ -21,6 +21,9 @@ export function BiskvitkiLenta() {
     <div
       role="dialog"
       aria-label="Бисквитки"
+      // В приложението лентата не се показва: без избор Pixel-ът не
+      // тръгва, т.е. там бисквитки на Meta няма изобщо.
+      data-app-skrij
       className="fixed inset-x-0 bottom-0 z-[90] border-t border-slate-200 bg-white p-4 shadow-[0_-8px_30px_-12px_rgba(15,23,42,0.35)]"
     >
       <div className="mx-auto flex max-w-4xl flex-col gap-3 sm:flex-row sm:items-center sm:gap-6">

@@ -161,14 +161,74 @@ body {
 }
 
 /* Сайтът като приложение (components/app-rezhim.tsx): когато е
-   инсталиран на телефона, отдолу стои меню като в приложение. Мястото
-   под съдържанието е за него, а „Публикувай“ от хедъра отива в менюто. */
+   инсталиран на телефона (или в iPhone приложението), изглежда и се
+   държи като приложение: плаващо долно меню, по-нисък хедър, без
+   футъра на сайта (той остава само в „Профил“), без лентата за
+   бисквитки, лек отклик при натискане и плавно влизане на страниците. */
 @media (max-width: 1023px) {
   html[data-app] body {
-    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+    padding-bottom: calc(6.5rem + env(safe-area-inset-bottom));
     background: #f7f9fc;
+    -webkit-tap-highlight-color: transparent;
   }
   html[data-app] [data-app-skrij] {
     display: none;
   }
+  html[data-app]:not([data-app-profil]) [data-app-footer] {
+    display: none;
+  }
+  html[data-app] [data-app-header] {
+    background: rgba(247, 249, 252, 0.82);
+    border-bottom-color: transparent;
+    box-shadow: 0 1px 0 rgba(15, 43, 71, 0.06);
+  }
+  html[data-app] [data-app-header] > div:first-child {
+    height: 3.6rem;
+  }
+  html[data-app] [data-app-menyu] a {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+  html[data-app] main a,
+  html[data-app] main button {
+    transition: transform 0.15s ease;
+  }
+  html[data-app] main a:active,
+  html[data-app] main button:active,
+  html[data-app] .app-natisk:active {
+    transform: scale(0.96);
+  }
+  html[data-app] .app-vhod {
+    animation: app-vhod 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
 }
+.app-samo {
+  display: none;
+}
+@media (max-width: 1023px) {
+  html[data-app] .app-samo {
+    display: flex;
+  }
+  html[data-app] main > .py-10 {
+    padding-top: 1rem;
+  }
+  html[data-app] [data-filtri-oshte][data-otvoreni="0"] {
+    display: none;
+  }
+}
+@keyframes app-vhod {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-app] .app-vhod {
+    animation: none;
+  }
+}
+
