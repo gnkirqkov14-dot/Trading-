@@ -159,3 +159,16 @@ body {
 .ak-tarsyat:hover small {
   color: #fff;
 }
+
+/* Сайтът като приложение (components/app-rezhim.tsx): когато е
+   инсталиран на телефона, отдолу стои меню като в приложение. Мястото
+   под съдържанието е за него, а „Публикувай“ от хедъра отива в менюто. */
+@media (max-width: 1023px) {
+  html[data-app] body {
+    padding-bottom: calc(4.75rem + env(safe-area-inset-bottom));
+    background: #f7f9fc;
+  }
+  html[data-app] [data-app-skrij] {
+    display: none;
+  }
+}

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Playfair_Display } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
 import { SiteHeader } from "@/components/site-header";
@@ -8,6 +8,7 @@ import { BiskvitkiLenta } from "@/components/biskvitki-lenta";
 import { MetaPixel } from "@/components/meta-pixel";
 import { Broyach } from "@/components/broyach";
 import { Funiya } from "@/components/funiya";
+import { AppRezhim } from "@/components/app-rezhim";
 import "./globals.css";
 
 const POMOSHTNIK_VKLYUCHEN = false;
@@ -58,12 +59,23 @@ export const metadata: Metadata = {
       "facebook-domain-verification": "h8hgvqzzlhh3l44bzhj578384fer6r",
     },
   },
+  // Сайтът като приложение (PWA): манифестът е в app/manifest.ts.
+  // На iPhone „Добави към началния екран“ чете тези полета.
+  appleWebApp: {
+    capable: true,
+    title: "imotpoint",
+    statusBarStyle: "default",
+  },
   openGraph: {
     title: "Имоти без посредници",
     description: "Обяви за имоти директно от собственик — без агенции.",
     type: "website",
     locale: "bg_BG",
   },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -98,6 +110,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Пътят към абонамента (кутия → /abonament → Stripe), виж
             lib/funiya.ts. */}
         <Funiya />
+        {/* Приложението: долно меню, когато сайтът е инсталиран на
+            телефона, и лента „Инсталирай“ в браузъра. */}
+        <AppRezhim />
         {/* Meta (Facebook) Pixel — за рекламите във Facebook/Instagram.
             ⚠️ За разлика от Vercel Analytics отгоре, ТОЙ слага
             бисквитка и праща данни на Meta, затова тръгва чак след
