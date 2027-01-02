@@ -57,7 +57,7 @@ html.tk-otvorena body {
 }
 .tk-fon {
   object-fit: cover;
-  filter: blur(28px) brightness(0.55);
+  filter: blur(24px) brightness(0.8) saturate(1.2);
   transform: scale(1.15);
 }
 .tk-media {
@@ -126,6 +126,7 @@ html.tk-otvorena body {
   color: rgba(255, 255, 255, 0.7);
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
   border-bottom: 2px solid transparent;
+  white-space: nowrap;
 }
 .tk-filtar.tk-aktiven {
   color: #fff;
@@ -277,9 +278,6 @@ html.tk-otvorena body {
 .tk-kvm {
   color: rgba(255, 255, 255, 0.8);
 }
-.tk-urok-zagl {
-  font-size: 26px;
-}
 .tk-mesto {
   margin: 4px 0 0;
   font-size: 17px;
@@ -342,18 +340,19 @@ html.tk-otvorena body {
 .tk-urok {
   background: #000;
 }
+.tk-urok::after {
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.8), transparent 22%);
+}
+.tk-dolu-urok {
+  right: 0;
+}
+.tk-urok-zagl {
+  margin: 6px 0 0;
+  font-size: 18px;
+  font-weight: 800;
+}
 .tk-zvuk {
-  position: absolute;
-  z-index: 4;
-  top: calc(env(safe-area-inset-top) + 64px);
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 8px 14px;
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.5);
-  font-size: 14px;
-  font-weight: 600;
-  color: #fff;
+  flex: 0 0 auto;
 }
 
 .tk-krai {

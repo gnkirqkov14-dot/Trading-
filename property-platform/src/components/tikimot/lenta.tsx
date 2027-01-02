@@ -44,6 +44,7 @@ export type KartaImot = {
 type Urok = {
   id: string;
   zaglavie: string;
+  /** Кратко пояснение (за бъдещия екран „Всички уроци“). */
   podzaglavie: string;
   src: string;
   poster?: string;
@@ -492,23 +493,21 @@ function UrokEkran({ urok }: { urok: Urok }) {
   const rama = useRef<HTMLElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [zvuk, setZvuk] = useState(false);
-  const [blizo, setBlizo] = useState(false);
-
   // Пуска се само когато клипът е на екрана, спира, щом се плъзне нататък.
+  // Файлът не се тегли предварително (preload="none"), само при пускане.
   useEffect(() => {
     const el = rama.current;
     if (!el) return;
     const io = new IntersectionObserver(
       (z) => {
         const v = video.current;
+        if (!v) return;
         for (const x of z) {
-          if (x.isIntersecting) setBlizo(true);
-          if (!v) continue;
           if (x.intersectionRatio > 0.6) v.play().catch(() => {});
           else v.pause();
         }
       },
-      { threshold: [0, 0.6], rootMargin: "100% 0px" },
+      { threshold: [0, 0.6, 1] },
     );
     io.observe(el);
     return () => io.disconnect();
@@ -526,7 +525,7 @@ function UrokEkran({ urok }: { urok: Urok }) {
     <section className="tk-ekran tk-urok" ref={rama}>
       <video
         ref={video}
-        src={blizo ? urok.src : undefined}
+        src={urok.src}
         poster={urok.poster}
         muted
         playsInline
@@ -535,17 +534,16 @@ function UrokEkran({ urok }: { urok: Urok }) {
         className={urok.shirok ? "tk-media tk-shirok" : "tk-media tk-pokriva"}
         onClick={prevkluchi}
       />
-      <button type="button" className="tk-zvuk" onClick={prevkluchi}>
-        {zvuk ? "🔊 Със звук" : "🔇 Докосни за звук"}
-      </button>
-      <div className="tk-dolu">
+      <div className="tk-dolu tk-dolu-urok">
         <span className="tk-etiket tk-polezno">Полезно от imotpoint</span>
-        <p className="tk-cena tk-urok-zagl">{urok.zaglavie}</p>
-        <p className="tk-mesto">{urok.podzaglavie}</p>
+        <p className="tk-urok-zagl">{urok.zaglavie}</p>
         <div className="tk-butoni">
           <Link href={urok.href} className="tk-cta">
             {urok.buton}
           </Link>
+          <button type="button" className="tk-cta tk-cta-2 tk-zvuk" onClick={prevkluchi}>
+            {zvuk ? "🔊 Звук" : "🔇 Пусни звук"}
+          </button>
         </div>
       </div>
     </section>
