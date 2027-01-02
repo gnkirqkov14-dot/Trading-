@@ -43,6 +43,20 @@ export async function izpratiPokana(formData: FormData) {
     throw new Error("Някоя от обявите вече не е внесена (има собственик).");
   }
 
+  // Повторно натискане: ако до същия имейл за същите обяви вече е
+  // тръгнала покана през последните 15 минути, второ писмо не пращаме.
+  const { data: skorosht } = await admin
+    .from("pokani_poemane")
+    .select("token")
+    .eq("email", email)
+    .overlaps("listing_ids", nashi.map((o) => o.id))
+    .is("izpolzvana_na", null)
+    .gt("created_at", new Date(Date.now() - 15 * 60 * 1000).toISOString())
+    .limit(1);
+  if (skorosht && skorosht.length > 0) {
+    redirect(`/admin/pokana?${nazad}&izpratena=1`);
+  }
+
   const token = randomBytes(24).toString("base64url");
   const { error } = await admin.from("pokani_poemane").insert({
     token,
