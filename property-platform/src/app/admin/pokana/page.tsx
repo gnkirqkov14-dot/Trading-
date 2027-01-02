@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/supabase/dal";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { pokanaHtml, pokanaTema } from "@/lib/email";
 import { izpratiPokana } from "@/lib/actions/pokani";
+import { IzpratiButon } from "./buton";
 
 export const metadata: Metadata = { title: "Покана към собственик" };
 
@@ -159,12 +160,7 @@ export default async function PokanaPage({
             />
           </section>
 
-          <button
-            type="submit"
-            className="rounded-lg bg-teal-700 px-5 py-2.5 font-semibold text-white hover:bg-teal-800"
-          >
-            Изпрати поканата
-          </button>
+          <IzpratiButon />
         </form>
       )}
 
