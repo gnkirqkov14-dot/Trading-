@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { OTZIV_OSTAVEN, OtzivProzorec, Zvezda } from "@/components/otzivi/otziv-forma";
 
 /**
- * Малко балонче „Остави отзив“ в долния ъгъл, като на сайтовете за отзиви.
+ * Малко балонче „Остави отзив“ в долния ляв ъгъл (десният е за помощника), като на сайтовете за отзиви.
  *
  * - Само за влезли потребители, които още нямат отзив (`imam_otziv()`).
  * - Излиза след 1 минута на сайта (брои се само времето, когато разделът
@@ -121,7 +121,7 @@ export function OtzivPokana() {
     <div
       role="complementary"
       aria-label="Покана за отзив"
-      className="fixed bottom-4 right-4 z-[90] w-[calc(100vw-2rem)] max-w-[330px] animate-[otziv-vlez_.35s_ease-out] rounded-[22px] bg-white p-4 shadow-[0_18px_50px_-12px_rgba(15,43,71,0.45)] ring-1 ring-slate-200 [html[data-app]_&]:bottom-[calc(5.75rem+env(safe-area-inset-bottom))]"
+      className="fixed bottom-4 left-4 z-[90] w-[calc(100vw-2rem)] max-w-[330px] animate-[otziv-vlez_.35s_ease-out] rounded-[22px] bg-white p-4 shadow-[0_18px_50px_-12px_rgba(15,43,71,0.45)] ring-1 ring-slate-200 [html[data-app]_&]:bottom-[calc(5.75rem+env(safe-area-inset-bottom))]"
     >
       <button
         type="button"
