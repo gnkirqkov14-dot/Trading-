@@ -9,6 +9,7 @@ import { MetaPixel } from "@/components/meta-pixel";
 import { Broyach } from "@/components/broyach";
 import { Funiya } from "@/components/funiya";
 import { AppRezhim } from "@/components/app-rezhim";
+import { Pomoshtnik } from "@/components/pomoshtnik";
 import { OtzivPokana } from "@/components/otzivi/otziv-pokana";
 import "./globals.css";
 
@@ -114,6 +115,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         {/* Приложението: долно меню, когато сайтът е инсталиран на
             телефона, и лента „Инсталирай“ в браузъра. */}
         <AppRezhim />
+        {/* Помощникът: балонче долу вдясно с готови отговори (безплатни) и
+            евтин AI само за влезли, с лимити (app/api/pomoshtnik). */}
+        <Pomoshtnik />
         <OtzivPokana />
         {/* Meta (Facebook) Pixel — за рекламите във Facebook/Instagram.
             ⚠️ За разлика от Vercel Analytics отгоре, ТОЙ слага

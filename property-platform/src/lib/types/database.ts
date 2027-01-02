@@ -816,6 +816,29 @@ export interface Database {
           registered_at: string;
         }[];
       };
+      pomoshtnik_ai_mozhe_li: {
+        Args: {
+          p_user: string;
+          p_ip: string;
+          p_na_akaunt: number;
+          p_na_ip: number;
+          p_tavan_den_usd: number;
+          p_tavan_mesec_usd: number;
+        };
+        /** 'ok' | 'akaunt' | 'ip' | 'tavan' */
+        Returns: string;
+      };
+      pomoshtnik_ai_zapishi: {
+        Args: {
+          p_vapros: string;
+          p_otgovor: string | null;
+          p_rezultat: string;
+          p_vhod: number;
+          p_izhod: number;
+          p_usd: number;
+        };
+        Returns: undefined;
+      };
       assistant_consume_quota: {
         Args: { visitor: string; daily_limit: number };
         /** Оставащи въпроси за деня; -1 = лимитът е изчерпан. */
