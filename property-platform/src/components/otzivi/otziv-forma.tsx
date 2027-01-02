@@ -23,16 +23,21 @@ function vApp() {
  * платформата за целта ти?“ — с целта (продажба/наем/наддаване/търсене).
  * Не питаме дали е продал през нас.
  */
+/** localStorage: този браузър вече е изпратил отзив (поканата не излиза). */
+export const OTZIV_OSTAVEN = "ip_otziv_ostaven";
+
 export function OtzivProzorec({
   otvoren,
   zatvori,
   svalyane,
+  nachalniZvezdi = 0,
 }: {
   otvoren: boolean;
   zatvori: () => void;
   svalyane?: { listingId: string; cel: OtzivCel; zaglavie?: string };
+  nachalniZvezdi?: number;
 }) {
-  const [zvezdi, setZvezdi] = useState(0);
+  const [zvezdi, setZvezdi] = useState(nachalniZvezdi);
   const [nad, setNad] = useState(0);
   const [tekst, setTekst] = useState("");
   const [cel, setCel] = useState<OtzivCel | null>(svalyane?.cel ?? null);
@@ -68,6 +73,9 @@ export function OtzivProzorec({
           listingId: svalyane?.listingId ?? null,
         });
         setGotovo(true);
+        try {
+          localStorage.setItem(OTZIV_OSTAVEN, "1");
+        } catch {}
       } catch (err) {
         setGreshka(err instanceof Error ? err.message : "Грешка. Опитай пак.");
       }
