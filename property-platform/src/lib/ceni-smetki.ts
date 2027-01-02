@@ -27,11 +27,18 @@ export type VidKlyuch = `${ListingDealType}:${PropertyType}`;
 
 export type StaiKlyuch = "1" | "2" | "3" | "4+";
 
+/** Етап на сградата: в строеж (до акт 15), готова с акт 16, стара или непосочено. */
+export type EtapKlyuch = "stroezh" | "akt16" | "drugo";
+/** Обзавеждане: да, не, или всички заедно (вкл. непосочено). */
+export type ObzavKlyuch = "vsichki" | "ne" | "da";
+
 export type CeniGrupa = {
   /** По сделка и вид имот. */
   po_vid: Partial<Record<VidKlyuch, Statistika>>;
   /** Само апартаменти за продажба, по брой стаи. */
   po_stai: Partial<Record<StaiKlyuch, Statistika>>;
+  /** Само апартаменти за продажба, по етап на сградата и обзавеждане. */
+  po_etap?: Partial<Record<EtapKlyuch, Partial<Record<ObzavKlyuch, Statistika>>>>;
 };
 
 export type CeniKvartal = CeniGrupa & {
@@ -56,7 +63,17 @@ export type CeniRed = {
   rooms: number | null;
   neighborhood_id: string | null;
   neighborhoods: { id: string; name: string } | null;
+  construction_stage?: string | null;
+  is_furnished?: boolean | null;
 };
+
+export function etap(stage: string | null | undefined): EtapKlyuch {
+  if (stage === "act16") return "akt16";
+  if (stage === "planned" || stage === "building" || stage === "act14" || stage === "act15") {
+    return "stroezh";
+  }
+  return "drugo";
+}
 
 const LATINICA: Record<string, string> = {
   а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ж: "zh", з: "z",
@@ -123,18 +140,31 @@ export function grupa(redove: CeniRed[]): CeniGrupa {
   const godni = redove.filter(godenZaCena);
   const poVid = new Map<VidKlyuch, (CeniRed & { price: number })[]>();
   const poStai = new Map<StaiKlyuch, (CeniRed & { price: number })[]>();
+  const poEtap = new Map<string, (CeniRed & { price: number })[]>();
+  const dobavi = (k: string, red: CeniRed & { price: number }) =>
+    poEtap.set(k, [...(poEtap.get(k) ?? []), red]);
   for (const red of godni) {
     const klyuch = `${red.type}:${red.property_type}` as VidKlyuch;
     poVid.set(klyuch, [...(poVid.get(klyuch) ?? []), red]);
     if (red.type === "sale" && red.property_type === "apartment") {
       const s = stai(red.rooms);
       if (s) poStai.set(s, [...(poStai.get(s) ?? []), red]);
+      const e = etap(red.construction_stage);
+      dobavi(`${e}:vsichki`, red);
+      if (red.is_furnished === true) dobavi(`${e}:da`, red);
+      if (red.is_furnished === false) dobavi(`${e}:ne`, red);
     }
   }
   const po_vid: CeniGrupa["po_vid"] = {};
   for (const [k, v] of poVid) po_vid[k] = statistika(v) ?? undefined;
   const po_stai: CeniGrupa["po_stai"] = {};
   for (const [k, v] of poStai) po_stai[k] = statistika(v) ?? undefined;
-  return { po_vid, po_stai };
+  const po_etap: NonNullable<CeniGrupa["po_etap"]> = {};
+  for (const [k, v] of poEtap) {
+    const [e, o] = k.split(":") as [EtapKlyuch, ObzavKlyuch];
+    const st = statistika(v);
+    if (st) po_etap[e] = { ...(po_etap[e] ?? {}), [o]: st };
+  }
+  return { po_vid, po_stai, po_etap };
 }
 
