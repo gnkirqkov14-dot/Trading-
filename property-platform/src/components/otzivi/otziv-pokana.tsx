@@ -9,19 +9,18 @@ import { OTZIV_OSTAVEN, OtzivProzorec, Zvezda } from "@/components/otzivi/otziv-
  * Малко балонче „Остави отзив“ в долния ляв ъгъл (десният е за помощника), като на сайтовете за отзиви.
  *
  * - Само за влезли потребители, които още нямат отзив (`imam_otziv()`).
- * - Излиза след 1 минута на сайта (брои се само времето, когато разделът
+ * - Излиза след 20 секунди на сайта (брои се само времето, когато разделът
  *   е отворен, през страниците на едно отваряне — sessionStorage).
- * - Излиза веднъж: щом се покаже, не се показва пак 60 дни, независимо
+ * - Излиза веднъж: щом се покаже, не се показва никога повече на това устройство, независимо
  *   дали е затворено или не. След изпратен отзив — никога.
  * - Не излиза във форми (публикуване, редакция, вход), в админа и на /otzivi.
  *
- * Преглед: `?otziv-pokana=1` показва балончето след 3 секунди и без вход.
+ * Преглед: `?otziv-pokana=1` показва балончето след 20 секунди и без вход.
  */
 
-const SEKUNDI = 60;
+const SEKUNDI = 20;
 const BROYACH = "ip_otziv_sek";
 const POKAZANA = "ip_otziv_pokana_na";
-const PAUZA_DNI = 60;
 
 function chetiLS(k: string) {
   try {
@@ -73,11 +72,10 @@ export function OtzivPokana() {
 
     if (!pregled) {
       if (chetiLS(OTZIV_OSTAVEN) === "1") return;
-      const na = Number(chetiLS(POKAZANA) ?? 0);
-      if (Date.now() - na < PAUZA_DNI * 864e5) return;
+      if (chetiLS(POKAZANA)) return; // само веднъж, по желание на собственика
     }
 
-    const cel = pregled ? 3 : SEKUNDI;
+    const cel = SEKUNDI;
     let sek = pregled ? 0 : sekundi();
     const tiktak = setInterval(async () => {
       if (document.hidden) return;
