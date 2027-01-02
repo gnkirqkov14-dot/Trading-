@@ -172,3 +172,30 @@ body {
     display: none;
   }
 }
+
+/* Помощникът (components/pomoshtnik.tsx): в приложението бутонът стои
+   над долното меню, а прозорецът — над него на цял екран. */
+@media (max-width: 1023px) {
+  html[data-app] .ip-pomoshtnik {
+    bottom: calc(6.25rem + env(safe-area-inset-bottom));
+  }
+}
+@keyframes pomoshtnik-poyava {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.pomoshtnik-poyava {
+  animation: pomoshtnik-poyava 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transform-origin: bottom right;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pomoshtnik-poyava {
+    animation: none;
+  }
+}

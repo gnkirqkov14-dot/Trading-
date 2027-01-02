@@ -25,6 +25,7 @@ const SPIRATELNI = new Set([
   "как", "какво", "кой", "коя", "кое", "кои", "колко", "къде", "кога", "мой",
   "моят", "моя", "моето", "ми", "ме", "аз", "ти", "си", "е", "са", "съм",
   "при", "ако", "не", "ще", "има", "няма", "един", "една", "това", "тази",
+  "искам", "може", "мога", "можеш", "нещо",
 ]);
 
 // Латиница → кирилица, за хора без българска клавиатура („naslednici“).
@@ -117,6 +118,18 @@ function tochkiZaDuma(z: string, p: Podgotven): number {
  * ако няма такива — тези с поне една (за да не остане човек с празен екран).
  */
 export function tarsi(podgotveni: Podgotven[], zayavka: string, limit = 8): Zapis[] {
+  return tarsiSOcenki(podgotveni, zayavka, limit).map((o) => o.zapis);
+}
+
+export type Ocenka = {
+  zapis: Zapis;
+  sbor: number;
+  /** Всички значещи думи от въпроса са намерени в записа. */
+  vsichki: boolean;
+};
+
+/** Същото като `tarsi`, но с точките (за помощника: готов отговор или не). */
+export function tarsiSOcenki(podgotveni: Podgotven[], zayavka: string, limit = 8): Ocenka[] {
   const dumi = razdeliNaDumi(zayavka)
     .map(kamKirilica)
     .filter((d) => !SPIRATELNI.has(d) && (d.length >= 2 || /\d/.test(d)));
@@ -145,8 +158,7 @@ export function tarsi(podgotveni: Podgotven[], zayavka: string, limit = 8): Zapi
       vidyani.add(kluch);
       return true;
     })
-    .slice(0, limit)
-    .map((o) => o.zapis);
+    .slice(0, limit);
 }
 
 /** Какво показваме, преди човек да е написал нещо. */
