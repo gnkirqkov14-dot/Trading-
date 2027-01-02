@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { FUNKCII } from "@/lib/kak-raboti";
-import { TEMI_POMOSHT } from "@/lib/pomoshtnik";
+import { TEMI_POMOSHT, izvadiButoni, pozvoleniAdresi } from "@/lib/pomoshtnik";
 import { DEFAULT_LISTING_LIMIT, MAX_LISTING_PHOTOS, SUPPORT_EMAIL } from "@/lib/listing-labels";
 import { razhodUsd } from "@/lib/pomoshtnik-razhod";
 
@@ -13,7 +13,7 @@ import { razhodUsd } from "@/lib/pomoshtnik-razhod";
  *
  * ⚠️ Всеки въпрос оттук струва пари (OpenAI, евтин модел). Спирачките:
  *  - само за ВЛЕЗЛИ потребители (гостите получават готовите отговори),
- *  - въпрос до 300 знака, до 6 реплики история, отговор до 350 токена,
+ *  - въпрос до 300 знака, до 6 реплики история, отговор до 500 токена,
  *  - на ден: POMOSHTNIK_NA_AKAUNT въпроса на профил и POMOSHTNIK_NA_IP на IP,
  *  - дневен и месечен таван на разхода за целия сайт (в долари),
  *  - при грешка в базата НЕ викаме модела (fail-closed).
@@ -24,14 +24,14 @@ import { razhodUsd } from "@/lib/pomoshtnik-razhod";
  */
 
 const MODEL = process.env.POMOSHTNIK_MODEL || "gpt-6-luna";
-const NA_AKAUNT = chislo(process.env.POMOSHTNIK_NA_AKAUNT, 10);
-const NA_IP = chislo(process.env.POMOSHTNIK_NA_IP, 20);
+const NA_AKAUNT = chislo(process.env.POMOSHTNIK_NA_AKAUNT, 30);
+const NA_IP = chislo(process.env.POMOSHTNIK_NA_IP, 60);
 const TAVAN_DEN_USD = chislo(process.env.POMOSHTNIK_TAVAN_DEN_USD, 1);
 const TAVAN_MESEC_USD = chislo(process.env.POMOSHTNIK_TAVAN_MESEC_USD, 10);
 
 const MAX_VAPROS = 300;
 const MAX_ISTORIYA = 6;
-const MAX_OTGOVOR_TOKENI = 350;
+const MAX_OTGOVOR_TOKENI = 500;
 
 function chislo(v: string | undefined, poPodrazbirane: number) {
   const n = Number(v);
@@ -69,9 +69,10 @@ ${funkciiTekst()}
 ${temiTekst()}
 
 КАК ОТГОВАРЯШ:
-- На български, на "ти", простичко. Най-много 4 кратки изречения.
+- На български, на "ти", простичко и полезно. Обикновено 2-4 изречения; до 6, ако човек пита "как" и трябват стъпки (тогава по една стъпка на ред с тире).
 - Чист текст, без markdown, без звездички и без заглавия.
-- Когато има страница в сайта за това, напиши адреса ѝ, например /listings или /polezno/kalkulator.
+- ВОДИ ЧОВЕКА: когато в сайта има страница за това, сложи бутон в края, на отделен ред, точно във вида [[Текст на бутона|/адрес]]. Най-много 2 бутона. Текстът на бутона е 1-3 думи, например [[Публикувай обява|/dashboard/listings/new]]. Ползвай само тези адреси: ${pozvoleniAdresi().join(", ")}.
+- Ако е уместно, завърши с кратко предложение какво още може да направи човекът в сайта (една фраза, без да натрапваш).
 - При правни и данъчни въпроси обясни общо и кажи, че за конкретния случай е добре да питат нотариус или адвокат.
 
 НИКОГА:
@@ -226,5 +227,6 @@ export async function POST(request: Request) {
   if (rezultat === "greshka") {
     return Response.json({ otkaz: "greshka", tekst: OTKAZ.greshka }, { status: 502 });
   }
-  return Response.json({ tekst: otgovor.replace(/\*\*/g, "") });
+  const { tekst, butoni } = izvadiButoni(otgovor.replace(/\*\*/g, ""), pozvoleniAdresi());
+  return Response.json({ tekst, butoni });
 }

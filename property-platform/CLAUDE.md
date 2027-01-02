@@ -1650,7 +1650,7 @@ Google Play с известия.
   `PRAG_GOTOV_S_AI` точки). Иначе AI, ако е включен и човекът е влязъл;
   иначе близки теми + страници от търсачката (`/api/tarsachka`).
 - `app/api/pomoshtnik/route.ts`: OpenAI Chat Completions
-  (`gpt-6-luna`, `reasoning_effort: none`, отговор до 350 токена),
+  (`gpt-6-luna`, `reasoning_effort: none`, отговор до 500 токена, бутони `[[Текст|/адрес]]` само към позволени адреси през izvadiButoni, 30 въпроса на профил и 60 на IP на ден),
   системен текст, сглобен от `FUNKCII` и темите, строго само за сайта и
   имотите. Само за влезли. Лимити в базата
   (`20270102173054_pomoshtnik_ai.sql`, само service_role): на профил и на

@@ -46,3 +46,21 @@ test("разходът: gpt-6-luna и непознат модел", () => {
   assert.equal(razhodUsd("gpt-6-luna", 1_000_000, 1_000_000), 0.6);
   assert.ok(razhodUsd("nyakakav-model", 1000, 100) > razhodUsd("gpt-6-luna", 1000, 100));
 });
+
+test("бутоните от AI: само позволени адреси, най-много 3", async () => {
+  const { izvadiButoni, pozvoleniAdresi } = await import("@/lib/pomoshtnik");
+  const r = izvadiButoni(
+    "Натисни бутона.\n[[Публикувай|/dashboard/listings/new]]\n[[Зло|https://evil.example]]\n[[Непозната|/nyama-takava]]\n[[Продажби|/listings?type=sale]]",
+    pozvoleniAdresi(),
+  );
+  assert.equal(r.tekst, "Натисни бутона.");
+  assert.deepEqual(r.butoni.map((b) => b.href), ["/dashboard/listings/new", "/listings?type=sale"]);
+  assert.equal(r.butoni[0].glaven, true);
+});
+
+test("всяка тема от NACHALNI и новите теми се намират", () => {
+  assert.equal(gotova("забравих паролата"), "vhod");
+  assert.equal(gotova("обявата ми изтече"), "aktualna");
+  assert.equal(gotova("как да сваля приложението"), "prilozhenie");
+  assert.equal(gotova("колко струва нотариуса"), "kalkulator");
+});

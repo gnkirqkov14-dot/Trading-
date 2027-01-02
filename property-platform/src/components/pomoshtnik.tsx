@@ -187,7 +187,7 @@ export function Pomoshtnik() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ istoriya }),
         });
-        const data = (await res.json()) as { tekst?: string; otkaz?: string };
+        const data = (await res.json()) as { tekst?: string; otkaz?: string; butoni?: Deystvie[] };
         if (data.otkaz === "vhod" || data.otkaz === "izklyuchen") {
           setAi({ ai: false, prichina: data.otkaz });
         }
@@ -198,7 +198,9 @@ export function Pomoshtnik() {
             ot: "bot",
             tekst: (data.tekst || NE_RAZBRAH).split(/\n+/).filter(Boolean),
             ai: res.ok,
-            temi: res.ok ? undefined : vazmozhni.length ? vazmozhni : NACHALNI.slice(0, 4),
+            deystviya: res.ok && data.butoni?.length ? data.butoni : undefined,
+            // Сам предлага следващи стъпки: близките готови теми.
+            temi: vazmozhni.length ? vazmozhni : res.ok ? undefined : NACHALNI.slice(0, 4),
             linkove: linkove.length ? linkove : undefined,
           },
         ]);
