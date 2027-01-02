@@ -2,6 +2,9 @@ import Link from "next/link";
 import { CEL_IME, type PublichniOtzivi } from "@/lib/otzivi";
 import { OstaviOtzivButon, Zvezda } from "@/components/otzivi/otziv-forma";
 
+/** Отзив само със звезди (без изречение): пишем оценката с дума. */
+const ZVEZDI_OCENKA: Record<number, string> = { 5: "Отлично", 4: "Добре" };
+
 function Zvezdi({ n }: { n: number }) {
   return (
     <span className="flex gap-0.5" aria-label={`${n} от 5 звезди`}>
@@ -76,9 +79,15 @@ export function OtziviSekciya({
               className="flex flex-col rounded-[22px] border border-slate-200 bg-[#FBFCFD] p-5"
             >
               <Zvezdi n={o.zvezdi} />
-              <p className="mt-3 flex-1 text-[0.97rem] leading-relaxed text-slate-800">
-                „{o.tekst}“
-              </p>
+              {o.tekst ? (
+                <p className="mt-3 flex-1 text-[0.97rem] leading-relaxed text-slate-800">
+                  „{o.tekst}“
+                </p>
+              ) : (
+                <p className="mt-3 flex-1 text-[0.97rem] font-semibold text-slate-800">
+                  {ZVEZDI_OCENKA[o.zvezdi] ?? ""}
+                </p>
+              )}
               <p className="mt-4 text-sm text-slate-500">
                 <b className="font-semibold text-slate-900">{o.ime}</b>
                 {o.cel && <> · {CEL_IME[o.cel]}</>} · {mesec(o.data)}

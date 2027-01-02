@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { ostaviOtziv } from "@/lib/actions/otzivi";
+import { createClient } from "@/lib/supabase/client";
 import {
   CELI,
   MAKS_TEKST,
@@ -25,6 +26,61 @@ function vApp() {
  */
 /** localStorage: този браузър вече е изпратил отзив (поканата не излиза). */
 export const OTZIV_OSTAVEN = "ip_otziv_ostaven";
+/** Събитие в прозореца: току-що е изпратен отзив (бутоните минават на „Благодарим“). */
+const SABITIE_OSTAVEN = "ip-otziv-ostaven";
+
+let proverkaVBazata: Promise<boolean> | null = null;
+
+/** Веднъж на зареждане: влезлият има ли отзив в базата (от друго устройство). */
+function imaVBazata(): Promise<boolean> {
+  proverkaVBazata ??= (async () => {
+    try {
+      const supabase = createClient();
+      const { data } = await supabase.auth.getSession();
+      if (!data.session) return false;
+      const { data: ima, error } = await supabase.rpc("imam_otziv");
+      return !error && ima === true;
+    } catch {
+      return false;
+    }
+  })();
+  return proverkaVBazata;
+}
+
+/**
+ * Дали този човек вече е оставил отзив: браузърът помни (localStorage), а за
+ * влезлите питаме и базата. Тогава лентата и бутоните казват „Благодарим“
+ * вместо пак да канят. Преглед: `?otziv-blagodarim=1`.
+ */
+export function useImamOtziv() {
+  const [ima, setIma] = useState(false);
+  useEffect(() => {
+    let zhiv = true;
+    const vkluchi = () => zhiv && setIma(true);
+    try {
+      if (
+        localStorage.getItem(OTZIV_OSTAVEN) === "1" ||
+        new URLSearchParams(window.location.search).get("otziv-blagodarim") === "1"
+      ) {
+        vkluchi();
+      } else {
+        imaVBazata().then((da) => {
+          if (!da) return;
+          try {
+            localStorage.setItem(OTZIV_OSTAVEN, "1");
+          } catch {}
+          vkluchi();
+        });
+      }
+    } catch {}
+    window.addEventListener(SABITIE_OSTAVEN, vkluchi);
+    return () => {
+      zhiv = false;
+      window.removeEventListener(SABITIE_OSTAVEN, vkluchi);
+    };
+  }, []);
+  return ima;
+}
 
 export function OtzivProzorec({
   otvoren,
@@ -76,6 +132,7 @@ export function OtzivProzorec({
         try {
           localStorage.setItem(OTZIV_OSTAVEN, "1");
         } catch {}
+        window.dispatchEvent(new Event(SABITIE_OSTAVEN));
       } catch (err) {
         setGreshka(err instanceof Error ? err.message : "Грешка. Опитай пак.");
       }
@@ -274,7 +331,8 @@ export function Zvezda({
   );
 }
 
-/** Бутон „Остави отзив“ (най-долу на сайта, в профила, на /otzivi). */
+/** Бутон „Остави отзив“ (най-долу на сайта, в профила, на /otzivi).
+ *  След отзив показва „Благодарим за отзива“ и не кани повече. */
 export function OstaviOtzivButon({
   className,
   children = "Остави отзив",
@@ -283,12 +341,39 @@ export function OstaviOtzivButon({
   children?: React.ReactNode;
 }) {
   const [otvoren, setOtvoren] = useState(false);
+  const ima = useImamOtziv();
   return (
     <>
-      <button type="button" onClick={() => setOtvoren(true)} className={className}>
-        {children}
-      </button>
+      {ima ? (
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-white/80 px-5 py-2.5 text-sm font-bold text-[#0F2B47] ring-1 ring-[#0F2B47]/15">
+          <span aria-hidden>✓</span> Благодарим за отзива
+        </span>
+      ) : (
+        <button type="button" onClick={() => setOtvoren(true)} className={className}>
+          {children}
+        </button>
+      )}
       {otvoren && <OtzivProzorec otvoren zatvori={() => setOtvoren(false)} />}
     </>
+  );
+}
+
+/** Текстът в жълтата лента най-долу: покана или благодарност. */
+export function OtzivLentaTekst() {
+  const ima = useImamOtziv();
+  return (
+    <div>
+      <p className="text-2xl tracking-[0.15em] text-[#0F2B47]" aria-hidden>
+        ★★★★★
+      </p>
+      <p className="mt-1 font-display text-xl font-semibold text-[#0F2B47]">
+        {ima ? "Благодарим за отзива!" : "Как ти се струва imotpoint?"}
+      </p>
+      <p className="text-sm text-[#0F2B47]/80">
+        {ima
+          ? "Мнението ти ни помага да правим imotpoint по-добър."
+          : "Дай звезди и ни кажи с едно изречение какво да подобрим."}
+      </p>
+    </div>
   );
 }

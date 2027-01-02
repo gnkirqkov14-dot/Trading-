@@ -34,7 +34,7 @@ async function zaredi(limit: number): Promise<PublichniOtzivi> {
   }
 }
 
-const keshirani = unstable_cache(zaredi, ["otzivi-publichni-v1"], {
+const keshirani = unstable_cache(zaredi, ["otzivi-publichni-v2"], {
   revalidate: 600,
   tags: ["otzivi"],
 });
