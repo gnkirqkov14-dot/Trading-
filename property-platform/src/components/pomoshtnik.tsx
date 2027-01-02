@@ -260,13 +260,13 @@ export function Pomoshtnik() {
             type="button"
             onClick={otvori}
             aria-label="Помощник: отвори"
-            className="group flex h-14 items-center gap-2 rounded-full bg-[#1B5080] pl-4 pr-4 text-white shadow-[0_14px_30px_-10px_rgba(27,80,128,0.75)] ring-4 ring-white/70 transition active:scale-95 sm:pr-5"
+            className="pomoshtnik-puls group relative flex h-14 items-center gap-2 rounded-full bg-[#FFC933] pl-4 pr-5 text-[#1F2A37] shadow-[0_14px_30px_-8px_rgba(180,120,0,0.65)] ring-2 ring-white transition hover:bg-[#FFD24F] active:scale-95 sm:h-16 sm:pl-5 sm:pr-6"
           >
             <span className="relative">
               <IkonaChat />
-              <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-[#2DBA88] ring-2 ring-[#1B5080]" />
+              <span className="absolute -right-1 -top-1 h-2.5 w-2.5 rounded-full bg-[#2DBA88] ring-2 ring-[#FFC933]" />
             </span>
-            <span className="hidden text-[0.95rem] font-bold sm:inline">Помощ</span>
+            <span className="text-[1rem] font-extrabold sm:text-[1.05rem]">Помощ</span>
           </button>
         </div>
       )}
