@@ -48,7 +48,10 @@ export function Logo({
       <span
         className={`whitespace-nowrap text-lg font-bold leading-none text-brand-600 sm:text-xl ${wordmarkClassName}`}
       >
-        imotpoint<span className="text-accent-500">.com</span>
+        imotpoint
+        {/* В приложението (html[data-app]) „.com“ отпада: домейнът в логото е
+            за сайта, приложенията показват само името. */}
+        <span data-app-skrij className="text-accent-500">.com</span>
       </span>
     </span>
   );
