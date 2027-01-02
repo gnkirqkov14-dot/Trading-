@@ -88,7 +88,7 @@ export default async function DashboardPage({
 
       {/* Отзив — тук е мястото му и в приложението (там долната част на
           сайта е скрита на повечето екрани). */}
-      <div className="mt-10 flex flex-col items-start gap-3 rounded-[22px] bg-[#EEF3F8] p-5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-10 flex flex-col items-start gap-3 rounded-[22px] bg-[#FFF3C4] p-5 ring-1 ring-[#FFD84D] sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="font-semibold text-[#0F2B47]">Как ти се струва imotpoint?</p>
           <p className="text-sm text-[#6B7A8C]">
@@ -98,7 +98,7 @@ export default async function DashboardPage({
             </Link>
           </p>
         </div>
-        <OstaviOtzivButon className="rounded-full bg-[#2DBA88] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#25a578]">
+        <OstaviOtzivButon className="rounded-full bg-[#FFC83D] font-extrabold text-[#0F2B47] shadow-[0_6px_18px_-6px_rgba(230,160,0,0.7)] transition hover:bg-[#FFB800] active:scale-[0.97] px-6 py-3 text-base">
           ★ Остави отзив
         </OstaviOtzivButon>
       </div>

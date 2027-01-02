@@ -31,7 +31,7 @@ export default async function OtziviPage({
             Още събираме първите отзиви. Ползвал ли си imotpoint? Кажи ни как беше и какво
             да подобрим.
           </p>
-          <OstaviOtzivButon className="mt-6 rounded-full bg-[#2DBA88] px-6 py-3 text-base font-bold text-white hover:bg-[#25a578]" />
+          <OstaviOtzivButon className="mt-6 rounded-full bg-[#FFC83D] font-extrabold text-[#0F2B47] shadow-[0_6px_18px_-6px_rgba(230,160,0,0.7)] transition hover:bg-[#FFB800] active:scale-[0.97] px-7 py-3.5 text-base" />
         </section>
       )}
     </div>

@@ -121,18 +121,18 @@ export function OtzivPokana() {
     <div
       role="complementary"
       aria-label="Покана за отзив"
-      className="fixed bottom-4 left-4 z-[90] w-[calc(100vw-6rem)] max-w-[330px] animate-[otziv-vlez_.35s_ease-out] rounded-[22px] bg-white p-4 shadow-[0_18px_50px_-12px_rgba(15,43,71,0.45)] ring-1 ring-slate-200 [html[data-app]_&]:bottom-[calc(5.75rem+env(safe-area-inset-bottom))]"
+      className="fixed bottom-4 left-4 z-[90] w-[calc(100vw-6rem)] max-w-[340px] animate-[otziv-vlez_.35s_ease-out] rounded-[22px] bg-[#FFD84D] p-4 shadow-[0_18px_50px_-10px_rgba(180,120,0,0.55)] ring-2 ring-[#F5B400] [html[data-app]_&]:bottom-[calc(5.75rem+env(safe-area-inset-bottom))]"
     >
       <button
         type="button"
         onClick={() => setVidima(false)}
         aria-label="Затвори"
-        className="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full text-xl text-slate-400 hover:bg-slate-100"
+        className="absolute right-2 top-2 grid h-9 w-9 place-items-center rounded-full text-xl text-[#0F2B47]/60 hover:bg-white/40"
       >
         ×
       </button>
-      <p className="pr-8 font-semibold text-[#0F2B47]">Как ти се струва imotpoint?</p>
-      <p className="mt-0.5 text-sm text-[#6B7A8C]">Отнема 10 секунди.</p>
+      <p className="pr-8 font-display text-lg font-semibold text-[#0F2B47]">Как ти се струва imotpoint?</p>
+      <p className="mt-0.5 text-sm text-[#0F2B47]/75">Натисни звезда. Отнема 10 секунди.</p>
       <div className="mt-2 flex gap-1" onMouseLeave={() => setNad(0)}>
         {[1, 2, 3, 4, 5].map((n) => (
           <button
@@ -143,7 +143,7 @@ export function OtzivPokana() {
             onMouseEnter={() => setNad(n)}
             className="grid h-11 w-11 place-items-center transition hover:scale-110 active:scale-90"
           >
-            <Zvezda plna={n <= nad} razmer="h-8 w-8" />
+            <Zvezda plna={n <= nad} razmer="h-9 w-9" prazna="#FFFFFF" praznaLiniya="#0F2B47" pylna="#0F2B47" pylnaLiniya="#0F2B47" />
           </button>
         ))}
       </div>
